@@ -358,6 +358,16 @@ vmCvar_t cg_impactSparksSize;
 vmCvar_t cg_impactSparksVelocity;
 vmCvar_t cg_itemFx;
 vmCvar_t cg_itemTimers;
+vmCvar_t cg_spawnPeek;
+vmCvar_t cg_spawnPeekSpawns;
+vmCvar_t cg_spawnPeekItems;
+vmCvar_t cg_spawnPeekScale;
+vmCvar_t cg_spawnPeekThroughWalls;
+vmCvar_t cg_spawnPeekSelf;
+vmCvar_t cg_spawnPeekPanel;
+vmCvar_t cg_spawnPeekHeat;
+vmCvar_t cg_spawnPeekSim;
+vmCvar_t cg_spawnPeekWeighted;
 vmCvar_t cg_killBeep;
 vmCvar_t cg_levelTimerDirection;
 vmCvar_t cg_lightningImpact;
@@ -816,6 +826,16 @@ static cvarTable_t cvarTable[] = {
     {&cg_impactSparksVelocity, "cg_impactSparksVelocity", "128", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "-128", "128"},
     {&cg_itemFx, "cg_itemFx", "7", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "7"},
     {&cg_itemTimers, "cg_itemTimers", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeek, "cg_spawnPeek", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSpawns, "cg_spawnPeekSpawns", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekItems, "cg_spawnPeekItems", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekScale, "cg_spawnPeekScale", "1.0", CVAR_USERSAVE | CVAR_ARCHIVE, "0.5", "4.0"},
+    {&cg_spawnPeekThroughWalls, "cg_spawnPeekThroughWalls", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSelf, "cg_spawnPeekSelf", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekPanel, "cg_spawnPeekPanel", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekHeat, "cg_spawnPeekHeat", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSim, "cg_spawnPeekSim", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekWeighted, "cg_spawnPeekWeighted", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
     {&cg_killBeep, "cg_killBeep", "7", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "16"},
     {&cg_levelTimerDirection, "cg_levelTimerDirection", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lightningImpact, "cg_lightningImpact", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
@@ -3573,6 +3593,7 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
 
     CG_RegisterCvars();
     CG_InitColorWheel();
+    CG_SpawnPeekInit();
 
     trap_Cvar_Set("ui_mainmenu", "0");
     trap_Cvar_Set("ui_intermission", "0");

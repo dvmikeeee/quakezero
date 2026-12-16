@@ -1145,6 +1145,9 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
 
     CG_ProcessSnapshots();
     CG_FlushDamageReport();
+    /* after the snapshots, so the locally computed probabilities win over the
+       server's periodic updates */
+    CG_SpawnPeekFrame();
 
     if (!cg.snap || (cg.snap->snapFlags & SNAPFLAG_NOT_ACTIVE)) {
         CG_DrawInformation();
@@ -1197,6 +1200,7 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
         CG_AddMarks();
         CG_AddParticles();
         CG_AddLocalEntities();
+        CG_SpawnPeekAddEntities();
     }
     CG_AddViewWeapon(&cg.predictedPlayerState);
 

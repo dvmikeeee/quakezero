@@ -4535,4 +4535,6 @@ void CG_DrawActive(stereoFrame_t stereoView) {
 	if (!cg.renderingThirdPerson) {
 		CG_DrawFullScreenColor();
 	}
+
+	CG_SpawnPeekDraw2D();
 }
