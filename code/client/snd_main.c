@@ -35,6 +35,7 @@ cvar_t* s_announcerVolume;
 cvar_t* s_voiceVolume;
 cvar_t* s_voiceStep;
 cvar_t* s_muteBackground;
+cvar_t* s_device;
 
 extern cvar_t* s_mixahead;
 extern cvar_t* s_mixPreStep;
@@ -334,6 +335,7 @@ void S_Init(void) {
     s_volume = Cvar_Get("s_volume", "0.8", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     Cvar_CheckRange(s_volume, 0.0f, 2.0f, qfalse);
     s_muteBackground = Cvar_Get("s_muteBackground", "1", CVAR_ARCHIVE);
+    s_device = Cvar_Get("s_device", "", CVAR_ARCHIVE | CVAR_USERSAVE);
     Cvar_Get("s_ambient", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE | CVAR_REPLICATE);
     s_muted = Cvar_Get("s_muted", "0", CVAR_ROM);
 
@@ -347,6 +349,7 @@ void S_Init(void) {
 
     Cmd_AddCommand("play", S_Play_f);
     Cmd_AddCommand("music", S_Music_f);
+    Cmd_AddCommand("s_deviceList", SND_DeviceList_f);
     Cmd_AddCommand("s_list", S_SoundList);
     Cmd_AddCommand("s_info", S_SoundInfo);
     Cmd_AddCommand("soundload", S_SoundLoadReport_f);

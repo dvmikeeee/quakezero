@@ -139,6 +139,14 @@ typedef struct
     void (*SetMute)(qboolean mute);
 } soundInterface_t;
 
+extern cvar_t* s_device;
+
+/* Enumerates SDL playback devices. Returns the total count; when index >= 0,
+   copies that device's name into name/size. */
+int SND_PlaybackDevice(int index, char* name, int size);
+
+void SND_DeviceList_f(void);
+
 void SNDDMA_Mute(qboolean mute);
 
 qboolean SNDDMA_Init(void);

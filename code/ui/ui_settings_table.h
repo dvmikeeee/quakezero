@@ -417,6 +417,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_VIDEO, "Minimized FPS", "com_maxfpsminimized", ST_RANGE, 0.0f, 60.0f, 5.0f, NULL, 0, "FPS limit while the game is minimized. 0 for no limit.", 1},
     {ST_TAB_VIDEO, "Bright Weapons", "cg_drawbrightweapons", ST_SELECT, 0.0f, 31.0f, 0.0f, stOpts_cg_drawbrightweapons, 9, "Draw weapons as flat, bright shapes that are easy to spot. Choose whose weapons; \"Map\" means the ones lying on the map. The outline for them is on the Team tab.", 1},
     {ST_TAB_SOUND, "Sound", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_SOUND, "Sound Device", "s_device", ST_AUDIODEVICE, 0.0f, 0.0f, 0.0f, NULL, 0, "Audio output device. Default lets SDL pick it; changing the selection reopens the audio device immediately.", 0},
     {ST_TAB_SOUND, "Master Volume", "s_volume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the master game volume.", 0},
     {ST_TAB_SOUND, "Music Volume", "s_musicvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the in-game music volume.", 0},
     {ST_TAB_SOUND, "Announcer Volume", "s_announcervolume", ST_RANGE, 0.0f, 1.0f, 0.1f, NULL, 0, "Adjust the volume of the announcer voice overs.", 0},

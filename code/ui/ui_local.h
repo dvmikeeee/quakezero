@@ -859,6 +859,7 @@ qboolean trap_Factory_Cvar(int num, int index, char* name, int nameSize, char* v
 int trap_Arena_Count(void);
 qboolean trap_Arena_Value(int num, const char* key, char* buf, int size);
 void trap_Cvar_LatchedVariableStringBuffer(const char* var_name, char* buffer, int bufsize);
+int trap_Snd_PlaybackDevice(int index, char* name, int size);
 int trap_R_Font_Register(const char* name);
 void trap_Sys_OpenURL(const char* url);
 

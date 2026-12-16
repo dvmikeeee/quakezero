@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #ifdef _MSC_VER
 #pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "dsound.lib")
 #endif
 
 #define SECONDARY_BUFFER_SIZE 0x10000
@@ -78,6 +79,90 @@ static HWND SNDDMA_Window(void) {
     }
 
     return hWnd ? hWnd : GetDesktopWindow();
+}
+
+/* DirectSound output devices, enumerated for the audio device setting. */
+#define SND_MAX_DEVICES 32
+typedef struct {
+    char name[MAX_CVAR_VALUE_STRING];
+    GUID guid;
+    qboolean hasGuid;
+} sndDevice_t;
+
+static sndDevice_t sndDevices[SND_MAX_DEVICES];
+static int sndDeviceCount;
+
+static BOOL CALLBACK SND_EnumCallback(LPGUID guid, LPCWSTR description, LPCWSTR module, LPVOID context) {
+    int written;
+
+    (void)module;
+    (void)context;
+
+    if (!description || sndDeviceCount >= SND_MAX_DEVICES) {
+        return TRUE;
+    }
+    written = WideCharToMultiByte(CP_UTF8, 0, description, -1, sndDevices[sndDeviceCount].name,
+                                  sizeof(sndDevices[0].name), NULL, NULL);
+    if (written <= 0 || !sndDevices[sndDeviceCount].name[0]) {
+        return TRUE;
+    }
+    memset(&sndDevices[sndDeviceCount].guid, 0, sizeof(GUID));
+    sndDevices[sndDeviceCount].hasGuid = guid ? qtrue : qfalse;
+    if (guid) {
+        sndDevices[sndDeviceCount].guid = *guid;
+    }
+    sndDeviceCount++;
+    return TRUE;
+}
+
+static int SND_EnumerateDevices(void) {
+    sndDeviceCount = 0;
+    DirectSoundEnumerateW(SND_EnumCallback, NULL);
+    return sndDeviceCount;
+}
+
+int SND_PlaybackDevice(int index, char* name, int size) {
+    int count = SND_EnumerateDevices();
+
+    if (index < 0 || !name || size <= 0) {
+        return count;
+    }
+    name[0] = '\0';
+    if (index < count) {
+        Q_strncpyz(name, sndDevices[index].name, size);
+    }
+    return count;
+}
+
+void SND_DeviceList_f(void) {
+    char name[MAX_CVAR_VALUE_STRING];
+    int count = SND_EnumerateDevices();
+    int i;
+
+    Com_Printf("Available audio playback devices:\n");
+    Com_Printf("  0: Default\n");
+    for (i = 0; i < count; i++) {
+        SND_PlaybackDevice(i, name, sizeof(name));
+        Com_Printf("  %d: %s%s\n", i + 1, name,
+                   s_device && !Q_stricmp(s_device->string, name) ? "  (selected)" : "");
+    }
+    Com_Printf("s_device is \"%s\"\n", s_device && s_device->string[0] ? s_device->string : "Default");
+}
+
+/* GUID of the chosen playback device, or NULL for the system default. */
+static LPGUID SND_SelectedDevice(void) {
+    int count = SND_EnumerateDevices();
+    int i;
+
+    if (!s_device || !s_device->string[0] || !Q_stricmp(s_device->string, "Default")) {
+        return NULL;
+    }
+    for (i = 0; i < count; i++) {
+        if (!Q_stricmp(sndDevices[i].name, s_device->string) && sndDevices[i].hasGuid) {
+            return &sndDevices[i].guid;
+        }
+    }
+    return NULL;
 }
 
 void SNDDMA_Shutdown(void) {
@@ -127,7 +212,26 @@ static qboolean SNDDMA_InitDS(void) {
         }
     }
 
-    IDirectSound_Initialize(pDS, NULL);
+    {
+        LPGUID deviceGuid = SND_SelectedDevice();
+
+        Com_Printf("DirectSound device: %s\n",
+                   s_device && s_device->string[0] ? s_device->string : "Default");
+        if (FAILED(IDirectSound_Initialize(pDS, deviceGuid))) {
+            if (deviceGuid) {
+                Com_Printf("Could not open the selected audio device, falling back to default.\n");
+                if (FAILED(IDirectSound_Initialize(pDS, NULL))) {
+                    Com_Printf("failed\n");
+                    SNDDMA_Shutdown();
+                    return qfalse;
+                }
+            } else {
+                Com_Printf("failed\n");
+                SNDDMA_Shutdown();
+                return qfalse;
+            }
+        }
+    }
 
     Com_DPrintf("ok\n");
 
@@ -262,6 +366,19 @@ void SNDDMA_BeginPainting(void) {
     void* pbuf2;
     HRESULT hresult;
     DWORD dwStatus;
+
+    /* A changed s_device is applied on the next sound update, before the
+       DirectSound buffer is locked for painting. */
+    if (s_device && s_device->modified) {
+        s_device->modified = qfalse;
+        if (dsound_init) {
+            SNDDMA_Shutdown();
+            if (!SNDDMA_Init()) {
+                Com_Printf("Could not switch the audio device; sound is unavailable.\n");
+                return;
+            }
+        }
+    }
 
     if (!pDSBuf) {
         return;

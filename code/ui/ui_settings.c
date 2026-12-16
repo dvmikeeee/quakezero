@@ -35,6 +35,43 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define ST_NUM_CVARS ((int)ARRAY_LEN(stCvars))
 
+/* "Default" plus the playback devices reported by the engine. */
+#define ST_MAX_AUDIO_DEVICES 32
+static stOption_t stAudioOptions[ST_MAX_AUDIO_DEVICES + 1];
+static char stAudioNames[ST_MAX_AUDIO_DEVICES][MAX_CVAR_VALUE_STRING];
+static int stAudioDeviceCount;
+
+static void ST_BuildAudioDevices(void) {
+    int count = trap_Snd_PlaybackDevice(-1, NULL, 0);
+    int i;
+
+    stAudioOptions[0].label = "Default";
+    stAudioOptions[0].value = "";
+    stAudioDeviceCount = 1;
+
+    if (count > ST_MAX_AUDIO_DEVICES) {
+        count = ST_MAX_AUDIO_DEVICES;
+    }
+    for (i = 0; i < count; i++) {
+        trap_Snd_PlaybackDevice(i, stAudioNames[i], sizeof(stAudioNames[i]));
+        if (!stAudioNames[i][0]) {
+            continue;
+        }
+        stAudioOptions[stAudioDeviceCount].label = stAudioNames[i];
+        stAudioOptions[stAudioDeviceCount].value = stAudioNames[i];
+        stAudioDeviceCount++;
+    }
+}
+
+static const stOption_t* ST_Options(const stCvar_t* cv) {
+    if (cv->widget == ST_AUDIODEVICE) {
+        return stAudioOptions;
+    }
+    return cv->options;
+}
+
+static int ST_OptionCount(int i);
+
 int UI_SettingsCount(void) {
     return ST_NUM_CVARS;
 }
@@ -378,9 +415,11 @@ static const char* ST_Shown(int i) {
     const stCvar_t* cv = &stCvars[i];
     int k;
 
-    for (k = 0; k < cv->numOptions; k++) {
-        if (!Q_stricmp(cv->options[k].value, st.values[i])) {
-            return cv->options[k].label;
+    const stOption_t* options = ST_Options(cv);
+
+    for (k = 0; k < ST_OptionCount(i); k++) {
+        if (!Q_stricmp(options[k].value, st.values[i])) {
+            return options[k].label;
         }
     }
     return st.values[i][0] ? st.values[i] : "Custom";
@@ -610,6 +649,7 @@ static float ST_ContentHeight(int widget) {
         case ST_INPUT:
             return ST_InputHeight();
         case ST_SELECT:
+        case ST_AUDIODEVICE:
             return ST_SelectHeight();
         case ST_BOOL:
         case ST_PALETTE:
@@ -903,11 +943,12 @@ static void ST_DrawSelect(int i, float x, float y, const smRect_t* clip) {
     qboolean chosen = qfalse;
     float w = ST_ControlW(i);
     float base = SM_Baseline(FONT_SANS, 15, y + SM_Len(8.0f), STR_TEXT_LINE);
+    const stOption_t* options = ST_Options(cv);
     int k;
 
-    for (k = 0; k < cv->numOptions; k++) {
-        if (!Q_stricmp(cv->options[k].value, st.values[i])) {
-            label = cv->options[k].label;
+    for (k = 0; k < ST_OptionCount(i); k++) {
+        if (!Q_stricmp(options[k].value, st.values[i])) {
+            label = options[k].label;
             chosen = qtrue;
         }
     }
@@ -1807,7 +1848,7 @@ static int ST_OptionCount(int i);
 
 static float ST_MenuLayout(int i, float w, float* cellW, float* cellH, int* perRow, float* view) {
     int widget = stCvars[i].widget, count = ST_OptionCount(i);
-    float most = widget == ST_SELECT ? STR_MENU_H : SM_Len(300.0f);
+    float most = (widget == ST_SELECT || widget == ST_AUDIODEVICE) ? STR_MENU_H : SM_Len(300.0f);
     float strut = SM_StrutBelow(15, STR_TEXT_LINE);
     float full = 0;
     int pass;
@@ -1844,6 +1885,8 @@ static int ST_OptionCount(int i) {
             return 26;
         case ST_CROSSHAIR:
             return NUM_CROSSHAIRS;
+        case ST_AUDIODEVICE:
+            return stAudioDeviceCount;
         default:
             return stCvars[i].numOptions;
     }
@@ -1851,6 +1894,7 @@ static int ST_OptionCount(int i) {
 
 static void ST_DrawDropdown(void) {
     const stCvar_t* cv = &stCvars[st.select];
+    const stOption_t* options = ST_Options(cv);
     float x = st.selectControl.x, y = st.selectControl.y + st.selectControl.h - SM_LenBorder(1.0f);
     float w = st.selectControl.w;
     float cellW, cellH, view;
@@ -1876,7 +1920,8 @@ static void ST_DrawDropdown(void) {
     SM_Hit(x, y, w, view, ST_HIT_MENU, st.select, NULL);
     for (k = 0; k < count; k++) {
         int row = k / perRow, inRow = MIN(perRow, count - row * perRow);
-        float ox = x + (k % perRow) * cellW + (cv->widget == ST_SELECT ? 0 : SM_Center(room, inRow * cellW));
+        float ox = x + (k % perRow) * cellW +
+                   ((cv->widget == ST_SELECT || cv->widget == ST_AUDIODEVICE) ? 0 : SM_Center(room, inRow * cellW));
         float oy = y + row * cellH - st.selectScroll;
 
         if (oy + cellH < y || oy > y + view) {
@@ -1897,8 +1942,8 @@ static void ST_DrawDropdown(void) {
             }
         } else if (SM_TextInside(SM_Baseline(FONT_SANS, 15, oy + 8, 24), 15, &box)) {
             SM_Text(x + 10, SM_Baseline(FONT_SANS, 15, oy + 8, 24), FONT_SANS, 15,
-                    k == st.selectFocus ? strSelectValue : strOption, cv->options[k].label,
-                    SM_Fit(FONT_SANS, 15, cv->options[k].label, room - 20), qfalse);
+                    k == st.selectFocus ? strSelectValue : strOption, options[k].label,
+                    SM_Fit(FONT_SANS, 15, options[k].label, room - 20), qfalse);
         }
         SM_Hit(ox, oy, cellW, cellH, ST_HIT_OPTION, k, &box);
     }
@@ -2021,6 +2066,7 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
             ST_DrawBool(i, cx, y + STR_ROW_PAD, clip);
             break;
         case ST_SELECT:
+        case ST_AUDIODEVICE:
             ST_DrawSelect(i, cx, y + STR_ROW_PAD, clip);
             break;
         case ST_RANGE:
@@ -2281,8 +2327,13 @@ static void ST_DrawBindDialog(void) {
 
 static void ST_OpenSelect(int i) {
     const stCvar_t* cv = &stCvars[i];
+    const stOption_t* options;
     int k, chosen = -1;
 
+    if (cv->widget == ST_AUDIODEVICE) {
+        ST_BuildAudioDevices();
+        ST_Read(i);
+    }
     st.select = i;
     st.selectScroll = 0;
     if (cv->widget == ST_PALETTE) {
@@ -2290,8 +2341,9 @@ static void ST_OpenSelect(int i) {
     } else if (cv->widget == ST_CROSSHAIR) {
         chosen = atoi(st.values[i]);
     } else {
-        for (k = 0; k < cv->numOptions; k++) {
-            if (!Q_stricmp(cv->options[k].value, st.values[i])) {
+        options = ST_Options(cv);
+        for (k = 0; k < ST_OptionCount(i); k++) {
+            if (!Q_stricmp(options[k].value, st.values[i])) {
                 chosen = k;
             }
         }
@@ -2484,7 +2536,7 @@ static void ST_Click(void) {
             } else if (stCvars[st.select].widget == ST_PALETTE) {
                 ST_Set(st.select, va("%i", index + 1));
             } else {
-                ST_Set(st.select, stCvars[st.select].options[index].value);
+                ST_Set(st.select, ST_Options(&stCvars[st.select])[index].value);
             }
             st.select = -1;
             return;
@@ -2863,6 +2915,7 @@ void UI_Settings_Open(void) {
     st.model = -1;
     st.previewDrag = -1;
     st.scrollDrag = qfalse;
+    ST_BuildAudioDevices();
     ST_ReadAll();
 
     if (!st.fromIngame) {

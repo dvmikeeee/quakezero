@@ -565,7 +565,7 @@ ifdef MINGW
   ifneq ("$(CC)", $(findstring "$(CC)", "clang" "clang++"))
     CLIENT_LDFLAGS += -mwindows
   endif
-  CLIENT_LIBS = -lgdi32 -lole32
+  CLIENT_LIBS = -lgdi32 -lole32 -ldsound
   RENDERER_LIBS = -lgdi32 -lole32 -static-libgcc
 
   ifeq ($(USE_CURL),1)
