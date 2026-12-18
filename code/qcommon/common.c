@@ -1536,6 +1536,9 @@ void Com_QueueEvent(int time, sysEventType_t type, int value, int value2, int pt
         if (ev->evType == SE_MOUSE) {
             ev->evValue += value;
             ev->evValue2 += value2;
+            if (time) {
+                ev->evTime = time;
+            }
             return;
         }
     }
@@ -1546,19 +1549,6 @@ void Com_QueueEvent(int time, sysEventType_t type, int value, int value2, int pt
         if (ev->evType == SE_MOUSE_ABS) {
             ev->evValue = value;
             ev->evValue2 = value2;
-            return;
-        }
-    }
-
-    if (type == SE_MOUSE && eventHead != eventTail) {
-        ev = &eventQueue[(eventHead + MAX_QUEUED_EVENTS - 1) & MASK_QUEUED_EVENTS];
-
-        if (ev->evType == SE_MOUSE) {
-            ev->evValue += value;
-            ev->evValue2 += value2;
-            if (time) {
-                ev->evTime = time;
-            }
             return;
         }
     }
@@ -1833,7 +1823,7 @@ void Com_Setenv_f(void) {
     }
 }
 
-#define COM_CONFIG_VERSION 7
+#define COM_CONFIG_VERSION 13
 
 static void Com_MigrateConfig(void) {
     cvar_t* version;
@@ -1899,14 +1889,54 @@ static void Com_MigrateConfig(void) {
         }
     }
 
-    if (version->integer < 4) {
+    if (version->integer < 11) {
+        if (Cvar_Flags("com_soundMegs") != CVAR_NONEXISTENT) {
+            int oldMegs = atoi(Cvar_VariableString("com_soundMegs"));
+
+            if (oldMegs > 0) {
+                Cvar_Set("com_soundMegs", va("%d", oldMegs * 6));
+            }
+        }
+    }
+
+    if (version->integer < 12) {
+        if (Cvar_Flags("com_soundMegs") != CVAR_NONEXISTENT) {
+            int megs = atoi(Cvar_VariableString("com_soundMegs"));
+
+            if (megs > 0 && megs <= INT_MAX / 2) {
+                Cvar_Set("com_soundMegs", va("%d", megs * 2));
+            }
+        }
+    }
+
+    if (version->integer < 10) {
         static const struct {
             const char* name;
             const char* oldValue;
             const char* newValue;
         } defaults[] = {
-            {"com_maxfpsUnfocused", "0", "60"},
-            {"com_maxfpsMinimized", "0", "10"},
+            {"r_ext_texture_filter_anisotropic", "0", "1"},
+            {"r_ext_max_anisotropy", "2", "8"},
+        };
+        int i;
+
+        for (i = 0; i < ARRAY_LEN(defaults); i++) {
+            if (Cvar_Flags(defaults[i].name) != CVAR_NONEXISTENT &&
+                !strcmp(Cvar_VariableString(defaults[i].name), defaults[i].oldValue))
+                Cvar_Set(defaults[i].name, defaults[i].newValue);
+        }
+    }
+
+    if (version->integer < 9) {
+        static const struct {
+            const char* name;
+            const char* oldValue;
+            const char* newValue;
+        } defaults[] = {
+            {"com_maxfpsUnfocused", "60", "125"},
+            {"com_maxfpsUnfocused", "0", "125"},
+            {"com_maxfpsMinimized", "10", "125"},
+            {"com_maxfpsMinimized", "0", "125"},
         };
         int i;
 
@@ -1934,6 +1964,12 @@ static void Com_MigrateConfig(void) {
             Cvar_Set("s_mixPreStep", "0.02");
     }
 
+    if (version->integer < 13) {
+        if (Cvar_Flags("cg_followKillerDelay") != CVAR_NONEXISTENT &&
+            !strcmp(Cvar_VariableString("cg_followKillerDelay"), "6000"))
+            Cvar_Set("cg_followKillerDelay", "10000");
+    }
+
     if (version->integer != COM_CONFIG_VERSION)
         Cvar_Set("com_configVersion", va("%i", COM_CONFIG_VERSION));
 }
@@ -1952,7 +1988,7 @@ static void Com_CheckCrash(void) {
         Cvar_Set("com_ignoreCrash", "1");
         return;
     }
-    if (Sys_Dialog(DT_YES_NO, "Quake Live didn't quit properly the last time it ran.\n"
+    if (Sys_Dialog(DT_YES_NO, "IRON VEIL didn't quit properly the last time it ran.\n"
                               "Would you like to launch the game in safe mode?\n"
                               "It will change your system settings, but not your controls.",
                    "Enable Safe Mode?") != DR_YES) {
@@ -1974,7 +2010,7 @@ void Com_ExecuteCfg(void) {
             Cbuf_ExecuteText(EXEC_NOW, "exec server.cfg\n");
             Cbuf_Execute();
         } else {
-            Cbuf_ExecuteText(EXEC_NOW, "exec quakezero_default.cfg\n");
+            Cbuf_ExecuteText(EXEC_NOW, "exec ironveil_default.cfg\n");
             Cbuf_Execute();
             if (!safe) {
                 readConfig = (qboolean)(FS_ReadFile(QZCONFIG_CFG, NULL) > 0);
@@ -2110,7 +2146,6 @@ void Com_Init(char* commandLine) {
     Com_StartupVariable(NULL);
 
     if (!Cvar_VariableIntegerValue("dedicated")) {
-        Steam_Overlay();
         Steam_PromptToStart();
     }
 
@@ -2123,7 +2158,7 @@ void Com_Init(char* commandLine) {
 #ifdef __EMSCRIPTEN__
     com_maxfps = Cvar_Get("com_maxfps", "0", CVAR_ARCHIVE);
 #else
-    com_maxfps = Cvar_GetRange("com_maxfps", "500", "0", "", CVAR_ARCHIVE | CVAR_USERSAVE);
+    com_maxfps = Cvar_GetRange("com_maxfps", "1000", "0", "", CVAR_ARCHIVE | CVAR_USERSAVE);
 #endif
     com_priority = Cvar_Get("com_priority", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
     Cvar_CheckRange(com_priority, 0, 2, qtrue);
@@ -2149,9 +2184,9 @@ void Com_Init(char* commandLine) {
     com_ansiColor = Cvar_Get("com_ansiColor", "0", CVAR_ARCHIVE);
 
     com_unfocused = Cvar_Get("com_unfocused", "0", CVAR_ROM);
-    com_maxfpsUnfocused = Cvar_Get("com_maxfpsUnfocused", "60", CVAR_ARCHIVE);
+    com_maxfpsUnfocused = Cvar_Get("com_maxfpsUnfocused", "125", CVAR_ARCHIVE);
     com_minimized = Cvar_Get("com_minimized", "0", CVAR_ROM);
-    com_maxfpsMinimized = Cvar_Get("com_maxfpsMinimized", "10", CVAR_ARCHIVE);
+    com_maxfpsMinimized = Cvar_Get("com_maxfpsMinimized", "125", CVAR_ARCHIVE);
     com_busyWait = Cvar_Get("com_busyWait", "0", CVAR_ARCHIVE);
 
     Cvar_Get("com_pid", va("%d", Sys_PID()), CVAR_ROM);
@@ -2262,14 +2297,14 @@ void Com_WriteConfigToFile(const char* filename) {
         return;
     }
 
-    FS_Printf(f, "// Hardware cfg - Generated by QUAKE LIVE. Do not modify\n");
+    FS_Printf(f, "// Hardware cfg - Generated by IRON VEIL. Do not modify\n");
     Key_WriteBindings(f);
-    Cvar_WriteVariables(f, f, 0);
+    Cvar_WriteAllVariables(f, f);
     Cmd_WriteAliases(f);
     FS_FCloseFile(f);
 }
 
-void Com_WriteSplitConfig(const char* hwName, const char* repName) {
+void Com_WriteSplitConfig(const char* hwName, const char* repName, qboolean all) {
     fileHandle_t f_hw, f_rep;
 
     f_hw = FS_FOpenFileWrite(hwName);
@@ -2285,12 +2320,16 @@ void Com_WriteSplitConfig(const char* hwName, const char* repName) {
         return;
     }
 
-    FS_Printf(f_hw, "// Hardware cfg - Generated by QUAKE LIVE. Do not modify\n");
-    FS_Printf(f_rep, "// Replicate cfg - Generated by QUAKE LIVE. Do not modify\n");
+    FS_Printf(f_hw, "// Hardware cfg - Generated by IRON VEIL. Do not modify\n");
+    FS_Printf(f_rep, "// Replicate cfg - Generated by IRON VEIL. Do not modify\n");
 
     Key_WriteBindings(f_rep);
 
-    Cvar_WriteVariables(f_hw, f_rep, 0);
+    if (all) {
+        Cvar_WriteAllVariables(f_hw, f_rep);
+    } else {
+        Cvar_WriteVariables(f_hw, f_rep, 0);
+    }
 
     Cmd_WriteAliases(f_hw);
 
@@ -2305,26 +2344,28 @@ static void Com_WriteArchive(qboolean now) {
         return;
     }
 
-    if (!(cvar_modifiedFlags & CVAR_ARCHIVE)) {
-        com_configWaitSince = 0;
-        return;
-    }
-    if (!now && !com_dedicated->integer && CL_InPlay()) {
-        if (!com_configWaitSince) {
-            com_configWaitSince = Sys_Milliseconds() | 1;
-        }
-        if (Sys_Milliseconds() - com_configWaitSince < 600000) {
+    if (!now) {
+        if (!(cvar_modifiedFlags & (CVAR_ARCHIVE | CVAR_REPLICATE))) {
+            com_configWaitSince = 0;
             return;
+        }
+        if (!com_dedicated->integer && CL_InPlay()) {
+            if (!com_configWaitSince) {
+                com_configWaitSince = Sys_Milliseconds() | 1;
+            }
+            if (Sys_Milliseconds() - com_configWaitSince < 600000) {
+                return;
+            }
         }
     }
     com_configWaitSince = 0;
-    cvar_modifiedFlags &= ~CVAR_ARCHIVE;
+    cvar_modifiedFlags &= ~(CVAR_ARCHIVE | CVAR_REPLICATE);
 
     if (com_dedicated->integer || com_demoWindowParent) {
         return;
     }
 
-    Com_WriteSplitConfig(QZCONFIG_CFG, REPCONFIG_CFG);
+    Com_WriteSplitConfig(QZCONFIG_CFG, REPCONFIG_CFG, qfalse);
 }
 
 void Com_WriteConfiguration(void) {
@@ -2353,7 +2394,7 @@ void Com_WriteConfig_f(void) {
         Q_strncpyz(repfilename, Cmd_Argv(2), sizeof(repfilename));
         COM_DefaultExtension(repfilename, sizeof(repfilename), ".cfg");
         Com_Printf("Writing hardware cfg %s. Replicated cfg %s\n", filename, repfilename);
-        Com_WriteSplitConfig(filename, repfilename);
+        Com_WriteSplitConfig(filename, repfilename, qtrue);
     } else {
         Com_Printf("Writing %s.\n", filename);
         Com_WriteConfigToFile(filename);
@@ -2379,7 +2420,7 @@ void Com_WriteClientConfig_f(void) {
         return;
     }
 
-    FS_Printf(f, "// Hardware cfg - Generated by QUAKE LIVE. Do not modify\n");
+    FS_Printf(f, "// Hardware cfg - Generated by IRON VEIL. Do not modify\n");
     Key_WriteBindings(f);
     Cvar_WriteVariables(f, f, 1);
     FS_FCloseFile(f);
@@ -2584,81 +2625,6 @@ static void Com_FrameTimes_f(void) {
     Com_Printf("frametimes: measuring %i frames...\n", wanted);
 }
 
-#define COM_LOWS_FRAMES 8192
-#define COM_LOWS_BUCKETS 10000
-#define COM_LOWS_BUCKET_US 10
-
-static struct {
-    cvar_t* drawFPS;
-    cvar_t* report;
-    int64_t last;
-    int64_t published;
-    int count;
-    int next;
-    unsigned short ring[COM_LOWS_FRAMES];
-    int buckets[COM_LOWS_BUCKETS];
-} com_lows;
-
-static int Com_LowsFps(int wanted) {
-    int i, seen = 0;
-
-    for (i = COM_LOWS_BUCKETS - 1; i >= 0; i--) {
-        seen += com_lows.buckets[i];
-        if (seen >= wanted) {
-            return (int)(1000000 / ((i > 0 ? i : 1) * COM_LOWS_BUCKET_US));
-        }
-    }
-    return 0;
-}
-
-static void Com_LowsReset(void) {
-    if (com_lows.count) {
-        Com_Memset(com_lows.buckets, 0, sizeof(com_lows.buckets));
-        com_lows.count = 0;
-        com_lows.next = 0;
-        Cvar_Set("com_lowsReport", "");
-    }
-    com_lows.last = 0;
-}
-
-static void Com_LowsSample(void) {
-    int64_t now;
-    int bucket;
-
-    if (!com_lows.drawFPS) {
-        com_lows.drawFPS = Cvar_Get("cg_drawFPS", "0", 0);
-        com_lows.report = Cvar_Get("com_lowsReport", "", CVAR_ROM);
-    }
-    if (com_lows.drawFPS->integer < 2 || !CL_InPlay()) {
-        Com_LowsReset();
-        return;
-    }
-    now = Sys_Microseconds();
-    if (!com_lows.last) {
-        com_lows.last = now;
-        return;
-    }
-    bucket = (int)((now - com_lows.last) / COM_LOWS_BUCKET_US);
-    com_lows.last = now;
-    if (bucket >= COM_LOWS_BUCKETS) {
-        bucket = COM_LOWS_BUCKETS - 1;
-    }
-    if (com_lows.count == COM_LOWS_FRAMES) {
-        com_lows.buckets[com_lows.ring[com_lows.next]]--;
-    } else {
-        com_lows.count++;
-    }
-    com_lows.ring[com_lows.next] = (unsigned short)bucket;
-    com_lows.buckets[bucket]++;
-    com_lows.next = (com_lows.next + 1) % COM_LOWS_FRAMES;
-
-    if (com_lows.count < 1000 || now - com_lows.published < 500000) {
-        return;
-    }
-    com_lows.published = now;
-    Cvar_Set("com_lowsReport", va("%i %i", Com_LowsFps((com_lows.count + 99) / 100), Com_LowsFps((com_lows.count + 999) / 1000)));
-}
-
 static void Com_FrameTimeSample(void) {
     int64_t now;
 
@@ -2686,7 +2652,7 @@ static void Com_FrameTimeSample(void) {
 }
 
 #define COM_MAX_JOBS 4096
-#define COM_MAX_WORKERS 8
+#define COM_MAX_WORKERS 16
 
 typedef struct {
     void (*function)(void*);
@@ -2914,9 +2880,24 @@ void Com_Frame(void) {
                 break;
             }
 
-            if (!com_busyWait->integer && !com_sv_running->integer &&
-                remainUs > 1200 && Sys_SleepMicroseconds(remainUs - 1000)) {
-                continue;
+            if (!com_busyWait->integer && remainUs > 200) {
+                int64_t sleepUs = remainUs - 200;
+
+                if (com_sv_running->integer) {
+                    int64_t svUs;
+
+                    if (timeValSV <= 0) {
+                        NET_Sleep(0);
+                        continue;
+                    }
+                    svUs = (int64_t)timeValSV * 1000;
+                    if (svUs < sleepUs) {
+                        sleepUs = svUs;
+                    }
+                }
+                if (sleepUs > 0 && Sys_SleepMicroseconds((int)sleepUs)) {
+                    continue;
+                }
             }
 
             sleepMs = (int)((remainUs - 1500) / 1000);
@@ -2952,9 +2933,6 @@ void Com_Frame(void) {
     com_frameStartUs = com_frameTargetUs ? com_frameTargetUs : Sys_Microseconds();
 
     Com_FrameTimeSample();
-    if (!com_dedicated->integer) {
-        Com_LowsSample();
-    }
 
     if (!com_dedicated->integer) {
         CL_LowLatencyWait();

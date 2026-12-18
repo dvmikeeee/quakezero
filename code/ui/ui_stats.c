@@ -130,10 +130,23 @@ typedef struct {
 #define ST_MEDAL_TITLE_LINE SM_LineHeight(24.0f, 1.2f)
 #define ST_MEDAL_TEXT_LINE SM_LineHeight(12.0f, 1.6f)
 
-static const vec4_t stBlack80 = {0.0f, 0.0f, 0.0f, 0.8f};
-static const vec4_t stCard = SM_RGB(44, 41, 41);
-static const vec4_t stYellow = SM_RGB(247, 209, 0);
+static const vec4_t stBlack80 = {0.008f, 0.012f, 0.018f, 0.28f};
+static const vec4_t stCard = {0.030f, 0.042f, 0.058f, 0.55f};
+static const vec4_t stYellow = SM_RGB(124, 190, 255);
 static const vec4_t stBlack = {0.0f, 0.0f, 0.0f, 1.0f};
+
+static void ST_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 static struct {
     char steamId[24];
@@ -235,17 +248,61 @@ static void ST_Accuracy(const uiUserStats_t* d, const char* id, char* out, int s
     Q_strcat(out, size, "%");
 }
 
+static int ST_Utf8Len(const char* s) {
+    unsigned char c = (unsigned char)*s;
+    int n, i;
+
+    if (c < 0x80) {
+        return 1;
+    }
+    if ((c & 0xe0) == 0xc0) {
+        n = 2;
+    } else if ((c & 0xf0) == 0xe0) {
+        n = 3;
+    } else if ((c & 0xf8) == 0xf0) {
+        n = 4;
+    } else {
+        return 0;
+    }
+    for (i = 1; i < n; i++) {
+        unsigned char cc = (unsigned char)s[i];
+
+        if (cc == 0 || (cc & 0xc0) != 0x80) {
+            return 0;
+        }
+    }
+    return n;
+}
+
 static void ST_StripColors(const char* in, char* out, int size) {
     int n = 0;
 
-    for (; *in && n < size - 1; in++) {
-        if (*in == '^') {
-            if (in[1] >= '0' && in[1] <= '9') {
-                in++;
-            }
+    if (!out || size <= 0) {
+        return;
+    }
+    while (*in) {
+        int len;
+        unsigned char c;
+
+        if (Q_IsColorString(in)) {
+            in += 2;
             continue;
         }
-        out[n++] = *in;
+        c = (unsigned char)*in;
+        if (c < 0x20) {
+            in++;
+            continue;
+        }
+        len = ST_Utf8Len(in);
+        if (len <= 0) {
+            break;
+        }
+        if (n + len >= size) {
+            break;
+        }
+        memcpy(out + n, in, len);
+        n += len;
+        in += len;
     }
     out[n] = '\0';
 }
@@ -322,15 +379,22 @@ static float ST_Tab(float x, float y, const char* label, int tab, const smRect_t
     float baseline = SM_Baseline(FONT_SANS, 11, y, ST_NAV_H);
     qboolean chosen = (qboolean)(st.tab == tab);
     qboolean over = SM_Over(ST_HIT_TAB, tab);
+    float hf = SM_Hover(ST_HIT_TAB, tab);
+    vec4_t textColor;
 
+    (void)over;
     Q_strncpyz(upper, label, sizeof(upper));
     Q_strupr(upper);
     if (chosen) {
-        SM_Fill(x, y, w, ST_NAV_H, stYellow, clip);
+        SM_Fill(x, y + ST_NAV_H - SM_Len(2.0f), w, SM_Len(2.0f), stYellow, clip);
+    } else if (hf > 0.01f) {
+        vec4_t tabFill = {stYellow[0], stYellow[1], stYellow[2], 0.08f * hf};
+
+        SM_Fill(x, y, w, ST_NAV_H, tabFill, clip);
     }
     if (SM_TextInside(baseline, 11, clip)) {
-        SM_SpacedText(x + ST_NAV_PAD, baseline, FONT_SANS, 11, chosen ? stBlack : over ? stYellow : smText, upper, 1.0f,
-                      qtrue);
+        ST_MixColor(textColor, smMuted, smTextSoft, chosen ? 1.0f : hf);
+        SM_SpacedText(x + ST_NAV_PAD, baseline, FONT_SANS, 11, chosen ? smText : textColor, upper, 1.0f, qtrue);
     }
     SM_Hit(x, y, w, ST_NAV_H, ST_HIT_TAB, tab, clip);
     return w;
@@ -603,6 +667,7 @@ static void ST_DrawTitle(float left, float top, float width, const smRect_t* cli
     float py = baseline - ST_AVATAR;
     float nx;
 
+    ST_StripColors(st.data.name, name, sizeof(name));
     SM_Fill(left, top, width, ST_TitleHeight(), stBlack80, clip);
     if (!st.steamId[0]) {
         qhandle_t face = UI_Home_Face();
@@ -615,16 +680,21 @@ static void ST_DrawTitle(float left, float top, float width, const smRect_t* cli
     } else {
         char initial[8];
         float edge = SM_LenBorder(2.0f);
+        int len;
 
         SM_Fill(px, py, ST_AVATAR, ST_AVATAR, smPage, clip);
         SM_Fill(px + edge, py + edge, ST_AVATAR - 2 * edge, ST_AVATAR - 2 * edge, smField, clip);
-        ST_StripColors(st.data.name, initial, 2);
+        initial[0] = '\0';
+        len = ST_Utf8Len(name);
+        if (len > 0 && len < (int)sizeof(initial)) {
+            memcpy(initial, name, len);
+            initial[len] = '\0';
+        }
         if (initial[0] && SM_TextInside(SM_Baseline(FONT_DEFAULT, 32, py, ST_AVATAR), 32, clip)) {
             SM_Text(px + SM_Center(ST_AVATAR, SM_Advance(FONT_DEFAULT, 32, initial, -1)),
                     SM_Baseline(FONT_DEFAULT, 32, py, ST_AVATAR), FONT_DEFAULT, 32, smText, initial, -1, qfalse);
         }
     }
-    ST_StripColors(st.data.name, name, sizeof(name));
     SM_SetSpacing(SM_SPACING_H1);
     nx = px + ST_AVATAR + SM_Advance(FONT_DEFAULT, 32, " ", -1);
     if (name[0] && SM_TextInside(baseline, 32, clip)) {

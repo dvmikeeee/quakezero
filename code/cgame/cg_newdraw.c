@@ -1135,7 +1135,7 @@ qboolean CG_OwnerDrawVisible(int flags, int flags2) {
 
     if (flags & CG_SHOW_PLAYERS_REMAINING) {
         if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE || cgs.gametype == GT_AD ||
-            cgs.gametype == GT_RR) {
+            cgs.gametype == GT_RR || cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
             return qtrue;
         }
     }
@@ -1363,6 +1363,8 @@ static void CG_DrawCapFragLimit(rectDef_t *rect, float scale, vec4_t color, int 
     case GT_CA:
     case GT_FREEZE:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         limit = cgs.roundlimit;
         break;
     case GT_DOMINATION:
@@ -1770,7 +1772,11 @@ static void CG_DrawGameLimit(rectDef_t *rect, float scale, vec4_t color, int tex
     case GT_CA:
     case GT_FREEZE:
     case GT_RR:
+    case GT_WIPEOUT:
         s = va("Round Limit: %d", cgs.roundlimit);
+        break;
+    case GT_SLIPGATE:
+        s = va("Win Limit: %d", cgs.roundlimit);
         break;
     case GT_DOMINATION:
     case GT_AD:
@@ -1789,7 +1795,7 @@ static void CG_DrawGameLimit(rectDef_t *rect, float scale, vec4_t color, int tex
 
 static void CG_DrawMatchDetails(rectDef_t *rect, float scale, vec4_t color, int textStyle) {
     static const char *const shortNames[GT_MAX_GAME_TYPE] = {
-        "FFA", "DUEL", "RACE", "TDM", "CA", "CTF", "1F", "OB", "HAR", "FT", "DOM", "AD", "RR"};
+        "FFA", "DUEL", "RACE", "TDM", "CA", "CTF", "1F", "OB", "HAR", "FT", "DOM", "AD", "RR", "WO", "SG"};
     const char *state;
 
     if (cg.predictedPlayerState.pm_type == PM_INTERMISSION) {
@@ -1811,12 +1817,14 @@ static void CG_DrawMatchStatus(rectDef_t *rect, float scale, vec4_t color, int t
 }
 
 static void CG_DrawRound(rectDef_t *rect, float scale, vec4_t color, int textStyle) {
-    if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE || cgs.gametype == GT_RR) {
+    if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE || cgs.gametype == GT_RR ||
+        cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
         if (cg.warmup) {
             CG_OwnerDrawText(rect->x, rect->y, scale, color, "Warmup", 0, 0, textStyle);
         } else {
+            int round = cgs.roundNum ? cgs.roundNum : (cg.warmupRound ? cg.warmupRound : 1);
             CG_OwnerDrawText(rect->x, rect->y, scale, color,
-                va("Round %d", cgs.roundNum ? cgs.roundNum : 1), 0, 0, textStyle);
+                va("Round %d", round), 0, 0, textStyle);
         }
     }
 }
@@ -1830,6 +1838,8 @@ static void CG_DrawRoundTimer(rectDef_t *rect, float scale, vec4_t color, int te
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         break;
     default:
         return;
@@ -1837,6 +1847,9 @@ static void CG_DrawRoundTimer(rectDef_t *rect, float scale, vec4_t color, int te
 
     remaining = cgs.roundtimelimit * 1000 - cg.time + cgs.roundStartTime;
     if (cgs.roundStartTime <= 0 || remaining < 1 || remaining > 30000 || cg.warmup) {
+        return;
+    }
+    if (cgs.gametype == GT_WIPEOUT && cgs.roundtimelimit <= 0) {
         return;
     }
 
@@ -1854,6 +1867,8 @@ static void CG_DrawOvertime(rectDef_t *rect, float scale, vec4_t color, int text
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         return;
     default:
         break;
@@ -2251,11 +2266,22 @@ static void CG_DrawVoteMapShot(rectDef_t *rect, int index, qhandle_t shader) {
 
     Com_sprintf(key, sizeof(key), "map_%d", index);
     mapname = Info_ValueForKey(info, key);
-    if (!mapname[0]) {
-        mapname = "default";
+    if (!mapname[0] && index >= 0 && index < 3) {
+        mapname = cg.voteMapNames[index];
     }
-    pic = trap_R_RegisterShaderNoMip(va("levelshots/preview/%s", mapname));
-    CG_DrawPic(rect->x, rect->y, rect->w, rect->h, pic);
+    pic = CG_MapPreviewShader(mapname);
+    if (pic) {
+        trap_R_SetColor(NULL);
+        CG_DrawPic(rect->x, rect->y, rect->w, rect->h, pic);
+    } else {
+        vec4_t bg = {0.10f, 0.10f, 0.11f, 0.92f};
+        vec4_t fg = {0.62f, 0.58f, 0.52f, 1.0f};
+        float tx = rect->x + (rect->w - 80.0f) * 0.5f;
+        float ty = rect->y + (rect->h - SMALLCHAR_HEIGHT) * 0.5f;
+
+        CG_FillRect(rect->x, rect->y, rect->w, rect->h, bg);
+        CG_DrawStringExt((int)tx, (int)ty, "NO PREVIEW", fg, qtrue, qtrue, SMALLCHAR_WIDTH, SMALLCHAR_HEIGHT, 0);
+    }
 }
 
 static void CG_DrawVoteMapValue(rectDef_t *rect, float scale, vec4_t color, int textStyle, int align, const char *field, int index) {
@@ -2263,6 +2289,15 @@ static void CG_DrawVoteMapValue(rectDef_t *rect, float scale, vec4_t color, int 
     const char *value;
 
     value = Info_ValueForKey(info, va("%s_%d", field, index));
+    if (!value[0] && index >= 0 && index < 3) {
+        value = !Q_stricmp(field, "title") ? cg.voteMapTitles[index] : cg.voteMapNames[index];
+    }
+    if (!value[0] && index >= 0 && index < 3) {
+        value = cg.voteMapNames[index];
+    }
+    if (!value[0]) {
+        return;
+    }
     CG_DrawText(CG_OwnerDrawAlignX(rect, value, scale, align), rect->y, 0, scale, color, value, 0, 0, textStyle);
 }
 
@@ -2271,6 +2306,12 @@ static void CG_DrawVoteGameType(rectDef_t *rect, float scale, vec4_t color, int 
     const char *gt;
 
     gt = Info_ValueForKey(info, va("gt_%d", index));
+    if (!gt[0] && index >= 0 && index < 3) {
+        gt = cg.voteGameTypes[index];
+    }
+    if (!gt[0]) {
+        return;
+    }
     CG_DrawText(CG_OwnerDrawAlignX(rect, gt, scale, align), rect->y - 8.0f, 0, scale, color, gt, 0, 0, textStyle);
 }
 
@@ -2377,28 +2418,140 @@ static int CG_OwnerDrawWeaponIndex(int ownerDraw) {
     }
 }
 
-static void CG_DrawDuelPlayerName(int ownerDraw, rectDef_t *rect, int fontIndex, float scale, vec4_t color, int textStyle, int align) {
-    char name[40];
-    char shortName[40];
-    const char *text;
-    int len, i, w;
+static int CG_DuelNameVisibleCount(const char* src) {
+    const char* p = src;
+    int count = 0;
+    int len;
 
-    if (ownerDraw >= 0xc1 && ownerDraw <= 0x11a) {
-        Q_strncpyz(name, cgs.name2ndPlayer, sizeof(name));
-    } else {
-        Q_strncpyz(name, cgs.name1stPlayer, sizeof(name));
+    if (!src) {
+        return 0;
+    }
+    while (*p) {
+        if (Q_IsColorString(p)) {
+            p += 2;
+            continue;
+        }
+        if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+            p++;
+            continue;
+        }
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            p++;
+            continue;
+        }
+        p += len;
+        count++;
+    }
+    return count;
+}
+
+static void CG_DuelNamePrefix(char* dst, int dstSize, const char* src, int maxVisible, qboolean ellipsis) {
+    const char* p = src;
+    const char* q;
+    int out = 0, visible = 0, len, hasMore;
+
+    if (!dst || dstSize <= 0) {
+        return;
+    }
+    dst[0] = '\0';
+    if (!src) {
+        return;
     }
 
-    if (CG_DrawTextWidth(name, scale, 0, fontIndex) > 140) {
-        Q_strncpyz(shortName, name, sizeof(shortName));
-        len = strlen(shortName);
-        for (i = 0; i < len; i++) {
-            Q_strncpyz(shortName, name, len - i);
-            if (CG_DrawTextWidth(shortName, scale, 0, fontIndex) < 132) {
+    while (*p && out < dstSize - 1) {
+        if (maxVisible >= 0 && visible >= maxVisible) {
+            break;
+        }
+        if (Q_IsColorString(p)) {
+            if (out + 2 > dstSize - 1) {
                 break;
             }
+            dst[out++] = p[0];
+            dst[out++] = p[1];
+            p += 2;
+            continue;
         }
-        Q_strncpyz(name, va("%s%s", shortName, "..."), sizeof(name));
+        if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+            p++;
+            continue;
+        }
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            p++;
+            continue;
+        }
+        if (out + len > dstSize - 1) {
+            break;
+        }
+        memcpy(dst + out, p, len);
+        out += len;
+        p += len;
+        visible++;
+    }
+
+    if (ellipsis) {
+        q = p;
+        hasMore = 0;
+        while (*q) {
+            if (Q_IsColorString(q)) {
+                q += 2;
+                continue;
+            }
+            if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7F) {
+                q++;
+                continue;
+            }
+            hasMore = 1;
+            break;
+        }
+        if (hasMore && out + 3 <= dstSize - 1) {
+            dst[out++] = '.';
+            dst[out++] = '.';
+            dst[out++] = '.';
+        }
+    }
+    dst[out] = '\0';
+}
+
+static void CG_DuelNameFit(char* dst, int dstSize, const char* src, float scale, int fontIndex, int maxWidth) {
+    int count, keep;
+
+    if (!dst || dstSize <= 0) {
+        return;
+    }
+    dst[0] = '\0';
+    if (!src || maxWidth <= 0) {
+        return;
+    }
+
+    count = CG_DuelNameVisibleCount(src);
+    for (keep = count; keep >= 0; keep--) {
+        CG_DuelNamePrefix(dst, dstSize, src, keep, keep < count ? qtrue : qfalse);
+        if (CG_DrawTextWidth(dst, scale, 0, fontIndex) <= maxWidth) {
+            return;
+        }
+    }
+    dst[0] = '\0';
+}
+
+static void CG_DrawDuelPlayerName(int ownerDraw, rectDef_t *rect, int fontIndex, float scale, vec4_t color, int textStyle, int align) {
+    char name[40];
+    char full[40];
+    const char *src;
+    const char *text;
+    int w;
+
+    if (ownerDraw >= 0xc1 && ownerDraw <= 0x11a) {
+        src = cgs.name2ndPlayer;
+    } else {
+        src = cgs.name1stPlayer;
+    }
+    Q_UTF8_TruncateBytes(name, src, sizeof(name));
+
+    if (CG_DrawTextWidth(name, scale, 0, fontIndex) > 140) {
+        Q_UTF8_TruncateBytes(full, name, sizeof(full));
+        CG_DuelNameFit(name, sizeof(name), full, scale, fontIndex, 132);
     }
 
     text = (cg.intermissionStarted == 1 && !name[0]) ? "-" : name;
@@ -2410,6 +2563,7 @@ static void CG_DrawDuelPlayerName(int ownerDraw, rectDef_t *rect, int fontIndex,
         rect->x -= w;
     }
     CG_DrawText(rect->x, rect->y, fontIndex, scale, color, text, 0, 0, textStyle);
+    trap_R_SetColor(NULL);
 }
 
 static void CG_DrawDuelPlayerScore(int ownerDraw, rectDef_t *rect, float scale, vec4_t color, int textStyle, int align) {
@@ -3252,7 +3406,9 @@ static const char *CG_GameTypeFullName(void) {
         "Freeze Tag",
         "Domination",
         "Attack and Defend",
-        "Red Rover"
+        "Red Rover",
+        "Wipeout",
+        "Slipgate"
     };
     if (cgs.gametype >= 0 && cgs.gametype < GT_MAX_GAME_TYPE) {
         return names[cgs.gametype];
@@ -3285,8 +3441,10 @@ static void CG_DrawWinCondition(rectDef_t *rect, float scale, vec4_t color, int 
             } else {
                 s = "First to reach the capture limit";
             }
-        } else if (cgs.gametype == GT_CA) {
+        } else if (cgs.gametype == GT_CA || cgs.gametype == GT_WIPEOUT) {
             s = "First to reach the round limit";
+        } else if (cgs.gametype == GT_SLIPGATE) {
+            s = "First to reach the win limit";
         } else if (cgs.gametype == GT_DOMINATION || cgs.gametype == GT_AD) {
             s = "First to reach the score limit";
         } else {
@@ -3294,7 +3452,7 @@ static void CG_DrawWinCondition(rectDef_t *rect, float scale, vec4_t color, int 
         }
     } else if (cgs.gametype == GT_CTF) {
         s = "Most flag captures within the time limit";
-    } else if (cgs.gametype == GT_CA) {
+    } else if (cgs.gametype == GT_CA || cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
         s = "Most rounds won within the time limit";
     } else {
         s = "Highest score within the time limit";
@@ -3320,7 +3478,8 @@ static void CG_DrawPlayerCount2(rectDef_t *rect, int team, float scale, vec4_t c
 
     if (cgs.gametype == GT_TEAM || cgs.gametype == GT_CA || cgs.gametype == GT_CTF ||
         cgs.gametype == GT_1FCTF || cgs.gametype == GT_HARVESTER ||
-        cgs.gametype == GT_DOMINATION || cgs.gametype == GT_AD) {
+        cgs.gametype == GT_DOMINATION || cgs.gametype == GT_AD ||
+        cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
         if (cgs.teamsize < 1) {
             s = va("(%d)", count);
         } else {
@@ -3387,9 +3546,14 @@ static void CG_DrawVotes(rectDef_t *rect, int ownerDraw, int fontIndex, float sc
     Com_sprintf(key, sizeof(key), "%d", ownerDraw - CG_VOTECOUNT1);
     count = Info_ValueForKey(info, key);
     if (!count || !count[0]) {
-        return;
+        int index = ownerDraw - CG_VOTECOUNT1;
+        if (index < 0 || index > 2) {
+            return;
+        }
+        s = va("Votes: %d", cg.voteCounts[index]);
+    } else {
+        s = va("Votes: %s", count);
     }
-    s = va("Votes: %s", count);
 
     x = rect->x;
     if (align == ITEM_ALIGN_CENTER) {
@@ -3962,7 +4126,8 @@ void CG_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y
             break;
         case CG_ROUND:
             if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE ||
-                cgs.gametype == GT_AD || cgs.gametype == GT_RR) {
+                cgs.gametype == GT_AD || cgs.gametype == GT_RR ||
+                cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
                 CG_DrawRound(&rect, scale, color, textStyle);
             }
             break;
@@ -4191,13 +4356,15 @@ void CG_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y
             break;
         case CG_TEAM_PLYR_COUNT:
             if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE ||
-                cgs.gametype == GT_AD || cgs.gametype == GT_RR) {
+                cgs.gametype == GT_AD || cgs.gametype == GT_RR ||
+                cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
                 CG_DrawOwnTeamPlayersLeft(1, &rect, scale, color, textStyle);
             }
             break;
         case CG_ENEMY_PLYR_COUNT:
             if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE ||
-                cgs.gametype == GT_AD || cgs.gametype == GT_RR) {
+                cgs.gametype == GT_AD || cgs.gametype == GT_RR ||
+                cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
                 CG_DrawOwnTeamPlayersLeft(0, &rect, scale, color, textStyle);
             }
             break;
@@ -4352,13 +4519,15 @@ void CG_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y
             break;
         case CG_RED_CLAN_PLYRS:
             if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE ||
-                cgs.gametype == GT_AD || cgs.gametype == GT_RR) {
+                cgs.gametype == GT_AD || cgs.gametype == GT_RR ||
+                cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
                 CG_DrawTeamPlayersLeft(TEAM_RED, &rect, scale, color, textStyle);
             }
             break;
         case CG_BLUE_CLAN_PLYRS:
             if (cgs.gametype == GT_CA || cgs.gametype == GT_FREEZE ||
-                cgs.gametype == GT_AD || cgs.gametype == GT_RR) {
+                cgs.gametype == GT_AD || cgs.gametype == GT_RR ||
+                cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
                 CG_DrawTeamPlayersLeft(TEAM_BLUE, &rect, scale, color, textStyle);
             }
             break;
@@ -4422,6 +4591,29 @@ void CG_OwnerDraw(float x, float y, float w, float h, float text_x, float text_y
     }
 }
 
+static qboolean CG_JoinMenuClick(float mx, float my) {
+    if (!cg.showJoinMenu) {
+        return qfalse;
+    }
+    if (mx >= 380 && mx <= 540 && my >= 110 && my <= 190) {
+        trap_SendConsoleCommand("team a\n");
+        trap_SendConsoleCommand("menu_close joingame_menu\n");
+        CG_CloseMenus();
+        cg.showJoinMenu = qfalse;
+        trap_Key_SetCatcher(0);
+        return qtrue;
+    }
+    if (mx >= 383 && mx <= 539 && my >= 196 && my <= 221) {
+        trap_SendConsoleCommand("team s\n");
+        trap_SendConsoleCommand("menu_close joingame_menu\n");
+        CG_CloseMenus();
+        cg.showJoinMenu = qfalse;
+        trap_Key_SetCatcher(0);
+        return qtrue;
+    }
+    return qfalse;
+}
+
 void CG_MouseEvent(int x, int y) {
     float xscale43;
     int n;
@@ -4449,6 +4641,10 @@ void CG_MouseEvent(int x, int y) {
     else if (cgs.cursorY > SCREEN_HEIGHT)
         cgs.cursorY = SCREEN_HEIGHT;
 
+    if (CG_JoinMenuClick((float)cgs.cursorX, (float)cgs.cursorY)) {
+        return;
+    }
+
     n = Display_CursorType(cgs.cursorX, cgs.cursorY);
     cgs.activeCursor = 0;
     if (n == CURSOR_ARROW) {
@@ -4459,6 +4655,7 @@ void CG_MouseEvent(int x, int y) {
 
     cgDC.cursorx = cgs.cursorX;
     cgDC.cursory = cgs.cursorY;
+    CG_ChampionMenu_SetCursor(cgs.cursorX, cgs.cursorY);
 
     if (Menu_Count() > 0) {
         Display_MouseMove(NULL, cgs.cursorX, cgs.cursorY);
@@ -4482,12 +4679,38 @@ void CG_EventHandling(int type) {
         CG_ReadResolution();
     } else if (type == CGAME_EVENT_ESCAPE) {
         CG_HudEdit_Escape();
+        if (cg.showJoinMenu) {
+            cg.showJoinMenu = qfalse;
+            trap_SendConsoleCommand("menu_close joingame_menu\n");
+        }
         CG_HideJoinMenu();
     }
 }
 
 void CG_KeyEvent(int key, qboolean down) {
     menuDef_t* menu;
+
+    if (CG_MapVoteKeyEvent(key, down)) {
+        return;
+    }
+
+    if (cg.showJoinMenu && down) {
+        if (key == K_MOUSE1 && CG_JoinMenuClick((float)cgs.cursorX, (float)cgs.cursorY)) {
+            return;
+        }
+        if (key == K_ENTER) {
+            trap_SendConsoleCommand("team a\n");
+            trap_SendConsoleCommand("menu_close joingame_menu\n");
+            CG_CloseMenus();
+            cg.showJoinMenu = qfalse;
+            trap_Key_SetCatcher(0);
+            return;
+        }
+    }
+
+    if (CG_ChampionMenu_KeyEvent(key, down)) {
+        return;
+    }
 
     if (CG_HudEdit_KeyEvent(key, down)) {
         return;

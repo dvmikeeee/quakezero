@@ -462,7 +462,7 @@ static gentity_t* SelectClientSpawnPoint(gentity_t* ent, vec3_t origin, vec3_t a
     gclient_t* client = ent->client;
     qboolean isBot = (ent->r.svFlags & SVF_BOT) != 0;
     int gt = g_gametype.integer;
-    qboolean teamSpots = gt >= GT_CA && gt <= GT_AD;
+    qboolean teamSpots = (gt >= GT_CA && gt <= GT_AD) || gt == GT_WIPEOUT || gt == GT_SLIPGATE;
     int randomTeam = rand() % 2 + 1;
     qboolean initial = qfalse;
     int team = 0;
@@ -490,7 +490,8 @@ static gentity_t* SelectClientSpawnPoint(gentity_t* ent, vec3_t origin, vec3_t a
     }
 
     if (teamSpots) {
-        if (client->pers.teamState.state == TEAM_BEGIN || (gt == GT_AD && !level.warmupTime)) {
+        if (client->pers.teamState.state == TEAM_BEGIN ||
+            ((gt == GT_AD || gt == GT_WIPEOUT || gt == GT_SLIPGATE) && !level.warmupTime)) {
             initial = qtrue;
         }
         team = client->sess.sessionTeam == TEAM_RED ? TEAM_RED : TEAM_BLUE;
@@ -519,6 +520,14 @@ static gentity_t* SelectClientSpawnPoint(gentity_t* ent, vec3_t origin, vec3_t a
         }
     }
 
+    if (!spot && (gt == GT_WIPEOUT || gt == GT_SLIPGATE)) {
+        spot = SelectRandomDeathmatchSpawnPoint(isBot);
+        if (spot) {
+            VectorCopy(spot->s.origin, origin);
+            origin[2] += 9;
+            VectorCopy(spot->s.angles, angles);
+        }
+    }
     if (!spot && client->failedSpawns >= g_maxDeferredSpawns.integer) {
         spot = SelectSpawnSpot(isBot, otherTeam, origin, angles, qfalse, 0, 1);
     }
@@ -673,8 +682,14 @@ void ClientRespawn(gentity_t* ent) {
     }
 
     if (!level.warmupTime && level.roundState.eCurrent != RS_COUNTDOWN &&
-        (g_gametype.integer == GT_CA || g_gametype.integer == GT_AD)) {
+        (g_gametype.integer == GT_CA || g_gametype.integer == GT_AD ||
+         g_gametype.integer == GT_SLIPGATE)) {
         ClientBegin_RoundBased_impl(ent);
+        return;
+    }
+    if (g_gametype.integer == GT_WIPEOUT && !level.warmupTime &&
+        level.roundState.eCurrent != RS_COUNTDOWN) {
+        /* Wipeout auto-respawn is driven by WI_Think with team-scaled delays. */
         return;
     }
 
@@ -685,6 +700,8 @@ void ClientRespawn(gentity_t* ent) {
             case GT_FREEZE:
             case GT_AD:
             case GT_RR:
+            case GT_WIPEOUT:
+            case GT_SLIPGATE:
                 if (level.warmupTime < 1 && level.roundState.eCurrent != RS_COUNTDOWN) {
                     return;
                 }
@@ -755,43 +772,83 @@ team_t PickTeam(int ignoreClientNum) {
 }
 
 static void ClientCleanName(const char* in, char* out, int outSize) {
-    int outpos = 0, colorlessLen = 0, spaces = 0;
+    int outpos = 0, visible = 0, spaces = 0;
+    int maxBytes, len;
+    const char* p = in;
 
-    for (; *in == ' '; in++)
-        ;
+    if (!out || outSize <= 0) {
+        return;
+    }
+    out[0] = '\0';
+    if (!in) {
+        Q_strncpyz(out, "UnnamedPlayer", outSize);
+        return;
+    }
 
-    for (; *in && outpos < outSize - 1; in++) {
-        out[outpos] = *in;
+    maxBytes = outSize - 1;
+    if (maxBytes > MAX_NETNAME - 1) {
+        maxBytes = MAX_NETNAME - 1;
+    }
 
-        if (*in == ' ') {
-            if (spaces > 2)
+    while (*p == ' ') {
+        p++;
+    }
+
+    while (*p) {
+        unsigned char c = (unsigned char)*p;
+
+        if (c < 0x20 || c == 0x7F) {
+            p++;
+            continue;
+        }
+        if (*p == ' ') {
+            if (spaces > 2) {
+                p++;
                 continue;
-
-            spaces++;
-        } else if (outpos > 0 && out[outpos - 1] == Q_COLOR_ESCAPE) {
-            if (Q_IsColorString(&out[outpos - 1])) {
-                colorlessLen--;
-
-                if (Q_ColorCodeIndex(*in, qtrue) == 0) {
-                    outpos--;
-                    continue;
-                }
-            } else {
-                spaces = 0;
-                colorlessLen++;
             }
-        } else {
+            if (outpos + 1 > maxBytes) {
+                break;
+            }
+            out[outpos++] = ' ';
+            spaces++;
+            p++;
+            continue;
+        }
+        if (*p == Q_COLOR_ESCAPE && Q_IsColorString(p)) {
+            if (Q_ColorCodeIndex(p[1], qtrue) == 0) {
+                p += 2;
+                continue;
+            }
+            if (outpos + 2 > maxBytes) {
+                break;
+            }
+            out[outpos++] = p[0];
+            out[outpos++] = p[1];
             spaces = 0;
-            colorlessLen++;
+            p += 2;
+            continue;
         }
 
-        outpos++;
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            p++;
+            continue;
+        }
+        if (outpos + len > maxBytes) {
+            break;
+        }
+        memcpy(out + outpos, p, len);
+        outpos += len;
+        p += len;
+        spaces = 0;
+        visible++;
     }
 
     out[outpos] = '\0';
 
-    if (*out == '\0' || colorlessLen == 0)
+    if (outpos == 0 || visible == 0) {
         Q_strncpyz(out, "UnnamedPlayer", outSize);
+    }
 }
 
 static int QDECL G_CompareQueueTime(const void* a, const void* b) {
@@ -850,6 +907,9 @@ void ClientUserinfoChanged(int clientNum) {
     char* s;
     char model[MAX_QPATH];
     char headModel[MAX_QPATH];
+    int liveChamp;
+    int champId;
+    int oldChampion;
     char oldname[MAX_STRING_CHARS];
     gclient_t* client;
     char c1[MAX_INFO_STRING];
@@ -926,6 +986,51 @@ void ClientUserinfoChanged(int clientNum) {
         Q_strncpyz(headModel, Info_ValueForKey(userinfo, "headmodel"), sizeof(headModel));
     }
 
+    oldChampion = client->champion;
+    if (g_champions.integer) {
+        const championDef_t* liveDef;
+
+        champId = atoi(Info_ValueForKey(userinfo, "champion"));
+        if (champId <= CHAMPION_NONE || champId >= CHAMPION_COUNT) {
+            champId = BG_ChampionForModel(model);
+        }
+        if (champId == CHAMPION_NONE && client->champion > CHAMPION_NONE) {
+            champId = client->champion;
+        }
+        liveChamp = champId;
+        liveDef = BG_Champion(liveChamp);
+        if (!liveDef->model) {
+            liveChamp = CHAMPION_NONE;
+            liveDef = BG_Champion(CHAMPION_NONE);
+        }
+        /* Slipgate: living players can only change champion during warmup/countdown. */
+        if (g_gametype.integer == GT_SLIPGATE && level.warmupTime == 0 &&
+            level.roundState.eCurrent == RS_PLAYING &&
+            client->pers.connected == CON_CONNECTED && ent->health > 0) {
+            liveChamp = client->champion;
+            liveDef = BG_Champion(liveChamp);
+            if (!liveDef->model) {
+                liveChamp = CHAMPION_NONE;
+                liveDef = BG_Champion(CHAMPION_NONE);
+            }
+        }
+        if (liveDef->model) {
+            Com_sprintf(model, sizeof(model), "%s/default", liveDef->model);
+            Q_strncpyz(headModel, liveDef->model, sizeof(headModel));
+        }
+        client->champion = liveChamp;
+    } else {
+        client->champion = CHAMPION_NONE;
+    }
+    G_ChampionApplyMovement(client);
+    if (client->champion != CHAMPION_RANGER) {
+        G_RangerOrbClear(clientNum);
+    }
+    if (oldChampion != client->champion && ent->inuse &&
+        client->pers.connected == CON_CONNECTED) {
+        G_ChampionOnChampionChanged(ent, oldChampion);
+    }
+
     if (g_gametype.integer >= GT_TEAM && !(ent->r.svFlags & SVF_BOT)) {
         client->pers.teamInfo = qtrue;
     } else {
@@ -942,6 +1047,10 @@ void ClientUserinfoChanged(int clientNum) {
 
     Q_strncpyz(c1, Info_ValueForKey(userinfo, "color1"), sizeof(c1));
     Q_strncpyz(c2, Info_ValueForKey(userinfo, "color2"), sizeof(c2));
+    if (g_champions.integer) {
+        Q_strncpyz(c1, "0", sizeof(c1));
+        Q_strncpyz(c2, "0", sizeof(c2));
+    }
 
     if (!strcmp(client->pers.netname, "UnnamedPlayer") && !c1[0] && !c2[0] && !client->pers.steamId) {
         if (!g_kickBadUserinfo.integer) {
@@ -961,14 +1070,14 @@ void ClientUserinfoChanged(int clientNum) {
     G_UpdatePlayQueue();
 
     if (ent->r.svFlags & SVF_BOT) {
-        s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\rp\\%d\\p\\%d\\so\\%i\\pq\\%i",
-               client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
+        s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\ch\\%i\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\skill\\%s\\tt\\%d\\tl\\%d\\rp\\%d\\p\\%d\\so\\%i\\pq\\%i",
+               client->pers.netname, client->sess.sessionTeam, model, headModel, client->champion, c1, c2,
                client->pers.maxHealth, client->sess.wins, client->sess.losses,
                Info_ValueForKey(userinfo, "skill"), teamTask, teamLeader, client->pers.ready ? 1 : 0,
                client->sess.privileges, client->sess.specOnly, client->sess.playQueue);
     } else {
-        s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\rp\\%d\\p\\%d\\so\\%i\\pq\\%i\\st\\%llu\\c\\%s",
-               client->pers.netname, client->sess.sessionTeam, model, headModel, c1, c2,
+        s = va("n\\%s\\t\\%i\\model\\%s\\hmodel\\%s\\ch\\%i\\c1\\%s\\c2\\%s\\hc\\%i\\w\\%i\\l\\%i\\tt\\%d\\tl\\%d\\rp\\%d\\p\\%d\\so\\%i\\pq\\%i\\st\\%llu\\c\\%s",
+               client->pers.netname, client->sess.sessionTeam, model, headModel, client->champion, c1, c2,
                client->pers.maxHealth, client->sess.wins, client->sess.losses, teamTask, teamLeader,
                client->pers.ready ? 1 : 0, client->sess.privileges, client->sess.specOnly,
                client->sess.playQueue, (unsigned long long)client->pers.steamId, client->pers.country);
@@ -1142,6 +1251,8 @@ void ClientBegin(int clientNum) {
         break;
     case GT_CA:
     case GT_AD:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         ClientBegin_RoundBased(ent);
         break;
     case GT_FREEZE:
@@ -1235,7 +1346,14 @@ void G_SetInfiniteAmmo(gentity_t* ent) {
 
 void G_SetStartingHealth(gentity_t* ent) {
     int health = g_startingHealth.integer + g_startingHealthBonus.integer;
+    int championHealth = 0;
 
+    if (g_champions.integer && ent->client) {
+        championHealth = BG_ChampionStartHealth(ent->client->champion);
+    }
+    if (health < championHealth) {
+        health = championHealth;
+    }
     if (health < 1) {
         health = ent->client->pers.maxHealth;
     } else if (health > 999) {
@@ -1340,15 +1458,64 @@ static void G_SpawnLoadout(gentity_t* ent, gentity_t* spawnPoint) {
     }
 
     G_SetStartingHealth(ent);
-    ent->s.armor = client->ps.stats[STAT_ARMOR] = g_startingArmor.integer;
-    if (armor_tiered.integer && g_startingArmor.integer) {
-        if (g_startingArmor.integer >= 150) {
-            client->ps.stats[STAT_ARMORTYPE] = 2;
-        } else if (g_startingArmor.integer >= 100) {
+    {
+        int armor = g_startingArmor.integer;
+
+        if (g_champions.integer) {
+            armor += BG_ChampionStartArmor(client->champion);
+        }
+        if (armor > 200) {
+            armor = 200;
+        }
+        ent->s.armor = client->ps.stats[STAT_ARMOR] = armor;
+        if (armor_tiered.integer && armor) {
+            if (armor >= 150) {
+                client->ps.stats[STAT_ARMORTYPE] = 2;
+            } else if (armor >= 100) {
+                client->ps.stats[STAT_ARMORTYPE] = 1;
+            } else {
+                client->ps.stats[STAT_ARMORTYPE] = 0;
+            }
+        }
+    }
+
+    if (g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
+        /* Full loadout and infinite ammo for both new round modes. */
+        for (w = WP_GAUNTLET; w < WP_NUM_WEAPONS; w++) {
+            item = BG_FindItemForWeapon((weapon_t)w);
+            if (!item) {
+                continue;
+            }
+            RegisterItem(item);
+            client->ps.stats[STAT_WEAPONS] |= (1 << w);
+            client->ps.ammo[w] = -1;
+        }
+        if (g_gametype.integer == GT_WIPEOUT) {
+            ent->health = 200;
+            ent->s.health = 200;
+            client->ps.stats[STAT_HEALTH] = 200;
+            client->ps.stats[STAT_MAX_HEALTH] = 200;
+            client->pers.maxHealth = 200;
+            client->ps.stats[STAT_ARMOR] = 100;
+            ent->s.armor = 100;
             client->ps.stats[STAT_ARMORTYPE] = 1;
         } else {
-            client->ps.stats[STAT_ARMORTYPE] = 0;
+            /* Slipgate keeps champion/starting health and armor; overmax decays. */
+            if (client->ps.stats[STAT_ARMOR] < 0) {
+                client->ps.stats[STAT_ARMOR] = 0;
+            }
+            ent->s.armor = client->ps.stats[STAT_ARMOR];
         }
+        G_UseTargets(spawnPoint, ent);
+        if (practiceflags.integer & 1) {
+            return;
+        }
+        SelectSpawnWeapon(ent);
+        if (client->ps.weapon <= WP_NONE || client->ps.weapon >= WP_NUM_WEAPONS ||
+            !(client->ps.stats[STAT_WEAPONS] & (1 << client->ps.weapon))) {
+            client->ps.weapon = WP_ROCKET_LAUNCHER;
+        }
+        return;
     }
 
     if (g_instaGib.integer) {
@@ -1412,10 +1579,14 @@ void ClientSpawn(gentity_t* ent) {
     int savedLastClientKilled, savedLastKilled;
     int savedRoundShots, savedRoundHits, savedRoundDamage;
     int savedBestRace[64];
+    int savedChampion, savedAnnouncedChampion, savedMaxHealthBonus;
     char userinfo[MAX_INFO_STRING];
 
     index = ent - g_entities;
     client = ent->client;
+
+    G_RangerOrbClear(index);
+    G_ChampionClientSpawnCleanup(index);
 
     VectorClear(spawn_origin);
 
@@ -1474,10 +1645,16 @@ void ClientSpawn(gentity_t* ent) {
     }
     eventSequence = client->ps.eventSequence;
     savedPmType = client->ps.pm_type;
+    savedChampion = client->champion;
+    savedAnnouncedChampion = client->announcedChampion;
+    savedMaxHealthBonus = client->maxHealthBonus;
 
     Com_Memset(client, 0, sizeof(*client));
 
     client->pers = saved;
+    client->champion = savedChampion;
+    client->announcedChampion = savedAnnouncedChampion;
+    client->maxHealthBonus = savedMaxHealthBonus;
     client->sess = savedSess;
     client->ps.ping = savedPing;
     client->accuracy_hits = accuracy_hits;
@@ -1555,11 +1732,8 @@ void ClientSpawn(gentity_t* ent) {
     if (g_spawnArmor.integer && g_gametype.integer != GT_CA) {
         client->ps.powerups[PW_NONE] = (level.time / 1000) * 1000 + g_spawnArmor.integer;
     }
-    if (g_regenHealth.integer || g_regenArmor.integer) {
-        client->healthRegenActive = (qboolean)(g_regenHealth.integer != 0);
-        client->armorRegenActive = (qboolean)(g_regenArmor.integer != 0);
-        client->lasthurt_time[0] = level.time;
-    }
+
+    G_ChampionSpawn(ent);
 
     G_SetOrigin(ent, spawn_origin);
     VectorCopy(spawn_origin, client->ps.origin);
@@ -1572,6 +1746,8 @@ void ClientSpawn(gentity_t* ent) {
         break;
     case GT_CA:
     case GT_AD:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         if (level.warmupTime > 0 || level.roundState.eCurrent == RS_COUNTDOWN) {
             client->ps.pm_flags |= PMF_FROZEN;
         }
@@ -1656,6 +1832,9 @@ void ClientDisconnect(int clientNum) {
 
     ent = g_entities + clientNum;
     G_ClearPendingEvents(clientNum);
+
+    G_RangerOrbClear(clientNum);
+    G_ChampionCleanupClient(clientNum, qtrue);
 
     if (g_lagHaxMs.integer != 0 && g_lagHaxHistory.integer != 0) {
         HAX_Clear(ent);
@@ -1758,6 +1937,8 @@ void ClientDisconnect(int clientNum) {
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         Team_LivingTeamCounts(NULL, NULL);
         break;
     }

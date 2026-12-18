@@ -91,7 +91,7 @@ typedef struct {
 
 typedef enum { INTRO_IDLE, INTRO_RUNNING, INTRO_DONE } introState_t;
 
-static const char introName[] = "QUAKEZERO";
+static const char introName[] = "IRON VEIL";
 static const float introGlyphX[] = {0.0f, 85.4f, 159.02f, 234.445f, 307.305f, 401.995f, 466.305f, 530.995f, 599.295f};
 static const float introBlue[3] = {64.0f / 255.0f, 115.0f / 255.0f, 1.0f};
 static const float introWhite[3] = {1.0f, 1.0f, 1.0f};
@@ -706,17 +706,8 @@ static qboolean Intro_Register(void) {
 }
 
 static void Intro_Start(void) {
-    if (intro.state != INTRO_IDLE) {
-        return;
-    }
-    if (com_dedicated->integer || clc.state != CA_DISCONNECTED || !Intro_Register()) {
-        intro.state = INTRO_DONE;
-        return;
-    }
-    intro.state = INTRO_RUNNING;
-    intro.time = 0.0f;
-    intro.last = cls.realtime;
-    intro.warm = INTRO_WARM_FRAMES;
+    /* IRON VEIL boots directly into the lobby: no legacy splash sequence. */
+    intro.state = INTRO_DONE;
 }
 
 static void Intro_Release(void) {
@@ -736,6 +727,7 @@ qboolean CL_IntroHold(const char* command) {
     }
     if (intro.state == INTRO_IDLE) {
         intro.state = INTRO_DONE;
+        Cvar_Set("cl_introSkipped", "1");
     }
     if (intro.state != INTRO_RUNNING) {
         return qfalse;

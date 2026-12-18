@@ -51,6 +51,14 @@ static void CG_Viewpos_f(void) {
               (int)cg.refdefViewAngles[YAW]);
 }
 
+static void CG_Ability_f(void) {
+    trap_SendClientCommand("ability");
+}
+
+static void CG_Champion_f(void) {
+    trap_SendClientCommand("champion");
+}
+
 void CG_ScoresDown_f(void) {
     CG_BuildSpectatorString();
     if (cg.scoresRequestTime + 2000 < cg.time) {
@@ -363,7 +371,7 @@ static void CG_DropPowerup_f(void) {
         return;
     }
     if (cgs.gametype == GT_CA || cgs.gametype == GT_DOMINATION || cgs.gametype == GT_HARVESTER ||
-        cgs.gametype == GT_RACE) {
+        cgs.gametype == GT_RACE || cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
         CG_Printf("DropPowerup is not available in %s.\n", gametypeDisplayNames[cgs.gametype]);
         return;
     }
@@ -388,7 +396,7 @@ static void CG_DropWeapon_f(void) {
         return;
     }
     if (cgs.gametype == GT_CA || cgs.gametype == GT_DOMINATION || cgs.gametype == GT_HARVESTER ||
-        cgs.gametype == GT_RACE) {
+        cgs.gametype == GT_RACE || cgs.gametype == GT_WIPEOUT || cgs.gametype == GT_SLIPGATE) {
         CG_Printf("DropWeapon is not available in %s.\n", gametypeDisplayNames[cgs.gametype]);
         return;
     }
@@ -553,29 +561,78 @@ void CG_ClearChat(void) {
 static void CG_ChatImageNotice(const char* text, char* out, int outSize) {
     char url[256];
     char color = 0;
-    int o = 0, n;
+    const char* repl;
+    int o = 0, n, len;
+
+    if (!out || outSize <= 0) {
+        return;
+    }
+    out[0] = '\0';
+    if (!text) {
+        return;
+    }
 
     while (*text && o < outSize - 1) {
         if (Q_IsColorString(text)) {
             color = text[1];
-        } else if ((*text == 'h' || *text == 'H') &&
-                   (!Q_stricmpn(text, "http://", 7) || !Q_stricmpn(text, "https://", 8))) {
+            if (o + 2 > outSize - 1) {
+                break;
+            }
+            out[o++] = text[0];
+            out[o++] = text[1];
+            text += 2;
+            continue;
+        }
+        if ((*text == 'h' || *text == 'H') &&
+            (!Q_stricmpn(text, "http://", 7) || !Q_stricmpn(text, "https://", 8))) {
             for (n = 0; n < (int)sizeof(url) - 1 && text[n] > ' ' && text[n] != '"' && text[n] != '^'; n++) {
                 url[n] = text[n];
             }
             url[n] = '\0';
             if (trap_WebImageLink(url)) {
                 text += n;
-                Q_strncpyz(out + o, S_COLOR_WHITE "sent an image.", outSize - o);
-                o += (int)strlen(out + o);
-                if (color && *text && *text != '\n' && o < outSize - 2) {
+                repl = S_COLOR_WHITE "sent an image.";
+                while (*repl) {
+                    if (Q_IsColorString(repl)) {
+                        if (o + 2 > outSize - 1) {
+                            break;
+                        }
+                        out[o++] = repl[0];
+                        out[o++] = repl[1];
+                        repl += 2;
+                        continue;
+                    }
+                    len = Q_UTF8_CharLen(repl);
+                    if (len <= 0) {
+                        len = 1;
+                    }
+                    if (o + len > outSize - 1) {
+                        break;
+                    }
+                    memcpy(out + o, repl, len);
+                    o += len;
+                    repl += len;
+                }
+                if (*repl) {
+                    break;
+                }
+                if (color && *text && *text != '\n' && o + 2 <= outSize - 1) {
                     out[o++] = Q_COLOR_ESCAPE;
                     out[o++] = color;
                 }
                 continue;
             }
         }
-        out[o++] = *text++;
+        len = Q_UTF8_CharLen(text);
+        if (len <= 0) {
+            len = 1;
+        }
+        if (o + len > outSize - 1) {
+            break;
+        }
+        memcpy(out + o, text, len);
+        o += len;
+        text += len;
     }
     out[o] = '\0';
 }
@@ -616,7 +673,7 @@ void CG_AddChat(const char *rawText, int teamOnly, int extraTime) {
     CG_AddChatFrom(rawText, teamOnly, extraTime, -1);
 }
 
-void CG_AddChatFrom(const char *rawText, int teamOnly, int extraTime, int sender) {
+static void CG_AddChatInternal(const char *rawText, int teamOnly, int extraTime, int sender, qboolean twitch) {
     char text[MAX_SAY_TEXT + 64];
     int len;
     int size;
@@ -637,6 +694,7 @@ void CG_AddChatFrom(const char *rawText, int teamOnly, int extraTime, int sender
     cg.currentChatLine.sender = sender;
     cg.currentChatLine.steamId = (sender >= 0 && sender < MAX_CLIENTS) ? cgs.clientinfo[sender].steamId : 0;
     cg.currentChatLine.icon = (sender >= 0 && sender < MAX_CLIENTS) ? cgs.clientinfo[sender].modelIcon : 0;
+    cg.currentChatLine.twitch = twitch;
     cg.chatSlideStart = cg.time;
     cg.chatSlideKey = cg.time;
     cg.chatSlideIn = qtrue;
@@ -644,7 +702,53 @@ void CG_AddChatFrom(const char *rawText, int teamOnly, int extraTime, int sender
     if (len > 0 && text[len - 1] == '\n' && len <= size) {
         size = len;
     }
-    Q_strncpyz(cg.currentChatLine.text, text, size);
+    Q_UTF8_TruncateBytes(cg.currentChatLine.text, text, size);
+}
+
+void CG_AddChatFrom(const char *rawText, int teamOnly, int extraTime, int sender) {
+    CG_AddChatInternal(rawText, teamOnly, extraTime, sender, qfalse);
+}
+
+static void CG_AddTwitchChat(const char *nick, const char *message) {
+    char cleanNick[64];
+    char cleanText[192];
+    char line[200];
+    int i, n;
+
+    if (!nick || !message || !message[0]) {
+        return;
+    }
+    n = 0;
+    for (i = 0; nick[i] && n < (int)sizeof(cleanNick) - 1; i++) {
+        unsigned char c = (unsigned char)nick[i];
+
+        if (c < 0x20 || c == 0x7f || c == '"' || c == '\\') {
+            continue;
+        }
+        cleanNick[n++] = (char)c;
+    }
+    cleanNick[n] = '\0';
+    n = 0;
+    for (i = 0; message[i] && n < (int)sizeof(cleanText) - 1; i++) {
+        unsigned char c = (unsigned char)message[i];
+
+        if (c == '\r' || c == '\n') {
+            c = ' ';
+        }
+        if (c < 0x20 || c == 0x7f) {
+            continue;
+        }
+        cleanText[n++] = (char)c;
+    }
+    cleanText[n] = '\0';
+    while (n > 0 && cleanText[n - 1] == ' ') {
+        cleanText[--n] = '\0';
+    }
+    if (!cleanNick[0] || !cleanText[0]) {
+        return;
+    }
+    Com_sprintf(line, sizeof(line), ": %s - %s", cleanNick, cleanText);
+    CG_AddChatInternal(line, 0, 0, -1, qtrue);
 }
 
 static chatLine_t* CG_ChatLine(int n) {
@@ -681,6 +785,25 @@ static float CG_DrawChatLine(float x, float y, float scale, float* color, const 
     qhandle_t flag = 0;
     float size;
 
+    if (line->twitch) {
+        vec4_t purple = {0.57f, 0.28f, 1.0f, color[3]};
+        vec4_t white = {1.0f, 1.0f, 1.0f, color[3]};
+        float bx, by, eyeW;
+
+        size = CG_DrawTextCapHeight(scale, 1) + 3.0f;
+        bx = floor(x);
+        by = floor(y - size + 1.5f);
+        CG_FillRect(bx + 1.0f, by + 1.0f, size - 2.0f, size - 5.0f, purple);
+        CG_FillRect(bx + 1.0f, by + size - 4.0f, size * 0.32f, 3.0f, purple);
+        CG_FillRect(bx + size * 0.47f, by + size - 4.0f, size * 0.20f, 3.0f, purple);
+        eyeW = size * 0.16f;
+        if (eyeW < 1.0f) {
+            eyeW = 1.0f;
+        }
+        CG_FillRect(bx + size * 0.27f, by + size * 0.24f, eyeW, size * 0.40f, white);
+        CG_FillRect(bx + size * 0.57f, by + size * 0.24f, eyeW, size * 0.40f, white);
+        x += size + 3.0f;
+    }
     if (line->sender >= 0 && line->sender < MAX_CLIENTS) {
         ci = &cgs.clientinfo[line->sender];
         if (line->steamId && ci->steamId == line->steamId && CG_PlayerAvatar(ci)) {
@@ -712,7 +835,7 @@ static float CG_DrawChatLine(float x, float y, float scale, float* color, const 
         }
         trap_R_SetColor(NULL);
     }
-    CG_DrawText(x, y, 1, scale, color, line->text, 0, 256, style);
+    CG_DrawText(x, y, 1, scale, color, line->text, 0, 0, style);
     return x;
 }
 
@@ -922,6 +1045,18 @@ static void CG_UpdateNotice_f(void) {
     CG_AddChat(text, 0, 8000);
 }
 
+static void CG_TwitchChat_f(void) {
+    char nick[MAX_TOKEN_CHARS];
+    char text[MAX_TOKEN_CHARS];
+
+    if (trap_Argc() < 3) {
+        return;
+    }
+    trap_Argv(1, nick, sizeof(nick));
+    trap_Argv(2, text, sizeof(text));
+    CG_AddTwitchChat(nick, text);
+}
+
 static void CG_Kill_f(void) {
     cg.killRequested = qtrue;
     trap_SendClientCommand("kill");
@@ -1009,6 +1144,7 @@ static consoleCommand_t commands[] = {
     {"tcmd", CG_TargetCommand_f},
     {"loadhud", CG_LoadHud_f},
     {"hudedit", CG_HudEdit_f},
+    {"champmenu", CG_ChampionMenu_f},
     {"hudedit_save", CG_HudEdit_Save_f},
     {"hudedit_move", CG_HudEdit_Move_f},
     {"hudedit_anchor", CG_HudEdit_Anchor_f},
@@ -1043,6 +1179,8 @@ static consoleCommand_t commands[] = {
     {"-chat", CG_ChatUp_f},
     {"readyup", CG_Readyup_f},
     {"team", CG_Team_f},
+    {"ability", CG_Ability_f},
+    {"champion", CG_Champion_f},
     {"togglechathistory", CG_ToggleChatHistory_f},    {"forfeit", CG_Forfeit_f},
     {"ragequit", CG_Ragequit_f},
     {"setteamcolor", CG_SetTeamColor_f},
@@ -1053,6 +1191,8 @@ static consoleCommand_t commands[] = {
     {"clientmute", CG_ClientMute_f},
     {"split", CG_Split_f},
     {"splitnext", CG_SplitNext_f},
+    {"rocketcam", CG_RocketCam_f},
+    {"twitchchat", CG_TwitchChat_f},
 };
 
 qboolean CG_ConsoleCommand(void) {

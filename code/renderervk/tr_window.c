@@ -141,7 +141,7 @@ void R_ModeList_f( void ) {
 }
 
 void R_RegisterWindowCvars( void ) {
-	r_mode = ri.Cvar_Get( "r_mode", "-2", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
+	r_mode = ri.Cvar_Get( "r_mode", "23", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
 	r_windowedMode = ri.Cvar_Get( "r_windowedMode", "12", CVAR_ARCHIVE | CVAR_LATCH | CVAR_REPLICATE | CVAR_USERSAVE );
 	r_fullscreen = ri.Cvar_Get( "r_fullscreen", "1", CVAR_ARCHIVE | CVAR_LATCH | CVAR_USERSAVE );
 	r_noborder = ri.Cvar_Get( "r_noborder", "0", CVAR_ARCHIVE | CVAR_LATCH );

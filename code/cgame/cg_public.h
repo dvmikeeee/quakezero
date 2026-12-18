@@ -183,8 +183,7 @@ typedef enum {
     CG_R_SHADERIMAGESIZE,
     CG_MATCH_ALERT,
     CG_R_PREFETCHSKIN,
-    CG_STREAMER_PUBLISH,
-    CG_CVAR_GENERATION
+    CG_STREAMER_PUBLISH
 } cgameImport_t;
 
 typedef enum {

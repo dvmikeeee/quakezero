@@ -27,6 +27,8 @@ void S_SoundLoadReport_f(void);
 
 #include "snd_public.h"
 
+cvar_t* s_audioDevice;
+cvar_t* s_audioQuality;
 cvar_t* s_volume;
 cvar_t* s_muted;
 cvar_t* s_musicVolume;
@@ -316,12 +318,17 @@ void S_Init(void) {
 
     s_announcerVolume = Cvar_Get("s_announcerVolume", "1.0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     Cvar_CheckRange(s_announcerVolume, 0.0f, 2.0f, qfalse);
+    s_audioDevice = Cvar_Get("s_audioDevice", "default", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_SetDescription(s_audioDevice, "Audio playback device name. 'default' or empty selects the system default device. Applies on snd_restart; unknown names fall back to the system default.");
+    s_audioQuality = Cvar_Get("s_audioQuality", "2", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_CheckRange(s_audioQuality, 0, 4, qtrue);
+    Cvar_SetDescription(s_audioQuality, "Audio quality and sample format:\n 0: Classic (22050 Hz, 16-bit)\n 1: CD (44100 Hz, 16-bit)\n 2: Studio (48000 Hz, 16-bit)\n 3: Hi-Res (96000 Hz, 32-bit float)\n 4: Hi-Res (192000 Hz, 32-bit float). Applies on snd_restart; falls back to lower quality if unsupported.");
     s_doppler = Cvar_Get("s_doppler", "0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     s_hrtf = Cvar_Get("s_hrtf", "0", CVAR_ARCHIVE);
     Cvar_CheckRange(s_hrtf, 0, 1, qtrue);
     cv = Cvar_Get("s_initsound", "1", 0);
-    s_mixahead = Cvar_Get("s_mixahead", "0.140", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
-    s_mixPreStep = Cvar_Get("s_mixPreStep", "0.02", CVAR_ARCHIVE | CVAR_REPLICATE);
+    s_mixahead = Cvar_Get("s_mixahead", "0.02", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
+    s_mixPreStep = Cvar_Get("s_mixPreStep", "0.004", CVAR_ARCHIVE | CVAR_REPLICATE);
     s_musicVolume = Cvar_Get("s_musicvolume", "0.5", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);
     Cvar_CheckRange(s_musicVolume, 0.0f, 2.0f, qfalse);
     s_pvs = Cvar_Get("s_pvs", "0", CVAR_ARCHIVE | CVAR_REPLICATE | CVAR_USERSAVE);

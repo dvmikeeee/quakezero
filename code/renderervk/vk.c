@@ -220,6 +220,7 @@ static PFN_vkCreateGraphicsPipelines					qvkCreateGraphicsPipelines;
 static PFN_vkCreateImage								qvkCreateImage;
 static PFN_vkCreateImageView							qvkCreateImageView;
 static PFN_vkCreatePipelineLayout						qvkCreatePipelineLayout;
+static PFN_vkGetPipelineCacheData					qvkGetPipelineCacheData;
 static PFN_vkCreatePipelineCache						qvkCreatePipelineCache;
 static PFN_vkCreateRenderPass							qvkCreateRenderPass;
 static PFN_vkCreateSampler								qvkCreateSampler;
@@ -1185,8 +1186,24 @@ static void allocate_and_bind_image_memory(VkImage image) {
 	qvkGetImageMemoryRequirements(vk.device, image, &memory_requirements);
 
 	if ( memory_requirements.size > vk.image_chunk_size ) {
-		ri.Error( ERR_FATAL, "Vulkan: could not allocate memory, image is too large (%ikbytes).",
-			(int)(memory_requirements.size/1024) );
+		VkMemoryAllocateInfo alloc_info;
+		VkDeviceMemory memory;
+
+		if ( vk_world.num_image_chunks >= MAX_IMAGE_CHUNKS ) {
+			ri.Error( ERR_FATAL, "Vulkan: image chunk limit has been reached" );
+		}
+		alloc_info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		alloc_info.pNext = NULL;
+		alloc_info.allocationSize = memory_requirements.size;
+		alloc_info.memoryTypeIndex = find_memory_type( memory_requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT );
+		VK_CHECK( qvkAllocateMemory( vk.device, &alloc_info, NULL, &memory ) );
+		chunk = &vk_world.image_chunks[vk_world.num_image_chunks];
+		chunk->memory = memory;
+		chunk->used = memory_requirements.size;
+		SET_OBJECT_NAME( memory, va( "image memory chunk %i (dedicated)", vk_world.num_image_chunks ), VK_DEBUG_REPORT_OBJECT_TYPE_DEVICE_MEMORY_EXT );
+		vk_world.num_image_chunks++;
+		VK_CHECK( qvkBindImageMemory( vk.device, image, memory, 0 ) );
+		return;
 	}
 
 	chunk = NULL;
@@ -2162,7 +2179,7 @@ static qboolean vk_create_device( VkPhysicalDevice physical_device, int device_i
 			present_id_features.pNext = NULL;
 			present_id_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR;
 			present_id_features.presentId = VK_TRUE;
-			pNextPtr = (const void **)&present_id_features.pNext;
+			pNextPtr = (void **)&present_id_features.pNext;
 		}
 
 		if ( timelineEnabled ) {
@@ -2396,6 +2413,7 @@ static void init_vulkan_library( void )
 	INIT_DEVICE_FUNCTION(vkCreateImage)
 	INIT_DEVICE_FUNCTION(vkCreateImageView)
 	INIT_DEVICE_FUNCTION(vkCreatePipelineCache)
+	INIT_DEVICE_FUNCTION_EXT(vkGetPipelineCacheData)
 	INIT_DEVICE_FUNCTION(vkCreatePipelineLayout)
 	INIT_DEVICE_FUNCTION(vkCreateRenderPass)
 	INIT_DEVICE_FUNCTION(vkCreateSampler)
@@ -2542,6 +2560,7 @@ static void deinit_device_functions( void )
 	qvkCreateImage								= NULL;
 	qvkCreateImageView							= NULL;
 	qvkCreatePipelineCache						= NULL;
+	qvkGetPipelineCacheData						= NULL;
 	qvkCreatePipelineLayout						= NULL;
 	qvkCreateRenderPass							= NULL;
 	qvkCreateSampler							= NULL;
@@ -4293,6 +4312,55 @@ static void vk_set_render_scale( void )
 	}
 }
 
+static char vkPipelineCacheName[64] = "vulkan_pipeline_cache.bin";
+
+static void vk_pipeline_cache_name(const VkPhysicalDeviceProperties* props) {
+	unsigned int h = 2166136261u;
+	unsigned int nameLen = 0;
+	const unsigned char* p;
+
+#define VK_HASH_BYTES(ptr, len) \
+	do { \
+		p = (const unsigned char*)(ptr); \
+		{ unsigned int i_; for (i_ = 0; i_ < (unsigned int)(len); i_++) { h ^= p[i_]; h *= 16777619u; } } \
+	} while (0)
+
+	while (nameLen < sizeof(props->deviceName) && props->deviceName[nameLen]) {
+		nameLen++;
+	}
+	VK_HASH_BYTES(props->deviceName, nameLen);
+	VK_HASH_BYTES(&props->vendorID, sizeof(props->vendorID));
+	VK_HASH_BYTES(&props->deviceID, sizeof(props->deviceID));
+	VK_HASH_BYTES(&props->driverVersion, sizeof(props->driverVersion));
+	VK_HASH_BYTES(&props->apiVersion, sizeof(props->apiVersion));
+	VK_HASH_BYTES(props->pipelineCacheUUID, sizeof(props->pipelineCacheUUID));
+	VK_HASH_BYTES(NOVA_CLIENT_VERSION, (unsigned int)strlen(NOVA_CLIENT_VERSION));
+#undef VK_HASH_BYTES
+	Com_sprintf(vkPipelineCacheName, sizeof(vkPipelineCacheName), "vulkan_pipeline_%08x.bin", h);
+}
+
+static void vk_save_pipeline_cache(void) {
+	if (vk.pipelineCache == VK_NULL_HANDLE || !qvkGetPipelineCacheData || !vkPipelineCacheName[0]) {
+		return;
+	}
+	{
+		size_t size = 0;
+		const size_t maxSize = 64 * 1024 * 1024;
+
+		if (qvkGetPipelineCacheData(vk.device, vk.pipelineCache, &size, NULL) == VK_SUCCESS &&
+			size > 0 && size <= maxSize) {
+			void* data = ri.Malloc((int)size);
+
+			if (data) {
+				if (qvkGetPipelineCacheData(vk.device, vk.pipelineCache, &size, data) == VK_SUCCESS) {
+					ri.FS_WriteCacheFile(vkPipelineCacheName, data, (int)size);
+				}
+				ri.Free(data);
+			}
+		}
+	}
+}
+
 void vk_initialize( void )
 {
 	char buf[64], driver_version[64];
@@ -4309,6 +4377,7 @@ void vk_initialize( void )
 	qvkGetDeviceQueue( vk.device, vk.queue_family_index, 0, &vk.queue );
 
 	qvkGetPhysicalDeviceProperties( vk.physical_device, &props );
+	vk_pipeline_cache_name( &props );
 
 	vk.cmd = vk.tess + 0;
 	vk.uniform_alignment = props.limits.minUniformBufferOffsetAlignment;
@@ -4396,8 +4465,8 @@ void vk_initialize( void )
 		}
 	}
 
-	maxSize = sqrtf( IMAGE_CHUNK_SIZE / 4 );
-	glConfig.maxTextureSize = MIN( props.limits.maxImageDimension2D, log2pad( maxSize, 0 ) );
+	maxSize = MAX_TEXTURE_SIZE;
+	glConfig.maxTextureSize = MIN( props.limits.maxImageDimension2D, maxSize );
 
 	if ( glConfig.maxTextureSize > MAX_TEXTURE_SIZE )
 		glConfig.maxTextureSize = MAX_TEXTURE_SIZE;
@@ -4653,9 +4722,49 @@ void vk_initialize( void )
 
 	{
 		VkPipelineCacheCreateInfo ci;
+		void* cacheData = NULL;
+		long cacheLen = 0;
+		VkResult res;
+		qboolean cacheValid = qfalse;
+
+		if ( vkPipelineCacheName[0] ) {
+			cacheLen = ri.FS_ReadCacheFile( vkPipelineCacheName, &cacheData );
+		}
 		Com_Memset( &ci, 0, sizeof( ci ) );
 		ci.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-		VK_CHECK( qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache ) );
+		if ( cacheLen >= (long)sizeof( VkPipelineCacheHeaderVersionOne ) && cacheData &&
+			 cacheLen <= 64 * 1024 * 1024 ) {
+			const VkPipelineCacheHeaderVersionOne* header = (const VkPipelineCacheHeaderVersionOne*)cacheData;
+
+			cacheValid = (qboolean)( header->headerSize >= sizeof( *header ) &&
+				header->headerSize <= (uint32_t)cacheLen &&
+				header->headerVersion == VK_PIPELINE_CACHE_HEADER_VERSION_ONE &&
+				header->vendorID == props.vendorID &&
+				header->deviceID == props.deviceID &&
+				!memcmp( header->pipelineCacheUUID, props.pipelineCacheUUID, VK_UUID_SIZE ) );
+		}
+		if ( cacheValid ) {
+			ci.pInitialData = cacheData;
+			ci.initialDataSize = (size_t)cacheLen;
+		}
+		res = qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache );
+		if ( res != VK_SUCCESS ) {
+			ri.Printf( PRINT_WARNING, "Vulkan: vkCreatePipelineCache returned %s%s\n",
+				vk_result_string( res ), ci.pInitialData ? "; retrying without cached data" : "" );
+			vk.pipelineCache = VK_NULL_HANDLE;
+			ci.pInitialData = NULL;
+			ci.initialDataSize = 0;
+			res = qvkCreatePipelineCache( vk.device, &ci, NULL, &vk.pipelineCache );
+		}
+		if ( cacheData ) {
+			ri.FS_FreeFile( cacheData );
+		}
+		if ( res != VK_SUCCESS ) {
+			ri.Printf( PRINT_WARNING, "Vulkan: vkCreatePipelineCache returned %s; continuing without pipeline cache\n",
+				vk_result_string( res ) );
+			vk.pipelineCache = VK_NULL_HANDLE;
+			ri.FS_WriteCacheFile( vkPipelineCacheName, &ci, 0 );
+		}
 	}
 
 	vk.renderPassIndex = RENDER_PASS_MAIN;
@@ -4904,6 +5013,7 @@ void vk_shutdown( refShutdownCode_t code )
 	vk_destroy_swapchain();
 
 	if ( vk.pipelineCache != VK_NULL_HANDLE ) {
+		vk_save_pipeline_cache();
 		qvkDestroyPipelineCache( vk.device, vk.pipelineCache, NULL );
 		vk.pipelineCache = VK_NULL_HANDLE;
 	}

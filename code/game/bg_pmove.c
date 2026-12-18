@@ -77,6 +77,9 @@ int pm_noPlayerClip = 0;
 int pm_doubleJump = 0;
 int pm_crouchSlide = 0;
 float pm_velocityGH = 800.0f;
+float pm_blinkHoverHeight = 165.0f;
+float pm_blinkHoverControl = 0.5f;
+float pm_blinkHoverClimb = 220.0f;
 
 int c_pmove = 0;
 
@@ -116,6 +119,9 @@ void PM_SetWishSpeed(float value)                     { pm_wishSpeed = value; }
 void PM_SetDoubleJump(int value)                      { pm_doubleJump = value; }
 void PM_SetCrouchSlide(int value)                     { pm_crouchSlide = value; }
 void PM_SetVelocityGH(float value)                    { pm_velocityGH = value; }
+void PM_SetBlinkHoverHeight(float value)             { pm_blinkHoverHeight = value; }
+void PM_SetBlinkHoverControl(float value)            { pm_blinkHoverControl = value; }
+void PM_SetBlinkHoverClimb(float value)              { pm_blinkHoverClimb = value; }
 
 void PM_SetMovementConfig(void) {
     if (pm->ps->pm_flags & PMF_PROMODE) {
@@ -223,6 +229,10 @@ void PM_ClipVelocity(vec3_t in, vec3_t normal, vec3_t out, float overbounce) {
     }
 }
 
+static qboolean PM_CrouchHeld(void) {
+    return (qboolean)(pm->cmd.upmove < 0 || (pm->cmd.buttons & BUTTON_CROUCH));
+}
+
 static void PM_Friction(void) {
     vec3_t vec;
     float* vel;
@@ -251,7 +261,7 @@ static void PM_Friction(void) {
         control = speed < pm_stopspeed ? pm_stopspeed : speed;
 
         if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE)
-            && pm->cmd.upmove < 0 && pm->ps->crouchSlideTime > 0) {
+            && PM_CrouchHeld() && pm->ps->crouchSlideTime > 0) {
             drop += control * pm_crouchSlideFriction * pml.frametime;
         } else if ((pm->ps->pm_flags & PMF_PROMODE)
                    && pm->cmd.forwardmove != 0
@@ -292,6 +302,12 @@ static void PM_Friction(void) {
 
 static void PM_Accelerate(vec3_t wishdir, float wishspeed, float accel) {
     float addspeed, accelspeed, currentspeed;
+
+    if (pm->ps->eFlags & EF_CHAMPION_ACCEL_FAST) {
+        accel *= 1.12f;
+    } else if (pm->ps->eFlags & EF_CHAMPION_ACCEL_SLOW) {
+        accel *= 0.88f;
+    }
     float speed2d, maxspeed, maxspeed2;
 
     currentspeed = DotProduct(pm->ps->velocity, wishdir);
@@ -514,7 +530,7 @@ void PM_DoJump(void) {
     }
 
     pm->ps->groundEntityNum = ENTITYNUM_NONE;
-    if (pm_rampJump && pml.crouchStepJumpFlag != 1) {
+    if ((pm_rampJump || (pm->ps->eFlags & EF_CHAMPION_RAMPJUMP)) && pml.crouchStepJumpFlag != 1) {
         pm->ps->velocity[2] *= pm_rampJumpScale;
         pm->ps->velocity[2] += jumpVel;
         if (pm->ps->velocity[2] < jumpVel) {
@@ -784,6 +800,8 @@ static void PM_AirControl(vec3_t wishdir, float wishspeed) {
     pm->ps->velocity[2] = zspeed;
 }
 
+static void PM_CheckBlinkHover(void);
+
 static void PM_AirMove(void) {
     int i;
     vec3_t wishvel;
@@ -794,12 +812,6 @@ static void PM_AirMove(void) {
     float accel;
     usercmd_t cmd;
 
-    if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE) && pm->cmd.upmove >= 0) {
-        pm->ps->crouchSlideTime += pml.msec * 5;
-        if (pm->ps->crouchSlideTime > pm_crouchSlideTime) {
-            pm->ps->crouchSlideTime = pm_crouchSlideTime;
-        }
-    }
 
     PM_Friction();
 
@@ -826,6 +838,16 @@ static void PM_AirMove(void) {
     wishspeed *= scale;
 
     accel = pm_airAccel;
+    if (pm->ps->pm_flags & PMF_CHAMPION_HOVER) {
+        float hoverControl = pm_blinkHoverControl;
+        if (hoverControl < 0.05f) {
+            hoverControl = 0.05f;
+        } else if (hoverControl > 1.0f) {
+            hoverControl = 1.0f;
+        }
+        wishspeed *= hoverControl;
+        accel *= hoverControl;
+    }
     if (pm->ps->pm_flags & PMF_PROMODE) {
         if (DotProduct(pm->ps->velocity, wishdir) < 0) {
             accel = pm_airStopAccel;
@@ -861,11 +883,96 @@ static void PM_AirMove(void) {
     if (pm->ps->pm_flags & PMF_DOUBLE_JUMPED) {
         PM_CheckJump(qtrue);
     }
+    if (pm->ps->eFlags & EF_CHAMPION_HOVER) {
+        PM_CheckBlinkHover();
+    }
+}
+
+static void PM_CheckBlinkHover(void) {
+    if (!(pm->ps->pm_flags & PMF_CHAMPION_HOVER)) {
+        if (pm->cmd.upmove > 9 &&
+            !(pm->ps->pm_flags & PMF_JUMP_HELD) &&
+            !pm->ps->doubleJumped &&
+            pm->ps->groundEntityNum == ENTITYNUM_NONE &&
+            pm_blinkHoverHeight > 0.0f) {
+            float climb = pm_blinkHoverClimb > 1.0f ? pm_blinkHoverClimb : 220.0f;
+            float duration = (pm_blinkHoverHeight / climb) * 1000.0f;
+            if (duration < 100.0f) {
+                duration = 100.0f;
+            } else if (duration > 2500.0f) {
+                duration = 2500.0f;
+            }
+            pm->ps->pm_flags |= PMF_CHAMPION_HOVER;
+            pm->ps->doubleJumped = 1;
+            pm->ps->crouchSlideTime = (int)duration;
+            pm->ps->velocity[2] = climb;
+        }
+        return;
+    }
+
+    if (pm->ps->pm_flags & PMF_DUCKED) {
+        pm->ps->pm_flags &= ~PMF_DUCKED;
+    }
+    if (pm->ps->crouchSlideTime > 0) {
+        pm->ps->crouchSlideTime -= pml.msec;
+        if (pm->ps->crouchSlideTime < 2) {
+            pm->ps->crouchSlideTime = 0;
+        }
+    }
+    if (pm->ps->crouchSlideTime <= 0 || pm->ps->groundEntityNum != ENTITYNUM_NONE) {
+        pm->ps->pm_flags &= ~PMF_CHAMPION_HOVER;
+        return;
+    }
+    pml.groundPlane = qfalse;
+    pm->ps->velocity[2] = pm_blinkHoverClimb > 1.0f ? pm_blinkHoverClimb : 220.0f;
+    if (!(pm->ps->legsAnim & ~ANIM_TOGGLEBIT) || (pm->ps->legsAnim & ~ANIM_TOGGLEBIT) != LEGS_JUMP) {
+        PM_ForceLegsAnim(LEGS_JUMP);
+    }
+}
+
+static void PM_AthenaGrappleMove(void) {
+    vec3_t toHook, vel, pull;
+    float dist, along;
+    int i;
+
+    VectorSubtract(pm->ps->grapplePoint, pm->ps->origin, toHook);
+    dist = VectorLength(toHook);
+    if (dist < 1.0f) {
+        VectorClear(pm->ps->velocity);
+        return;
+    }
+    VectorScale(toHook, 1.0f / dist, toHook);
+    VectorCopy(pm->ps->velocity, vel);
+    along = DotProduct(vel, toHook);
+    if (along < 0.0f) {
+        along = 0.0f;
+    }
+    VectorScale(toHook, pm_velocityGH, pull);
+    if (dist < 130.0f) {
+        float scale = dist / 130.004f;
+        VectorScale(pull, scale, pull);
+    }
+    for (i = 0; i < 3; i++) {
+        float tangential = vel[i] - toHook[i] * along;
+        pm->ps->velocity[i] = pull[i] + tangential * 0.68f;
+    }
+    /* keep the swing controllable with the look direction */
+    if (DotProduct(pm->ps->velocity, pml.forward) > 0.0f) {
+        VectorMA(pm->ps->velocity, 14.0f, pml.forward, pm->ps->velocity);
+    }
+    if (pm->ps->velocity[2] > pm_jumpVelocityMax) {
+        pm->ps->velocity[2] = pm_jumpVelocityMax;
+    }
 }
 
 static void PM_GrappleMove(void) {
     vec3_t vel, v;
     float vlen;
+
+    if (pm->ps->pm_flags & PMF_CHAMPION_GRAPPLE) {
+        PM_AthenaGrappleMove();
+        return;
+    }
 
     if (pm_velocityGH == 0.0f) {
         return;
@@ -906,6 +1013,17 @@ static void PM_WalkMove(void) {
     float scale;
     usercmd_t cmd;
     float accelerate;
+
+    if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE) && PM_CrouchHeld() &&
+        !(pm->ps->pm_flags & PMF_CHAMPION_HOVER) && pm->ps->crouchSlideTime <= 0) {
+        float slideSpeed = sqrt(pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1]);
+        if (pml.groundPlane && slideSpeed > 180.0f) {
+            pm->ps->crouchSlideTime = pm_crouchSlideTime;
+            if (pm->ps->crouchSlideTime < 400) {
+                pm->ps->crouchSlideTime = 400;
+            }
+        }
+    }
 
     if (pm->waterlevel > 2 && DotProduct(pml.forward, pml.groundTrace.plane.normal) > 0) {
         PM_WaterMove();
@@ -1147,8 +1265,14 @@ static void PM_CrashLand(void) {
 
     pm->ps->bobCycle = 0;
 
-    if (pm->ps->pm_flags & PMF_DOUBLE_JUMPED) {
+    if ((pm->ps->pm_flags & PMF_DOUBLE_JUMPED) || (pm->ps->eFlags & EF_CHAMPION_HOVER)) {
         pm->ps->doubleJumped = 0;
+        if (pm->ps->eFlags & EF_CHAMPION_HOVER) {
+            pm->ps->pm_flags &= ~PMF_CHAMPION_HOVER;
+            if (pm->ps->crouchSlideTime > 0) {
+                pm->ps->crouchSlideTime = 0;
+            }
+        }
     }
 }
 
@@ -1323,6 +1447,19 @@ static void PM_SetWaterLevel(void) {
 
 static void PM_CheckDuck(void) {
     trace_t trace;
+    float half = 15.0f;
+    float zmin = MINS_Z;
+    float zmax = 32.0f;
+
+    if (pm->ps->eFlags & EF_CHAMPION_HITBOX_SMALL) {
+        half = 13.5f;
+        zmin = -21.0f;
+        zmax = 29.0f;
+    } else if (pm->ps->eFlags & EF_CHAMPION_HITBOX_LARGE) {
+        half = 17.0f;
+        zmin = -27.0f;
+        zmax = 35.0f;
+    }
 
     if (pm->ps->powerups[PW_INVULNERABILITY]) {
         if (pm->ps->pm_flags & PMF_INVULEXPAND) {
@@ -1338,13 +1475,13 @@ static void PM_CheckDuck(void) {
     }
     pm->ps->pm_flags &= ~PMF_INVULEXPAND;
 
-    pm->mins[0] = -15;
-    pm->mins[1] = -15;
+    pm->mins[0] = -half;
+    pm->mins[1] = -half;
 
-    pm->maxs[0] = 15;
-    pm->maxs[1] = 15;
+    pm->maxs[0] = half;
+    pm->maxs[1] = half;
 
-    pm->mins[2] = MINS_Z;
+    pm->mins[2] = zmin;
 
     if (pm->ps->pm_type == PM_DEAD) {
         pm->maxs[2] = -8;
@@ -1352,14 +1489,14 @@ static void PM_CheckDuck(void) {
         return;
     }
 
-    if (pm->cmd.upmove < 0) {
+    if (PM_CrouchHeld()) {
         pm->ps->pm_flags |= PMF_DUCKED;
         if (pm->ps->crouchTime == 0) {
             pm->ps->crouchTime = pm->cmd.serverTime;
         }
     } else {
         if (pm->ps->pm_flags & PMF_DUCKED) {
-            pm->maxs[2] = 32;
+            pm->maxs[2] = zmax;
             pm->trace(&trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin, pm->ps->clientNum, pm->tracemask);
             if (!trace.allsolid)
                 pm->ps->pm_flags &= ~PMF_DUCKED;
@@ -1367,18 +1504,15 @@ static void PM_CheckDuck(void) {
     }
 
     if (pm->ps->pm_flags & PMF_DUCKED) {
-        if (pm->ps->crouchSlideTime == 0 && (pm->ps->pm_flags & PMF_CROUCH_SLIDE)
-            && pm->ps->speed < 400) {
-            pm->ps->speed = 400;
-        }
-        pm->maxs[2] = 16;
+        pm->maxs[2] = zmax * 0.5f;
         pm->ps->viewheight = CROUCH_VIEWHEIGHT;
     } else {
-        pm->maxs[2] = 32;
+        pm->maxs[2] = zmax;
         pm->ps->viewheight = DEFAULT_VIEWHEIGHT;
 
         if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE) && pm->ps->crouchSlideTime != 0
             && pml.groundPlane) {
+            /* releasing crouch ends an active slide */
             pm->ps->crouchSlideTime = 0;
         }
     }
@@ -1555,8 +1689,68 @@ static void PM_TorsoAnimation(void) {
     }
 }
 
+static int PM_ScaleWeaponReloadTime(int addTime) {
+    if (pm->ps->eFlags & EF_CHAMPION_DUAL) {
+        addTime = addTime / 2;
+    }
+    if (pm->ps->powerups[PW_HASTE]) {
+        addTime = (int)(addTime * (10.0 / 13.0));
+    } else if (pm->ps->stats[STAT_RUNE] == 1) {
+        addTime = (int)(addTime / 1.25);
+    }
+    return addTime;
+}
+
+static int PM_LightningReloadTime(void) {
+    int addTime = PM_ScaleWeaponReloadTime(bg_weaponReloadTime[WP_LIGHTNING]);
+    if (addTime < 1) {
+        addTime = 1;
+    }
+    return addTime;
+}
+
+static int PM_FireWeapon(qboolean consumeAmmo) {
+    int addTime;
+
+    if (pm->ps->weapon == WP_GAUNTLET) {
+        PM_StartTorsoAnim(TORSO_ATTACK2);
+    } else {
+        PM_StartTorsoAnim(TORSO_ATTACK);
+    }
+
+    pm->ps->weaponstate = WEAPON_FIRING;
+
+    if (consumeAmmo && pm->ps->ammo[pm->ps->weapon] != -1) {
+        pm->ps->ammo[pm->ps->weapon]--;
+    }
+
+    PM_AddEvent(EV_FIRE_WEAPON);
+
+    addTime = bg_weaponReloadTime[pm->ps->weapon];
+
+    if (pm->ps->weapon == WP_CHAINGUN) {
+        int spin;
+        if (pm->ps->stats[STAT_SPINUP] < 1000) {
+            addTime *= 2;
+        }
+        spin = pm->ps->stats[STAT_SPINUP] + addTime;
+        if (spin < 0) {
+            spin = 0;
+        } else if (spin > 1000) {
+            spin = 1000;
+        }
+        pm->ps->stats[STAT_SPINUP] = spin;
+    }
+
+    return PM_ScaleWeaponReloadTime(addTime);
+}
+
 static void PM_Weapon(void) {
     int addTime;
+    int interval;
+    int accum;
+    int ticks;
+    qboolean lgActive;
 
     if (pm->ps->pm_flags & PMF_ZOOM) {
         return;
@@ -1567,6 +1761,11 @@ static void PM_Weapon(void) {
     }
 
     if (pm->ps->stats[STAT_HEALTH] <= 0) {
+        if (pm->ps->weapon == WP_LIGHTNING) {
+            pm->ps->stats[STAT_SPINUP] = 0;
+            pm->ps->weaponTime = 0;
+            pm->ps->weaponstate = WEAPON_READY;
+        }
         pm->ps->weapon = WP_NONE;
         return;
     }
@@ -1591,6 +1790,57 @@ static void PM_Weapon(void) {
         }
     } else {
         pm->ps->pm_flags &= ~PMF_USE_ITEM_HELD;
+    }
+
+    lgActive = qfalse;
+    if (pm->ps->weapon == WP_LIGHTNING && pm->ps->weaponstate == WEAPON_FIRING) {
+        if (!(pm->cmd.buttons & BUTTON_ATTACK)
+            || (pm->ps->pm_flags & PMF_FROZEN)
+            || !pm->ps->ammo[WP_LIGHTNING]) {
+            pm->ps->stats[STAT_SPINUP] = 0;
+            pm->ps->weaponTime = 0;
+            pm->ps->weaponstate = WEAPON_READY;
+        } else {
+            lgActive = qtrue;
+        }
+    }
+
+    if (lgActive) {
+        if (pm->ps->pm_flags & PMF_TIME_GRAPPLE) {
+            pm->ps->stats[STAT_SPINUP] = 0;
+            pm->ps->weaponTime = 0;
+            pm->ps->weaponstate = WEAPON_READY;
+            pm->ps->eFlags &= ~EF_FIRING;
+            pm->ps->pm_flags &= ~PMF_TIME_GRAPPLE;
+            return;
+        }
+
+        interval = PM_LightningReloadTime();
+        accum = pm->ps->stats[STAT_SPINUP] + pml.msec;
+
+        if (accum >= interval && pm->ps->weapon != pm->cmd.weapon
+            && pm->cmd.weapon > WP_NONE && pm->cmd.weapon <= WP_NUM_WEAPONS
+            && (pm->ps->stats[STAT_WEAPONS] & (1 << pm->cmd.weapon))) {
+            pm->ps->stats[STAT_SPINUP] = 0;
+            pm->ps->weaponTime = 0;
+            pm->ps->weaponstate = WEAPON_READY;
+            PM_BeginWeaponChange(pm->cmd.weapon);
+            return;
+        }
+
+        ticks = 0;
+        while (accum >= interval && ticks < MAX_PS_EVENTS) {
+            accum -= interval;
+            PM_FireWeapon(qfalse);
+            ticks++;
+        }
+
+        pm->ps->stats[STAT_SPINUP] = accum;
+        pm->ps->weaponTime = interval - accum;
+        if (pm->ps->weaponTime < 0) {
+            pm->ps->weaponTime = 0;
+        }
+        return;
     }
 
     if (pm->ps->weaponTime > 0) {
@@ -1654,47 +1904,32 @@ static void PM_Weapon(void) {
             pm->ps->weaponstate = WEAPON_READY;
             return;
         }
-        PM_StartTorsoAnim(TORSO_ATTACK2);
-    } else {
-        PM_StartTorsoAnim(TORSO_ATTACK);
     }
 
-    pm->ps->weaponstate = WEAPON_FIRING;
-
     if (!pm->ps->ammo[pm->ps->weapon]) {
+        if (pm->ps->weapon == WP_GAUNTLET) {
+            PM_StartTorsoAnim(TORSO_ATTACK2);
+        } else {
+            PM_StartTorsoAnim(TORSO_ATTACK);
+        }
+        pm->ps->weaponstate = WEAPON_FIRING;
         PM_AddEvent(EV_NOAMMO);
+        if (pm->ps->weapon == WP_LIGHTNING) {
+            pm->ps->stats[STAT_SPINUP] = 0;
+            pm->ps->weaponstate = WEAPON_READY;
+        }
         pm->ps->weaponTime += 500;
         return;
     }
 
-    if (pm->ps->ammo[pm->ps->weapon] != -1) {
-        pm->ps->ammo[pm->ps->weapon]--;
+    if (pm->ps->weapon == WP_LIGHTNING) {
+        PM_FireWeapon(qtrue);
+        pm->ps->stats[STAT_SPINUP] = 0;
+        pm->ps->weaponTime = PM_LightningReloadTime();
+        return;
     }
 
-    PM_AddEvent(EV_FIRE_WEAPON);
-
-    addTime = bg_weaponReloadTime[pm->ps->weapon];
-
-    if (pm->ps->weapon == WP_CHAINGUN) {
-        int spin;
-        if (pm->ps->stats[STAT_SPINUP] < 1000) {
-            addTime *= 2;
-        }
-        spin = pm->ps->stats[STAT_SPINUP] + addTime;
-        if (spin < 0) {
-            spin = 0;
-        } else if (spin > 1000) {
-            spin = 1000;
-        }
-        pm->ps->stats[STAT_SPINUP] = spin;
-    }
-
-    if (pm->ps->powerups[PW_HASTE]) {
-        addTime = (int)(addTime * (10.0 / 13.0));
-    } else if (pm->ps->stats[STAT_RUNE] == 1) {
-        addTime = (int)(addTime / 1.25);
-    }
-
+    addTime = PM_FireWeapon(qtrue);
     pm->ps->weaponTime += addTime;
 }
 
@@ -1762,7 +1997,7 @@ static void PM_DropTimers(void) {
         }
     }
 
-    if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE) && pml.groundPlane
+    if ((pm->ps->pm_flags & PMF_CROUCH_SLIDE) && !(pm->ps->pm_flags & PMF_CHAMPION_HOVER) && pml.groundPlane
         && pm->ps->crouchSlideTime != 0) {
         if (pm->ps->crouchSlideTime <= pml.msec) {
             pm->ps->crouchSlideTime = 0;

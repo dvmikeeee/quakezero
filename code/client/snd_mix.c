@@ -25,196 +25,117 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 static portable_samplepair_t paintbuffer[PAINTBUFFER_SIZE];
 static int snd_vol;
 
-int* snd_p;
-int snd_linear_count;
-short* snd_out;
-
-#if !id386
-
-void S_WriteLinearBlastStereo16(void) {
-    int i;
-    int val;
-
-    for (i = 0; i < snd_linear_count; i += 2) {
-        val = snd_p[i] >> 8;
-        if (val > 0x7fff)
-            snd_out[i] = 0x7fff;
-        else if (val < -32768)
-            snd_out[i] = -32768;
-        else
-            snd_out[i] = val;
-
-        val = snd_p[i + 1] >> 8;
-        if (val > 0x7fff)
-            snd_out[i + 1] = 0x7fff;
-        else if (val < -32768)
-            snd_out[i + 1] = -32768;
-        else
-            snd_out[i + 1] = val;
+static float S_ClampSample(float v) {
+    if (v > 1.0f) {
+        return 1.0f;
     }
-}
-#elif defined(__GNUC__)
-void S_WriteLinearBlastStereo16(void);
-#else
-
-__declspec(naked) void S_WriteLinearBlastStereo16(void) {
-    __asm {
-
- push edi
- push ebx
- mov ecx,ds:dword ptr[snd_linear_count]
- mov ebx,ds:dword ptr[snd_p]
- mov edi,ds:dword ptr[snd_out]
-LWLBLoopTop:
- mov eax,ds:dword ptr[-8+ebx+ecx*4]
- sar eax,8
- cmp eax,07FFFh
- jg LClampHigh
- cmp eax,0FFFF8000h
- jnl LClampDone
- mov eax,0FFFF8000h
- jmp LClampDone
-LClampHigh:
- mov eax,07FFFh
-LClampDone:
- mov edx,ds:dword ptr[-4+ebx+ecx*4]
- sar edx,8
- cmp edx,07FFFh
- jg LClampHigh2
- cmp edx,0FFFF8000h
- jnl LClampDone2
- mov edx,0FFFF8000h
- jmp LClampDone2
-LClampHigh2:
- mov edx,07FFFh
-LClampDone2:
- shl edx,16
- and eax,0FFFFh
- or edx,eax
- mov ds:dword ptr[-4+edi+ecx*2],edx
- sub ecx,2
- jnz LWLBLoopTop
- pop ebx
- pop edi
- ret
+    if (v < -1.0f) {
+        return -1.0f;
     }
+    return v;
 }
 
-#endif
-
-void S_TransferStereo16(unsigned long* pbuf, int endtime) {
-    int lpos;
-    int ls_paintedtime;
-
-    snd_p = (int*)paintbuffer;
-    ls_paintedtime = s_paintedtime;
-
-    while (ls_paintedtime < endtime) {
-        lpos = ls_paintedtime % dma.fullsamples;
-
-        snd_out = (short*)pbuf + (lpos << 1);
-
-        snd_linear_count = dma.fullsamples - lpos;
-        if (ls_paintedtime + snd_linear_count > endtime)
-            snd_linear_count = endtime - ls_paintedtime;
-
-        snd_linear_count <<= 1;
-
-        S_WriteLinearBlastStereo16();
-
-        snd_p += snd_linear_count;
-        ls_paintedtime += (snd_linear_count >> 1);
-
-        if (CL_VideoRecording())
-            CL_WriteAVIAudioFrame((byte*)snd_out, snd_linear_count << 1);
+static short S_FloatToShort(float v) {
+    if (v >= 1.0f) {
+        return 32767;
     }
+    if (v <= -1.0f) {
+        return -32768;
+    }
+    return (short)(v * 32768.0f);
 }
 
 void S_TransferPaintBuffer(int endtime) {
+    int frames = endtime - s_paintedtime;
     int out_idx;
-    int count;
-    int* p;
-    int step;
-    int val;
-    int i;
-    unsigned long* pbuf;
+    int i, ch;
 
-    pbuf = (unsigned long*)dma.buffer;
-
-    if (s_testsound->integer) {
-        count = (endtime - s_paintedtime);
-        for (i = 0; i < count; i++)
-            paintbuffer[i].left = paintbuffer[i].right = sin((s_paintedtime + i) * 0.1) * 20000 * 256;
+    if (!dma.buffer || frames <= 0 || dma.samples <= 0 || dma.channels <= 0) {
+        return;
     }
 
-    if (dma.samplebits == 16 && dma.channels == 2) {
-        S_TransferStereo16(pbuf, endtime);
-    } else {
-        p = (int*)paintbuffer;
-        count = (endtime - s_paintedtime) * dma.channels;
-        out_idx = ((unsigned int)s_paintedtime * dma.channels) % dma.samples;
-        step = 3 - MIN(dma.channels, 2);
+    if (s_testsound->integer) {
+        for (i = 0; i < frames; i++) {
+            float v = (float)sin((s_paintedtime + i) * 0.1) * (20000.0f / 32768.0f);
 
-        if ((dma.isfloat) && (dma.samplebits == 32)) {
-            float* out = (float*)pbuf;
-            for (i = 0; i < count; i++) {
-                if ((i % dma.channels) >= 2) {
-                    val = 0;
-                } else {
-                    val = *p >> 8;
-                    p += step;
+            paintbuffer[i].left = v;
+            paintbuffer[i].right = v;
+        }
+    }
+
+    out_idx = ((unsigned int)s_paintedtime * (unsigned int)dma.channels) % (unsigned int)dma.samples;
+
+    if (dma.isfloat && dma.samplebits == 32) {
+        float* out = (float*)dma.buffer;
+
+        for (i = 0; i < frames; i++) {
+            float l = S_ClampSample(paintbuffer[i].left);
+            float r = S_ClampSample(paintbuffer[i].right);
+
+            for (ch = 0; ch < dma.channels; ch++) {
+                out[out_idx] = (ch == 0) ? l : (ch == 1) ? r : 0.0f;
+                if (++out_idx >= dma.samples) {
+                    out_idx = 0;
                 }
-                if (val > 0x7fff)
-                    val = 0x7fff;
-                else if (val < -32767)
-                    val = -32767;
-                out[out_idx] = ((float)val) / 32767.0f;
-                out_idx = (out_idx + 1) % dma.samples;
             }
-        } else if (dma.samplebits == 16) {
-            short* out = (short*)pbuf;
-            for (i = 0; i < count; i++) {
-                if ((i % dma.channels) >= 2) {
-                    val = 0;
-                } else {
-                    val = *p >> 8;
-                    p += step;
+        }
+    } else if (dma.samplebits == 16) {
+        short* out = (short*)dma.buffer;
+
+        if (CL_VideoRecording() && dma.channels == 2) {
+            static short recBuffer[PAINTBUFFER_SIZE * 2];
+
+            for (i = 0; i < frames; i++) {
+                short l = S_FloatToShort(paintbuffer[i].left);
+                short r = S_FloatToShort(paintbuffer[i].right);
+
+                recBuffer[i * 2] = out[out_idx] = l;
+                if (++out_idx >= dma.samples) {
+                    out_idx = 0;
                 }
-                if (val > 0x7fff)
-                    val = 0x7fff;
-                else if (val < -32768)
-                    val = -32768;
-                out[out_idx] = val;
-                out_idx = (out_idx + 1) % dma.samples;
+                recBuffer[i * 2 + 1] = out[out_idx] = r;
+                if (++out_idx >= dma.samples) {
+                    out_idx = 0;
+                }
             }
-        } else if (dma.samplebits == 8) {
-            unsigned char* out = (unsigned char*)pbuf;
-            for (i = 0; i < count; i++) {
-                if ((i % dma.channels) >= 2) {
-                    val = 0;
-                } else {
-                    val = *p >> 8;
-                    p += step;
+            CL_WriteAVIAudioFrame((const byte*)recBuffer, frames * 2 * (int)sizeof(short));
+        } else {
+            for (i = 0; i < frames; i++) {
+                short l = S_FloatToShort(paintbuffer[i].left);
+                short r = S_FloatToShort(paintbuffer[i].right);
+
+                for (ch = 0; ch < dma.channels; ch++) {
+                    out[out_idx] = (ch == 0) ? l : (ch == 1) ? r : 0;
+                    if (++out_idx >= dma.samples) {
+                        out_idx = 0;
+                    }
                 }
-                if (val > 0x7fff)
-                    val = 0x7fff;
-                else if (val < -32768)
-                    val = -32768;
-                out[out_idx] = (val >> 8) + 128;
-                out_idx = (out_idx + 1) % dma.samples;
+            }
+        }
+    } else if (dma.samplebits == 8) {
+        unsigned char* out = (unsigned char*)dma.buffer;
+
+        for (i = 0; i < frames; i++) {
+            int l = (S_FloatToShort(S_ClampSample(paintbuffer[i].left)) >> 8) + 128;
+            int r = (S_FloatToShort(S_ClampSample(paintbuffer[i].right)) >> 8) + 128;
+
+            for (ch = 0; ch < dma.channels; ch++) {
+                out[out_idx] = (unsigned char)((ch == 0) ? l : (ch == 1) ? r : 128);
+                if (++out_idx >= dma.samples) {
+                    out_idx = 0;
+                }
             }
         }
     }
 }
-
 static void S_PaintChannelFrom16_scalar(channel_t* ch, const sfx_t* sc, int count, int sampleOffset, int bufferOffset) {
-    int data, aoff, boff;
+    int aoff, boff;
     int leftvol, rightvol;
     int i, j;
     portable_samplepair_t* samp;
     sndBuffer* chunk;
-    short* samples;
-    float ooff, fdata[2], fdiv, fleftvol, frightvol;
+    float* samples;
+    float fleftvol, frightvol;
 
     if (sc->soundChannels <= 0) {
         return;
@@ -248,13 +169,13 @@ static void S_PaintChannelFrom16_scalar(channel_t* ch, const sfx_t* sc, int coun
         rightvol = ch->rightvol * snd_vol;
         samples = chunk->sndChunk;
         for (i = 0; i < count; i++) {
-            data = samples[sampleOffset++];
-            samp[i].left += (data * leftvol) >> 8;
+            float data = samples[sampleOffset++];
+            samp[i].left += data * ((float)leftvol * (1.0f / 65536.0f));
 
             if (sc->soundChannels == 2) {
                 data = samples[sampleOffset++];
             }
-            samp[i].right += (data * rightvol) >> 8;
+            samp[i].right += data * ((float)rightvol * (1.0f / 65536.0f));
 
             if (sampleOffset == SND_CHUNK_SIZE) {
                 chunk = chunk->next;
@@ -263,17 +184,18 @@ static void S_PaintChannelFrom16_scalar(channel_t* ch, const sfx_t* sc, int coun
             }
         }
     } else {
+        float ooff = (float)sampleOffset;
         fleftvol = ch->leftvol * snd_vol;
         frightvol = ch->rightvol * snd_vol;
 
-        ooff = sampleOffset;
         samples = chunk->sndChunk;
-
         for (i = 0; i < count; i++) {
-            aoff = ooff;
-            ooff = ooff + ch->dopplerScale * sc->soundChannels;
-            boff = ooff;
-            fdata[0] = fdata[1] = 0;
+            float fdata[2] = {0.0f, 0.0f};
+            float frames;
+
+            aoff = (int)ooff;
+            ooff += ch->dopplerScale * sc->soundChannels;
+            boff = (int)ooff;
             for (j = aoff; j < boff; j += sc->soundChannels) {
                 if (j == SND_CHUNK_SIZE) {
                     chunk = chunk->next;
@@ -287,17 +209,20 @@ static void S_PaintChannelFrom16_scalar(channel_t* ch, const sfx_t* sc, int coun
                     fdata[0] += samples[j & (SND_CHUNK_SIZE - 1)];
                     fdata[1] += samples[(j + 1) & (SND_CHUNK_SIZE - 1)];
                 } else {
-                    fdata[0] += samples[j & (SND_CHUNK_SIZE - 1)];
-                    fdata[1] += samples[j & (SND_CHUNK_SIZE - 1)];
+                    const float v = samples[j & (SND_CHUNK_SIZE - 1)];
+                    fdata[0] += v;
+                    fdata[1] += v;
                 }
             }
-            fdiv = 256 * (boff - aoff) / sc->soundChannels;
-            samp[i].left += (fdata[0] * fleftvol) / fdiv;
-            samp[i].right += (fdata[1] * frightvol) / fdiv;
+            frames = (float)(boff - aoff) / (float)sc->soundChannels;
+            if (frames <= 0.0f) {
+                frames = 1.0f;
+            }
+            samp[i].left += (fdata[0] / frames) * ((float)fleftvol * (1.0f / 65536.0f));
+            samp[i].right += (fdata[1] / frames) * ((float)frightvol * (1.0f / 65536.0f));
         }
     }
 }
-
 static void S_PaintChannelFrom16(channel_t* ch, const sfx_t* sc, int count, int sampleOffset, int bufferOffset) {
     if (ch->hrtf &&
         S_HrtfPaint(ch, sc, count, sampleOffset, &paintbuffer[bufferOffset], snd_vol, ch >= loop_channels && ch < loop_channels + MAX_CHANNELS)) {
@@ -340,7 +265,7 @@ void S_PaintChannels(int endtime) {
             voiceChannel_t* vc = s_voiceChannels;
 
             for (stream = 0; stream < MAX_VOICE_CHANNELS; stream++, vc++) {
-                const int gain = (int)(s_voiceVolume->value * vc->volume * 256.0);
+                const float gain = s_voiceVolume->value * vc->volume;
                 int from;
                 int to;
 
@@ -351,7 +276,7 @@ void S_PaintChannels(int endtime) {
                 to = (vc->end > end) ? end : vc->end;
                 if (from < to) {
                     for (i = from; i < to; i++) {
-                        const int v = vc->samples[i & (MAX_VOICE_SAMPLES - 1)] * gain;
+                        const float v = vc->samples[i & (MAX_VOICE_SAMPLES - 1)] * gain;
                         paintbuffer[i - s_paintedtime].left += v;
                         paintbuffer[i - s_paintedtime].right += v;
                     }

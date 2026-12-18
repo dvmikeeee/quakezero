@@ -39,7 +39,7 @@ static int csLastWarmupRound;
 static qboolean csSeen;
 static qboolean csCountdownSeen;
 
-static const char* const csGametypes[] = {"ffa", "duel", "race", "tdm", "ca", "ctf", "1fctf", "ob", "har", "ft", "dom", "ad", "rr"};
+static const char* const csGametypes[] = {"ffa", "duel", "race", "tdm", "ca", "ctf", "1fctf", "ob", "har", "ft", "dom", "ad", "rr", "wipeout", "slipgate"};
 static const char* const csWeapons[] = {"none", "gauntlet", "mg", "sg", "gl", "rl", "lg", "rg", "pg", "bfg", "gh", "ng", "pl", "cg", "hmg"};
 static const char* const csPowerups[] = {"none", "redflag", "blueflag", "neutralflag", "quad", "battlesuit", "haste", "invis",
                                          "regen", "flight", "invulnerability", "scout", "guard", "doubler", "armorregen", "freeze"};

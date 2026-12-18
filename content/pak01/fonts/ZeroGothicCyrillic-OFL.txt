@@ -2,7 +2,7 @@ Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "
 
 Zero Gothic Cyrillic (zerogothic-cyrillic.ttf) is a Modified Version of Russo One:
 its Cyrillic letters only, with thinner strokes, slightly wider and with a lower
-x-height, so that they sit next to Handel Gothic in Quake Zero.
+x-height, so that they sit next to Handel Gothic in IRON VEIL.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

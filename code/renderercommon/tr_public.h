@@ -175,7 +175,6 @@ typedef struct {
     qboolean (*Sys_LowPhysicalMemory)(void);
     qboolean (*SleepMicroseconds)(int64_t usec);
     int (*Inflate)(void* dest, uint32_t* destLen, const void* src, uint32_t srcLen);
-    qboolean (*KeepWindow)(void);
 } refimport_t;
 
 #ifdef USE_RENDERER_DLOPEN

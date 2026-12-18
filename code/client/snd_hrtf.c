@@ -1,6 +1,6 @@
 /*
 ===========================================================================
-Copyright (C) 2026 Quake Zero contributors
+Copyright (C) 2026 IRON VEIL contributors
 
 This file is part of Quake III Arena source code.
 
@@ -25,8 +25,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define HRTF_FILE "sound/hrtf/kemar.hrtf"
 #define HRTF_MAGIC "QZROHRTF"
 #define HRTF_HEADER 48
-#define HRTF_MAX_TAPS 128
-#define HRTF_MAX_DELAY 64
+#define HRTF_MAX_TAPS 512
+#define HRTF_MAX_DELAY 256
 #define HRTF_BLOCK 1024
 #define HRTF_FADE 256
 #define HRTF_RAW 16384
@@ -114,7 +114,12 @@ static qboolean S_HrtfLoad(void) {
 
     ratio = (float)dma.speed / rate;
     outTaps = (int)ceil(taps * ratio);
-    if (outTaps < 1 || outTaps > HRTF_MAX_TAPS) {
+    if (outTaps > HRTF_MAX_TAPS) {
+        Com_Printf(S_COLOR_YELLOW "HRTF: warning: %d output taps at %d Hz exceeds maximum of %d; disabling HRTF.\n", outTaps, dma.speed, HRTF_MAX_TAPS);
+        FS_FreeFile(buf);
+        return qfalse;
+    }
+    if (outTaps < 1) {
         FS_FreeFile(buf);
         return qfalse;
     }
@@ -266,7 +271,7 @@ static void S_HrtfFetch(const sfx_t* sc, qboolean loop, int from, int n, float* 
         int frame = from + i;
         int sample, offset, run, c;
         const sndBuffer* chunk;
-        const short* src;
+        const float* src;
 
         if (loop) {
             frame %= len;
@@ -351,7 +356,7 @@ qboolean S_HrtfPaint(const channel_t* ch, const sfx_t* sc, int count, int sample
         return qfalse;
     }
 
-    g = vol / 256.0f;
+    g = vol / 65536.0f;
     S_HrtfBuild(st->dir, st->gain * g, &hrtfTo);
     blend = st->painted && (!VectorCompare(st->dir, st->paintedDir) || st->gain != st->paintedGain);
     if (blend) {
@@ -407,8 +412,8 @@ qboolean S_HrtfPaint(const channel_t* ch, const sfx_t* sc, int count, int sample
         }
 
         for (i = 0; i < n; i++) {
-            samp[done + i].left += (int)hrtfOut[0][i];
-            samp[done + i].right += (int)hrtfOut[1][i];
+            samp[done + i].left += hrtfOut[0][i];
+            samp[done + i].right += hrtfOut[1][i];
         }
     }
 

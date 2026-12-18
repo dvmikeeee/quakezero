@@ -436,9 +436,10 @@ typedef struct {
 } sysThreadStart_t;
 
 static DWORD WINAPI Sys_ThreadEntry(LPVOID parameter) {
-    sysThreadStart_t* start = (sysThreadStart_t*)parameter;
+    sysThreadStart_t start = *(sysThreadStart_t*)parameter;
 
-    start->function(start->argument);
+    free(parameter);
+    start.function(start.argument);
     return 0;
 }
 
@@ -480,7 +481,7 @@ qboolean Sys_WebFetch(const char* url, const char* ospath, int maxBytes) {
         return qfalse;
     }
 
-    session = WinHttpOpen(L"quakezero", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+    session = WinHttpOpen(L"ironveil", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                           WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session) {
         return qfalse;
@@ -762,20 +763,21 @@ int Sys_PipeClose(void* pipe) {
 }
 
 void* Sys_ThreadCreate(void (*function)(void*), void* argument) {
-    static sysThreadStart_t starts[16];
-    static int next;
+    sysThreadStart_t* start = (sysThreadStart_t*)malloc(sizeof(*start));
     HANDLE handle;
     DWORD id;
-    sysThreadStart_t* start;
 
-    if (next >= (int)ARRAY_LEN(starts)) {
+    if (!start) {
         return NULL;
     }
-    start = &starts[next++];
     start->function = function;
     start->argument = argument;
 
     handle = CreateThread(NULL, 0, Sys_ThreadEntry, start, 0, &id);
+    if (!handle) {
+        free(start);
+        return NULL;
+    }
     return (void*)handle;
 }
 
@@ -1326,7 +1328,7 @@ qboolean Sys_DllExtension(const char* name) {
 static qboolean Sys_LauncherAt(const wchar_t* dir, wchar_t* launcher, size_t size) {
     DWORD attributes;
 
-    if (_snwprintf(launcher, size - 1, L"%ls\\quakezero-launcher.exe", dir) < 0) {
+    if (_snwprintf(launcher, size - 1, L"%ls\\ironveil-launcher.exe", dir) < 0) {
         return qfalse;
     }
     launcher[size - 1] = L'\0';
@@ -1387,7 +1389,7 @@ qboolean Sys_LauncherHandoff(int argc, char** argv) {
 
     (void)argc;
     (void)argv;
-    if (GetEnvironmentVariableW(L"QUAKEZERO_LAUNCHER", NULL, 0)) {
+    if (GetEnvironmentVariableW(L"IRONVEIL_LAUNCHER", NULL, 0)) {
         return qfalse;
     }
     if (*p == L'"') {
@@ -1408,7 +1410,7 @@ qboolean Sys_LauncherHandoff(int argc, char** argv) {
 }
 
 void Sys_GameLock(void) {
-    CreateMutexW(NULL, FALSE, L"Local\\quakezero-game");
+    CreateMutexW(NULL, FALSE, L"Local\\ironveil-game");
 }
 
 static qboolean sys_launcherOpened;
@@ -1420,7 +1422,7 @@ qboolean Sys_OpenLauncher(void) {
 
 void Sys_ReturnToLauncher(void) {
     wchar_t value[16];
-    DWORD n = GetEnvironmentVariableW(L"QUAKEZERO_LAUNCHER", value, ARRAY_LEN(value));
+    DWORD n = GetEnvironmentVariableW(L"IRONVEIL_LAUNCHER", value, ARRAY_LEN(value));
 
     if (!sys_launcherOpened && n && n < ARRAY_LEN(value) && !wcscmp(value, L"return")) {
         Sys_OpenLauncher();
@@ -1429,7 +1431,7 @@ void Sys_ReturnToLauncher(void) {
 
 qboolean Sys_LauncherJoin(char* out, int size) {
     wchar_t path[MAX_OSPATH];
-    DWORD n = GetEnvironmentVariableW(L"QUAKEZERO_JOIN", path, ARRAY_LEN(path));
+    DWORD n = GetEnvironmentVariableW(L"IRONVEIL_JOIN", path, ARRAY_LEN(path));
     char text[128];
     FILE* f;
     size_t got;
@@ -1437,7 +1439,7 @@ qboolean Sys_LauncherJoin(char* out, int size) {
     if (!n || n >= ARRAY_LEN(path)) {
         struct _stat64 st;
 
-        if (!MultiByteToWideChar(CP_UTF8, 0, va("%s\\quakezero-join.txt", Cvar_VariableString("fs_basepath")), -1, path,
+        if (!MultiByteToWideChar(CP_UTF8, 0, va("%s\\ironveil-join.txt", Cvar_VariableString("fs_basepath")), -1, path,
                                  ARRAY_LEN(path)) ||
             _wstat64(path, &st) != 0 || _time64(NULL) - st.st_mtime > 30) {
             return qfalse;

@@ -325,6 +325,14 @@ qboolean trap_VoiceMuted(int clientNum) {
     return (qboolean)syscall(UI_VOICE_MUTED, clientNum);
 }
 
+int trap_AudioDeviceCount(void) {
+    return syscall(UI_AUDIO_DEVICE_COUNT);
+}
+
+qboolean trap_AudioDeviceName(int index, char* buf, int bufSize) {
+    return (qboolean)syscall(UI_AUDIO_DEVICE_NAME, index, buf, bufSize);
+}
+
 void trap_UpdateScreen(void) {
     syscall(UI_UPDATESCREEN);
 }

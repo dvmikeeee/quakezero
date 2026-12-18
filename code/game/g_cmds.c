@@ -57,14 +57,22 @@ void Cmd_Score_f(gentity_t* ent) {
         case GT_RR:
             RedRoverScoreboardMessage(ent);
             break;
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
+            TeamDeathmatchScoreboardMessage(ent);
+            break;
         default:
             break;
     }
+
+    SendScoreboardDamageMessage(ent);
 
     if (level.intermissionTime) {
         switch (g_gametype.integer) {
             case GT_TEAM:
             case GT_FREEZE:
+            case GT_WIPEOUT:
+            case GT_SLIPGATE:
                 TeamDeathmatchStatisticsMessage(ent);
                 break;
             case GT_CA:
@@ -479,10 +487,20 @@ void SetTeam(gentity_t* ent, const char* s) {
             team = PickTeam(clientNum);
         }
 
-        if (g_teamsize.integer > 0 && team != TEAM_SPECTATOR && counts[team] >= g_teamsize.integer) {
-            trap_SendServerCommand(clientNum,
-                va("print \"^1Team is full. Team size is currently set to %d.^7\n\"", g_teamsize.integer));
-            return;
+        {
+            int teamLimit = g_teamsize.integer;
+            if (teamLimit <= 0) {
+                if (g_gametype.integer == GT_WIPEOUT) {
+                    teamLimit = 3;
+                } else if (g_gametype.integer == GT_SLIPGATE) {
+                    teamLimit = 4;
+                }
+            }
+            if (teamLimit > 0 && team != TEAM_SPECTATOR && counts[team] >= teamLimit) {
+                trap_SendServerCommand(clientNum,
+                    va("print \"^1Team is full. Team size is currently set to %d.^7\n\"", teamLimit));
+                return;
+            }
         }
 
         if (!G_TeamsBalanced()) {
@@ -854,13 +872,16 @@ static void G_CutUtf8Tail(char* text) {
     while (i > 0 && ((unsigned char)text[i - 1] & 0xC0) == 0x80) {
         i--;
     }
-    if (i == 0 || !((unsigned char)text[i - 1] & 0x80)) {
-        return;
+    if (i > 0 && ((unsigned char)text[i - 1] & 0x80)) {
+        lead = (unsigned char)text[i - 1];
+        need = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
+        if (len - (i - 1) < need) {
+            text[i - 1] = '\0';
+        }
     }
-    lead = (unsigned char)text[i - 1];
-    need = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
-    if (len - (i - 1) < need) {
-        text[i - 1] = '\0';
+    len = (int)strlen(text);
+    if (len > 0 && text[len - 1] == Q_COLOR_ESCAPE) {
+        text[len - 1] = '\0';
     }
 }
 
@@ -868,6 +889,7 @@ void G_Say(gentity_t* ent, gentity_t* target, int mode, const char* chatText) {
     int j;
     gentity_t* other;
     int color;
+    char fullName[256];
     char name[64];
     char text[MAX_SAY_TEXT];
     char location[64];
@@ -886,16 +908,16 @@ void G_Say(gentity_t* ent, gentity_t* target, int mode, const char* chatText) {
         default:
         case SAY_ALL:
             G_LogPrintf("say: %s: %s\n", ent->client->pers.netname, chatText);
-            Com_sprintf(name, sizeof(name), "%s%c%c" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
+            Com_sprintf(fullName, sizeof(fullName), "%s%c%c" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
             color = COLOR_GREEN;
             break;
         case SAY_TEAM:
             G_LogPrintf("sayteam: %s: %s\n", ent->client->pers.netname, chatText);
             if (Team_GetLocationMsg(ent, location, sizeof(location)))
-                Com_sprintf(name, sizeof(name), EC "(%s%c%c" EC ") (%s)" EC ": ",
+                Com_sprintf(fullName, sizeof(fullName), EC "(%s%c%c" EC ") (%s)" EC ": ",
                             ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location);
             else
-                Com_sprintf(name, sizeof(name), EC "(%s%c%c" EC ")" EC ": ",
+                Com_sprintf(fullName, sizeof(fullName), EC "(%s%c%c" EC ")" EC ": ",
                             ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
             color = COLOR_CYAN;
             break;
@@ -903,12 +925,13 @@ void G_Say(gentity_t* ent, gentity_t* target, int mode, const char* chatText) {
             if (target && target->inuse && target->client && g_gametype.integer >= GT_TEAM &&
                 target->client->sess.sessionTeam == ent->client->sess.sessionTeam &&
                 Team_GetLocationMsg(ent, location, sizeof(location)))
-                Com_sprintf(name, sizeof(name), EC "[%s%c%c" EC "] (%s)" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location);
+                Com_sprintf(fullName, sizeof(fullName), EC "[%s%c%c" EC "] (%s)" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE, location);
             else
-                Com_sprintf(name, sizeof(name), EC "[%s%c%c" EC "]" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
+                Com_sprintf(fullName, sizeof(fullName), EC "[%s%c%c" EC "]" EC ": ", ent->client->pers.netname, Q_COLOR_ESCAPE, COLOR_WHITE);
             color = COLOR_MAGENTA;
             break;
     }
+    Q_UTF8_TruncateBytes(name, fullName, sizeof(name));
 
     Q_strncpyz(text, chatText, sizeof(text));
     if (strlen(chatText) >= sizeof(text)) {
@@ -1611,8 +1634,16 @@ void Cmd_CallVote_f(gentity_t *ent) {
 
     if (!Q_stricmp(arg1, "map")) {
         if (arg3[0]) {
+            if (g_ruleset.string[0]) {
+                Com_sprintf(level.voteString, sizeof(level.voteString),
+                    "%s %s %s %s", arg1, arg2, arg3, g_ruleset.string);
+            } else {
+                Com_sprintf(level.voteString, sizeof(level.voteString),
+                    "%s %s %s", arg1, arg2, arg3);
+            }
+        } else if (g_ruleset.string[0]) {
             Com_sprintf(level.voteString, sizeof(level.voteString),
-                "%s %s %s", arg1, arg2, arg3);
+                "%s %s %s", arg1, arg2, g_ruleset.string);
         } else {
             Com_sprintf(level.voteString, sizeof(level.voteString),
                 "%s %s", arg1, arg2);
@@ -2006,6 +2037,8 @@ static void Cmd_Forfeit_f(gentity_t* ent) {
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         if (level.warmupTime > 0 || level.roundState.eCurrent == RS_COUNTDOWN) {
             trap_SendServerCommand(ent - g_entities,
                 "print \"Forfeit is not available during a round countdown.\n\"");
@@ -2116,7 +2149,8 @@ static qboolean G_CommandPhaseAllowed(gentity_t* ent, int allowed) {
         }
         reason = "print \"This command can not be used during warmup\n\"";
     } else if ((g_gametype.integer == GT_CA || g_gametype.integer == GT_FREEZE ||
-                g_gametype.integer == GT_AD || g_gametype.integer == GT_RR) &&
+                g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+                g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) &&
                level.roundState.eCurrent == RS_COUNTDOWN) {
         if (allowed & CMD_PHASE_MATCH) {
             return qtrue;
@@ -2900,7 +2934,8 @@ static void Cmd_DropPowerup_f(gentity_t* ent) {
     }
 
     if (g_gametype.integer == GT_CA || g_gametype.integer == GT_DOMINATION ||
-        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR) {
+        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+        g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
         trap_SendServerCommand(ent - g_entities,
             va("print \"DropPowerup is not available in %s.\n\"", G_GametypeDisplayName()));
         return;
@@ -3041,7 +3076,8 @@ static void Cmd_DropWeapon_f(gentity_t* ent) {
     }
 
     if (g_gametype.integer == GT_CA || g_gametype.integer == GT_DOMINATION ||
-        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR) {
+        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+        g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
         trap_SendServerCommand(ent - g_entities,
             va("print \"DropWeapon is not available in %s.\n\"", G_GametypeDisplayName()));
         return;
@@ -3187,6 +3223,10 @@ void ClientCommand(int clientNum) {
         Cmd_Vote_f(ent);
         return;
     }
+    if (Q_stricmp(cmd, "spawnpeek") == 0) {
+        Cmd_SpawnPeek_f(ent);
+        return;
+    }
 
     if (level.intermissionQueued || level.intermissionTime) {
         return;
@@ -3232,6 +3272,10 @@ void ClientCommand(int clientNum) {
         Cmd_DropRune_f(ent);
     else if (Q_stricmp(cmd, "dropweapon") == 0)
         Cmd_DropWeapon_f(ent);
+    else if (Q_stricmp(cmd, "ability") == 0)
+        G_ChampionAbility_f(ent);
+    else if (Q_stricmp(cmd, "champion") == 0)
+        G_ChampionInfo_f(ent);
     else if (Q_stricmp(cmd, "spec") == 0)
         Cmd_Spec_f(ent);
     else if (Q_stricmp(cmd, "forfeit") == 0)

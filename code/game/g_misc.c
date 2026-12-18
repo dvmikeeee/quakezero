@@ -33,6 +33,17 @@ void SP_info_notnull(gentity_t* self) {
     G_SetOrigin(self, self->s.origin);
 }
 
+/* Slipgate objective entities (optional in maps). They are static anchors. */
+void SP_slipgate(gentity_t* self) {
+    G_SetOrigin(self, self->s.origin);
+    self->r.svFlags |= SVF_NOCLIENT;
+}
+
+void SP_target_slipgate(gentity_t* self) {
+    G_SetOrigin(self, self->s.origin);
+    self->r.svFlags |= SVF_NOCLIENT;
+}
+
 void SP_light(gentity_t* self) {
     G_FreeEntity(self);
 }

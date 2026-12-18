@@ -1,0 +1,69 @@
+# IRON VEIL central deployment example (compose project: run from backend/)
+#
+#   cd backend
+#   docker compose up -d --build                 # central only (SQLite volume, single instance)
+#   docker compose --profile data up -d          # also start PostgreSQL 16 + Redis 7 (cluster upgrade path)
+#
+# TLS is NOT terminated here: put nginx / Caddy / Traefik in front of central:8787 and
+# publish only 443.  Clients and the sidecar use https://central.example.com as CENTRAL_URL.
+#
+# IMPORTANT: the MVP backend/store.py speaks SQLite only.  The postgres/redis services
+# below are provisioned for the documented scaling path (CENTRAL_PG_DSN / CENTRAL_REDIS_URL
+# are read by the planned Postgres/Redis adapters; see docs/CENTRAL_ARCHITECTURE.md).
+# Run ONE central replica with SQLite; never share the same SQLite file between replicas.
+
+services:
+  central:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: ironveil-central:0.1.0-mvp
+    restart: unless-stopped
+    environment:
+      CENTRAL_ENV: production
+      CENTRAL_DEV_MODE: "0"
+      CENTRAL_SECRET: "${CENTRAL_SECRET:?set a long random secret}"
+      CENTRAL_ADMIN_KEY: "${CENTRAL_ADMIN_KEY:?set an admin key}"
+      CENTRAL_BOOTSTRAP_CODES: "${CENTRAL_BOOTSTRAP_CODES:-}"
+      CENTRAL_ALLOWED_BUILDS: "${CENTRAL_ALLOWED_BUILDS:-}"
+      STEAM_WEB_API_KEY: "${STEAM_WEB_API_KEY:-}"
+      STEAM_APP_ID: "${STEAM_APP_ID:-0}"
+      CENTRAL_HEARTBEAT_INTERVAL: "10"
+      CENTRAL_HEARTBEAT_STALE: "45"
+      CENTRAL_DB: /data/central.db
+      # Cluster upgrade path (inactive in the SQLite MVP, read by the future adapter):
+      # CENTRAL_PG_DSN: postgresql://ironveil:${POSTGRES_PASSWORD:-change-me}@postgres:5432/ironveil
+      # CENTRAL_REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8787:8787"   # bind to loopback; reverse proxy terminates TLS
+    volumes:
+      - central_data:/data
+    # For the future Postgres/Redis build, start after the data profile:
+    # depends_on: [postgres, redis]
+
+  # --- optional cluster scaffolding (profiles: data) -------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["data", "postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ironveil
+      POSTGRES_USER: ironveil
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me}"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    # ports: ["127.0.0.1:5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["data", "redis"]
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    # ports: ["127.0.0.1:6379:6379"]
+
+volumes:
+  central_data:
+  pg_data:
+  redis_data:

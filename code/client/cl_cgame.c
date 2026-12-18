@@ -104,7 +104,12 @@ qboolean CL_GetSnapshot(int snapshotNumber, snapshot_t* snapshot) {
     snapshot->ps = clSnap->ps;
     count = clSnap->numEntities;
     if (count > MAX_ENTITIES_IN_SNAPSHOT) {
-        Com_DPrintf("CL_GetSnapshot: truncated %i entities to %i\n", count, MAX_ENTITIES_IN_SNAPSHOT);
+        static int lastTruncWarnTime;
+
+        if (Sys_Milliseconds() - lastTruncWarnTime > 1000) {
+            lastTruncWarnTime = Sys_Milliseconds();
+            Com_Printf("WARNING: CL_GetSnapshot truncated %i entities to %i\n", count, MAX_ENTITIES_IN_SNAPSHOT);
+        }
         count = MAX_ENTITIES_IN_SNAPSHOT;
     }
     snapshot->numEntities = count;
@@ -494,8 +499,6 @@ static intptr_t CL_CgameSystemCallsInner(intptr_t* args) {
         case CG_CVAR_UPDATE:
             Cvar_Update(VMA(1));
             return 0;
-        case CG_CVAR_GENERATION:
-            return Cvar_Generation();
         case CG_CVAR_SET:
             Cvar_SetSafe(VMA(1), VMA(2));
             return 0;

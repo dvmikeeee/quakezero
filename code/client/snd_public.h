@@ -23,6 +23,9 @@ void S_Init(void);
 void S_Shutdown(void);
 qboolean S_Restart(void);
 
+int S_AudioDeviceCount(void);
+qboolean S_AudioDeviceName(int index, char* buf, int bufSize);
+
 void S_DeviceLost(void);
 
 void S_StartSound(vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx);

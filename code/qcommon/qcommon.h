@@ -335,7 +335,6 @@ void Cvar_RegisterRange(vmCvar_t* vmCvar, const char* varName, const char* defau
                         const char* minValue, const char* maxValue, int flags);
 
 void Cvar_Update(vmCvar_t* vmCvar);
-int Cvar_Generation(void);
 
 void Cvar_Set(const char* var_name, const char* value);
 
@@ -372,6 +371,7 @@ void Cvar_SetCheatState(void);
 qboolean Cvar_Command(void);
 
 void Cvar_WriteVariables(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly);
+void Cvar_WriteAllVariables(fileHandle_t f_hw, fileHandle_t f_rep);
 
 void Cvar_Init(void);
 

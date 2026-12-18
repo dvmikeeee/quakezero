@@ -19,7 +19,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_TRUE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen {
@@ -49,7 +49,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript startMatchOpen }
@@ -69,7 +69,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript browserOpen }
@@ -89,7 +89,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript trainingOpen }
@@ -109,7 +109,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript statsOpen }
@@ -129,7 +129,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript legalOpen }
@@ -149,7 +149,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript hudEditorOpen }
@@ -169,7 +169,7 @@
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript matchesOpen }
@@ -185,11 +185,71 @@
     }
 
     menuDef {
+        name "ranked"
+        fullScreen MENU_TRUE
+        rect 0 0 640 480
+        visible MENU_FALSE
+        focusColor 1 .45 .12 1
+        popup
+
+        onOpen { uiScript rankedOpen }
+        onESC { close ranked ; open main }
+
+        itemDef {
+            name ranked
+            type ITEM_TYPE_OWNERDRAW
+            ownerdraw 610
+            rect -2000 -1000 4640 2480
+            visible 1
+        }
+    }
+
+    menuDef {
+        name "champions"
+        fullScreen MENU_TRUE
+        rect 0 0 640 480
+        visible MENU_FALSE
+        focusColor 1 .45 .12 1
+        popup
+
+        onOpen { uiScript championsOpen }
+        onESC { close champions ; open main }
+
+        itemDef {
+            name champions
+            type ITEM_TYPE_OWNERDRAW
+            ownerdraw 611
+            rect -2000 -1000 4640 2480
+            visible 1
+        }
+    }
+
+    menuDef {
+        name "ingame_nova"
+        fullScreen MENU_TRUE
+        rect 0 0 640 480
+        visible MENU_FALSE
+        focusColor 0 .88 1 1
+        popup
+
+        onOpen { uiScript ingameNovaOpen }
+        onESC { uiScript closeingame }
+
+        itemDef {
+            name ingame_nova
+            type ITEM_TYPE_OWNERDRAW
+            ownerdraw 612
+            rect -2000 -1000 4640 2480
+            visible 1
+        }
+    }
+
+    menuDef {
         name "settings"
         fullScreen MENU_TRUE
         rect 0 0 640 480
         visible MENU_FALSE
-        focusColor 1 .75 0 1
+        focusColor 1 .45 .12 1
         popup
 
         onOpen { uiScript settingsOpen }

@@ -391,6 +391,16 @@ static void RB_FogPass( void ) {
 	R_DrawElements( tess.numIndexes, tess.indexes );
 }
 
+static qboolean R_LightningUsesEntityColor(int rgbGen) {
+	switch (rgbGen) {
+		case CGEN_ENTITY:
+		case CGEN_ONE_MINUS_ENTITY:
+			return qtrue;
+		default:
+			return qfalse;
+	}
+}
+
 void R_ComputeColors( const shaderStage_t *pStage )
 {
 	int		i;
@@ -557,6 +567,24 @@ void R_ComputeColors( const shaderStage_t *pStage )
 			break;
 		case ACFF_NONE:
 			break;
+		}
+	}
+
+	if ( backEnd.currentEntity && backEnd.currentEntity->e.reType == RT_LIGHTNING &&
+		 !R_LightningUsesEntityColor( pStage->rgbGen ) ) {
+		const float tint[3] = {
+			backEnd.currentEntity->e.shaderRGBA[0] / 255.0f,
+			backEnd.currentEntity->e.shaderRGBA[1] / 255.0f,
+			backEnd.currentEntity->e.shaderRGBA[2] / 255.0f
+		};
+
+		for ( i = 0; i < tess.numVertexes; i++ ) {
+			int c;
+
+			for ( c = 0; c < 3; c++ ) {
+				int value = (int)( tess.svars.colors[i].rgba[c] * tint[c] + 0.5f );
+				tess.svars.colors[i].rgba[c] = (byte)( value > 255 ? 255 : ( value < 0 ? 0 : value ) );
+			}
 		}
 	}
 }

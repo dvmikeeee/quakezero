@@ -213,6 +213,29 @@ static qboolean CG_Watching(void) {
             (cg.snap->ps.pm_flags & PMF_FOLLOW)) ? qtrue : qfalse;
 }
 
+static qboolean CG_FollowKillerSpectating(void) {
+    if (!cg.snap) {
+        return qfalse;
+    }
+    return (cg.snap->ps.pm_type == PM_SPECTATOR ||
+            (cg.snap->ps.eFlags & EF_SPECTATOR) ||
+            (cg.snap->ps.pm_flags & PMF_FOLLOW) ||
+            cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR) ? qtrue : qfalse;
+}
+
+static qboolean CG_FollowKillerWatching(int clientNum) {
+    if (!cg.snap || clientNum < 0 || clientNum >= MAX_CLIENTS) {
+        return qfalse;
+    }
+    if (!cgs.clientinfo[clientNum].infoValid || cgs.clientinfo[clientNum].team == TEAM_SPECTATOR) {
+        return qfalse;
+    }
+    if (cg.snap->ps.clientNum != clientNum) {
+        return qfalse;
+    }
+    return ((cg.snap->ps.pm_flags & PMF_FOLLOW) || cg.snap->ps.pm_type == PM_SPECTATOR) ? qtrue : qfalse;
+}
+
 static void CG_Obituary(entityState_t* ent) {
     int mod;
     int target, attacker;
@@ -233,6 +256,10 @@ static void CG_Obituary(entityState_t* ent) {
 
     if (target < 0 || target >= MAX_CLIENTS) {
         CG_Error("CG_Obituary: target out of range");
+    }
+
+    if (mod == MOD_ROCKET) {
+        CG_RocketCamOffer(attacker, target);
     }
 
     if (target == cg.clientNum) {
@@ -401,10 +428,23 @@ static void CG_Obituary(entityState_t* ent) {
         CG_ShowFragMessage(target, mod, targetName);
     }
 
-    if (cg_followKiller.integer && (cg.snap->ps.pm_flags & PMF_FOLLOW) &&
-        target == cg.snap->ps.clientNum && (cg.snap->ps.eFlags & EF_SPECTATOR)) {
-        cg.autoFollowClient = attacker;
-        cg.autoFollowTime = cg.time + 400;
+    if (cg_followKiller.integer && attacker >= 0 && attacker < MAX_CLIENTS && attacker != target &&
+        cgs.clientinfo[attacker].infoValid && cgs.clientinfo[attacker].team != TEAM_SPECTATOR &&
+        (CG_FollowKillerSpectating() || target == cg.snap->ps.clientNum)) {
+        if (CG_FollowKillerWatching(attacker)) {
+            cg.autoFollowClient = -1;
+            cg.autoFollowTime = 0;
+        } else {
+            int delay = cg_followKillerDelay.integer;
+
+            if (delay < 0) {
+                delay = 0;
+            } else if (delay > 60000) {
+                delay = 60000;
+            }
+            cg.autoFollowClient = attacker;
+            cg.autoFollowTime = cg.time + delay;
+        }
     }
 
     if (!attackerInfo) {
@@ -726,7 +766,7 @@ void CG_UpdateSpecItemTimers(void) {
     for (i = 0; i < MAX_SPEC_ITEM_TIMERS; i++) {
         if (cg.specItemTimers[i].entityNum && !cgs.freezeEnd) {
             if (cg.specItemTimers[i].time > 0) {
-                cg.specItemTimers[i].time -= cg.frametime;
+                cg.specItemTimers[i].time -= cg.realFrameTime;
             } else {
                 cg.specItemTimers[i].time = 0;
             }
@@ -1244,6 +1284,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position) {
         case EV_MISSILE_HIT:
             DEBUGNAME("EV_MISSILE_HIT");
             ByteToDir(es->eventParm, dir);
+            CG_RocketCamNoteHit(es->number, es->otherEntityNum2, es->otherEntityNum, es->pos.trBase, position);
             CG_MissileHitPlayer(es->weapon, position, dir, es->otherEntityNum);
             break;
 
@@ -1266,6 +1307,7 @@ void CG_EntityEvent(centity_t* cent, vec3_t position) {
             if (!cg_nopredict.integer && !cg.demoPlayback && !cg.renderingThirdPerson &&
                 cg_predictLocalRailshots.integer &&
                 !(cg.snap && cg.snap->ps.pm_type == PM_SPECTATOR) &&
+                !(cg.snap && CG_ChampionDroneControlling(&cg.snap->ps)) &&
                 cg.predictedPlayerEntity.currentState.clientNum == es->clientNum) {
                 break;
             }
@@ -1292,6 +1334,11 @@ void CG_EntityEvent(centity_t* cent, vec3_t position) {
         case EV_SHOTGUN:
             DEBUGNAME("EV_SHOTGUN");
             CG_ShotgunFire(es);
+            break;
+
+        case EV_CHAMPION_ABILITY:
+            DEBUGNAME("EV_CHAMPION_ABILITY");
+            CG_ChampionAbilityEvent(cent, es->eventParm);
             break;
 
         case EV_GENERAL_SOUND:
@@ -1886,6 +1933,8 @@ qboolean CG_EventIsStale(void) {
 }
 
 void CG_CheckEvents(centity_t* cent) {
+    CG_RocketCamTrackEntity(cent);
+
     if (cent->currentState.eType > ET_EVENTS) {
         if (cent->previousEvent) {
             return;

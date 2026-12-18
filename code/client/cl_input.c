@@ -23,6 +23,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 unsigned frame_msec;
 int old_com_frameTime;
+static float cl_inputFrameTime = 16.0f;
 
 kbutton_t in_left, in_right, in_forward, in_back;
 kbutton_t in_lookup, in_lookdown, in_moveleft, in_moveright;
@@ -369,9 +370,9 @@ void CL_AdjustAngles(void) {
     float speed;
 
     if (in_speed.active) {
-        speed = 0.001 * cls.frametime * cl_anglespeedkey->value;
+        speed = 0.001 * cl_inputFrameTime * cl_anglespeedkey->value;
     } else {
-        speed = 0.001 * cls.frametime;
+        speed = 0.001 * cl_inputFrameTime;
     }
 
     if (!in_strafe.active) {
@@ -411,9 +412,18 @@ void CL_KeyMove(usercmd_t* cmd) {
     } else {
         cmd->buttons &= ~BUTTON_JUMP;
     }
+    if (in_down.active) {
+        cmd->buttons |= BUTTON_CROUCH;
+    } else {
+        cmd->buttons &= ~BUTTON_CROUCH;
+    }
 
+    /* Jump wins over crouch when both are held, but the crouch flag
+       keeps the player in the crouched/slide pose during the jump. */
     up += movespeed * CL_KeyState(&in_up);
-    up -= movespeed * CL_KeyState(&in_down);
+    if (!in_up.active) {
+        up -= movespeed * CL_KeyState(&in_down);
+    }
 
     forward += movespeed * CL_KeyState(&in_forward);
     forward -= movespeed * CL_KeyState(&in_back);
@@ -478,9 +488,9 @@ void CL_JoystickMove(usercmd_t* cmd) {
     }
 
     if (in_speed.active) {
-        anglespeed = 0.001 * cls.frametime * cl_anglespeedkey->value;
+        anglespeed = 0.001 * cl_inputFrameTime * cl_anglespeedkey->value;
     } else {
-        anglespeed = 0.001 * cls.frametime;
+        anglespeed = 0.001 * cl_inputFrameTime;
     }
 
     if (!in_strafe.active) {
@@ -502,14 +512,30 @@ void CL_JoystickMove(usercmd_t* cmd) {
     cmd->upmove = ClampChar(cmd->upmove + (int)up);
 }
 
-#define MOUSE_FILTER_SIZE 32
+#define MOUSE_FILTER_SIZE 512
 
-static float mouseFilterYaw[MOUSE_FILTER_SIZE];
-static float mouseFilterPitch[MOUSE_FILTER_SIZE];
+typedef struct {
+    int time;
+    float yaw;
+    float pitch;
+} mouseFilterSample_t;
+
+static mouseFilterSample_t mouseFilterSamples[MOUSE_FILTER_SIZE];
 static int mouseFilterCount;
-static int mouseFilterIndex;
 static float mouseFilterAimYaw;
 static float mouseFilterAimPitch;
+
+static int CL_MouseFilterWindow(void) {
+    int window = m_filter->integer * 16;
+
+    if (window < 8) {
+        window = 8;
+    }
+    if (window > 250) {
+        window = 250;
+    }
+    return window;
+}
 
 static void CL_MouseFilterBegin(void) {
     if (!m_filter->integer) {
@@ -521,17 +547,10 @@ static void CL_MouseFilterBegin(void) {
         return;
     }
 
-    if (m_filter->integer >= MOUSE_FILTER_SIZE) {
-        Cvar_Set("m_filter", va("%d", MOUSE_FILTER_SIZE - 1));
-    }
-
     if (m_filter->modified) {
         mouseFilterAimYaw = cl.viewangles[YAW];
         mouseFilterAimPitch = cl.viewangles[PITCH];
-        Com_Memset(mouseFilterYaw, 0, sizeof(mouseFilterYaw));
-        Com_Memset(mouseFilterPitch, 0, sizeof(mouseFilterPitch));
         mouseFilterCount = 0;
-        mouseFilterIndex = 0;
         m_filter->modified = qfalse;
     }
 
@@ -540,36 +559,86 @@ static void CL_MouseFilterBegin(void) {
 }
 
 static void CL_MouseFilterEnd(void) {
-    float yaw, pitch;
-    int i, j;
+    float actualYaw, actualPitch;
+    float yawSum, pitchSum;
+    float delta;
+    int now;
+    int window;
+    int i;
 
     if (!m_filter->integer) {
         return;
     }
 
-    mouseFilterYaw[mouseFilterIndex] = cl.viewangles[YAW];
-    mouseFilterPitch[mouseFilterIndex] = cl.viewangles[PITCH];
+    actualYaw = cl.viewangles[YAW];
+    actualPitch = cl.viewangles[PITCH];
+    now = cls.realtime;
+    window = CL_MouseFilterWindow();
 
+    while (mouseFilterCount > 0 && now - mouseFilterSamples[0].time > window) {
+        memmove(&mouseFilterSamples[0], &mouseFilterSamples[1],
+                sizeof(mouseFilterSamples[0]) * (mouseFilterCount - 1));
+        mouseFilterCount--;
+    }
+
+    if (mouseFilterCount >= MOUSE_FILTER_SIZE) {
+        memmove(&mouseFilterSamples[0], &mouseFilterSamples[1],
+                sizeof(mouseFilterSamples[0]) * (MOUSE_FILTER_SIZE - 1));
+        mouseFilterCount = MOUSE_FILTER_SIZE - 1;
+    }
+
+    mouseFilterSamples[mouseFilterCount].time = now;
+    mouseFilterSamples[mouseFilterCount].yaw = actualYaw;
+    mouseFilterSamples[mouseFilterCount].pitch = actualPitch;
     mouseFilterCount++;
-    if (mouseFilterCount > m_filter->integer) {
-        mouseFilterCount = m_filter->integer;
+
+    yawSum = 0.0f;
+    pitchSum = 0.0f;
+    for (i = 0; i < mouseFilterCount; i++) {
+        delta = mouseFilterSamples[i].yaw - actualYaw;
+        while (delta > 180.0f) {
+            delta -= 360.0f;
+        }
+        while (delta < -180.0f) {
+            delta += 360.0f;
+        }
+        yawSum += delta;
+        pitchSum += mouseFilterSamples[i].pitch;
     }
 
-    yaw = 0.0f;
-    pitch = 0.0f;
-    for (i = 0, j = mouseFilterIndex; i < mouseFilterCount; i++, j--) {
-        int k = j < 0 ? j + MOUSE_FILTER_SIZE : j;
+    mouseFilterAimYaw = actualYaw;
+    mouseFilterAimPitch = actualPitch;
+    cl.viewangles[YAW] = actualYaw + yawSum / (float)mouseFilterCount;
+    cl.viewangles[PITCH] = pitchSum / (float)mouseFilterCount;
+}
 
-        yaw += mouseFilterYaw[k];
-        pitch += mouseFilterPitch[k];
+#define MOUSE_ACCEL_WINDOW_MS 50
+#define MOUSE_ACCEL_RING_SIZE 64
+
+typedef struct {
+    int time;
+    float dx;
+    float dy;
+} mouseAccelBucket_t;
+
+static mouseAccelBucket_t mouseAccelBuckets[MOUSE_ACCEL_RING_SIZE];
+static qboolean mouseAccelValid;
+static int mouseAccelLastTime;
+static float mouseAccelLastValue;
+
+static int CL_MouseAccelBucketIndex(int time) {
+    int index = time % MOUSE_ACCEL_RING_SIZE;
+
+    if (index < 0) {
+        index += MOUSE_ACCEL_RING_SIZE;
     }
+    return index;
+}
 
-    mouseFilterAimYaw = cl.viewangles[YAW];
-    mouseFilterAimPitch = cl.viewangles[PITCH];
-    cl.viewangles[YAW] = yaw / mouseFilterCount;
-    cl.viewangles[PITCH] = pitch / mouseFilterCount;
-
-    mouseFilterIndex = (mouseFilterIndex + 1) % MOUSE_FILTER_SIZE;
+static void CL_MouseAccelResetState(void) {
+    Com_Memset(mouseAccelBuckets, 0, sizeof(mouseAccelBuckets));
+    mouseAccelValid = qfalse;
+    mouseAccelLastTime = 0;
 }
 
 static FILE* mouseAccelLog;
@@ -620,7 +689,58 @@ void CL_MouseMove(usercmd_t* cmd) {
     }
 
     if (cl_mouseAccel->value != 0.0f) {
-        rate = sqrt(mx * mx + my * my) / (float)frame_msec;
+        int dt;
+        int sampleMs;
+        int now;
+        int i;
+        float perMsX, perMsY;
+        float sumX, sumY;
+
+        if (cl_mouseAccel->value != mouseAccelLastValue) {
+            CL_MouseAccelResetState();
+            mouseAccelLastValue = cl_mouseAccel->value;
+        }
+
+        now = com_frameTime;
+        if (!mouseAccelValid ||
+            now < mouseAccelLastTime ||
+            now - mouseAccelLastTime > 200) {
+            CL_MouseAccelResetState();
+            mouseAccelValid = qtrue;
+        }
+        mouseAccelLastTime = now;
+
+        dt = (int)frame_msec;
+        sampleMs = dt < MOUSE_ACCEL_WINDOW_MS ? dt : MOUSE_ACCEL_WINDOW_MS;
+        perMsX = mx / (float)dt;
+        perMsY = my / (float)dt;
+
+        for (i = 0; i < sampleMs; i++) {
+            int bucketTime = now - sampleMs + 1 + i;
+            mouseAccelBucket_t* bucket = &mouseAccelBuckets[CL_MouseAccelBucketIndex(bucketTime)];
+
+            if (bucket->time != bucketTime) {
+                bucket->time = bucketTime;
+                bucket->dx = 0.0f;
+                bucket->dy = 0.0f;
+            }
+            bucket->dx += perMsX;
+            bucket->dy += perMsY;
+        }
+
+        sumX = 0.0f;
+        sumY = 0.0f;
+        for (i = 0; i < MOUSE_ACCEL_WINDOW_MS; i++) {
+            int bucketTime = now - i;
+            mouseAccelBucket_t* bucket = &mouseAccelBuckets[CL_MouseAccelBucketIndex(bucketTime)];
+
+            if (bucket->time == bucketTime) {
+                sumX += bucket->dx;
+                sumY += bucket->dy;
+            }
+        }
+
+        rate = sqrt(sumX * sumX + sumY * sumY) / (float)MOUSE_ACCEL_WINDOW_MS;
         if (m_cpi->value != 0.0f) {
             rate *= 1000.0f;
         }
@@ -649,6 +769,9 @@ void CL_MouseMove(usercmd_t* cmd) {
         if (debug) {
             fprintf(mouseAccelLog, "%g %g ", rate, power);
         }
+    } else if (mouseAccelLastValue != 0.0f) {
+        CL_MouseAccelResetState();
+        mouseAccelLastValue = 0.0f;
     }
 
     sensitivity *= cl.cgameSensitivity;
@@ -781,9 +904,7 @@ void CL_CreateNewCommands(void) {
     usercmd_t cmd;
     int cmdNum;
     int credit;
-    int steps = 1;
     int now;
-    int i;
 
     if (clc.state < CA_PRIMED) {
         cl_pendingValid = qfalse;
@@ -802,6 +923,7 @@ void CL_CreateNewCommands(void) {
     if (frame_msec > 200) {
         frame_msec = 200;
     }
+    cl_inputFrameTime = (float)frame_msec;
     old_com_frameTime = com_frameTime;
 
     cmd = CL_CreateCmd();
@@ -814,14 +936,11 @@ void CL_CreateNewCommands(void) {
     cl_cmdCredit = credit;
     if (clc.state == CA_ACTIVE && cl.cmdNumber > 0) {
         int last = cl.cmds[cl.cmdNumber & CMD_MASK].serverTime;
-        int maxfps = com_maxfps->integer;
-        qboolean fixed = (maxfps <= 0 || maxfps > 250) ? (qboolean)!cl_cmdPerFrame->integer : (qboolean)(maxfps < 30);
-        qboolean fire = (qboolean)(((cmd.buttons | cl_pendingButtons) & BUTTON_ATTACK) &&
-                                   !(cl.cmds[cl.cmdNumber & CMD_MASK].buttons & BUTTON_ATTACK) && credit >= -CL_CMD_MSEC);
+        qboolean perFrame = (qboolean)(cl_cmdPerFrame->integer && com_maxfps->integer > 250);
 
         if (cmd.serverTime >= last &&
             (cmd.serverTime == last ||
-             (fixed && !fire && (cmd.serverTime - last < CL_CMD_MSEC || credit < CL_CMD_MSEC_MIN)))) {
+             (!perFrame && (cmd.serverTime - last < CL_CMD_MSEC || credit < CL_CMD_MSEC_MIN)))) {
             cl_pendingButtons |= cmd.buttons;
             if (cmd.upmove) {
                 cl_pendingUp = cmd.upmove;
@@ -834,13 +953,6 @@ void CL_CreateNewCommands(void) {
             cl_pendingValid = qtrue;
             return;
         }
-        if (fixed && cmd.serverTime > last && !(fire && cmd.serverTime - last < CL_CMD_MSEC)) {
-            steps = (cmd.serverTime - last) / CL_CMD_MSEC;
-            cmd.serverTime = last + steps * CL_CMD_MSEC;
-            if (steps > CL_CMD_SPLIT_MAX) {
-                steps = 1;
-            }
-        }
     }
     cmd.buttons |= cl_pendingButtons;
     if (!cmd.upmove) {
@@ -851,12 +963,9 @@ void CL_CreateNewCommands(void) {
     cl_pendingValid = qfalse;
     cl_cmdCredit = credit - CL_CMD_MSEC;
 
-    for (i = steps - 1; i >= 0; i--) {
-        cl.cmdNumber++;
-        cmdNum = cl.cmdNumber & CMD_MASK;
-        cl.cmds[cmdNum] = cmd;
-        cl.cmds[cmdNum].serverTime = cmd.serverTime - i * CL_CMD_MSEC;
-    }
+    cl.cmdNumber++;
+    cmdNum = cl.cmdNumber & CMD_MASK;
+    cl.cmds[cmdNum] = cmd;
     if (now > cmd.serverTime) {
         cl_pendingCmd = cmd;
         cl_pendingCmd.serverTime = now;
@@ -1036,47 +1145,6 @@ void CL_SendCmd(void) {
     CL_WritePacket();
 }
 
-static void CL_Cm360_f(void) {
-    float yaw = fabs(m_yaw->value);
-    float cm, dpi, sens;
-
-    if (yaw <= 0.0f) {
-        Com_Printf("m_yaw is 0\n");
-        return;
-    }
-    if (Cmd_Argc() < 2) {
-        if (m_cpi->value != 0.0f && cl_sensitivity->value > 0.0f) {
-            Com_Printf("Sensitivity: %.2f cm/360\n", 360.0f / (cl_sensitivity->value * yaw));
-        } else {
-            Com_Printf("usage: cm360 <cm per 360> <mouse DPI>\n");
-        }
-        return;
-    }
-    cm = atof(Cmd_Argv(1));
-    dpi = Cmd_Argc() > 2 ? atof(Cmd_Argv(2)) : 0.0f;
-    if (cm <= 0.0f) {
-        Com_Printf("usage: cm360 <cm per 360> <mouse DPI>\n");
-        return;
-    }
-    if (m_cpi->value != 0.0f) {
-        sens = 360.0f / (cm * yaw);
-    } else if (dpi > 0.0f) {
-        sens = 360.0f * 2.54f / (cm * dpi * yaw);
-    } else {
-        Com_Printf("your mouse DPI is needed: cm360 %g <mouse DPI>\n", cm);
-        return;
-    }
-    Cvar_Set("sensitivity", va("%.4g", sens));
-    if (m_cpi->value != 0.0f) {
-        Com_Printf("Sensitivity: %s (%g cm/360)\n", Cvar_VariableString("sensitivity"), cm);
-    } else {
-        Com_Printf("Sensitivity: %s (%g cm/360 at %g DPI)\n", Cvar_VariableString("sensitivity"), cm, dpi);
-    }
-    if (cl_mouseAccel->value != 0.0f) {
-        Com_Printf("cl_mouseAccel is on: the distance is for slow movements and shrinks as you move faster\n");
-    }
-}
-
 void CL_InitInput(void) {
     Cmd_AddCommand("centerview", IN_CenterView);
 
@@ -1086,7 +1154,6 @@ void CL_InitInput(void) {
     Cmd_AddCommand("-movedown", IN_DownUp);
     Cmd_AddCommand("+left", IN_LeftDown);
     Cmd_AddCommand("-left", IN_LeftUp);
-    Cmd_AddCommand("cm360", CL_Cm360_f);
     Cmd_AddCommand("+right", IN_RightDown);
     Cmd_AddCommand("-right", IN_RightUp);
     Cmd_AddCommand("+forward", IN_ForwardDown);
@@ -1117,6 +1184,8 @@ void CL_InitInput(void) {
     Cmd_AddCommand("-button3", IN_Button3Up);
     Cmd_AddCommand("+button4", IN_Button4Down);
     Cmd_AddCommand("-button4", IN_Button4Up);
+    Cmd_AddCommand("+use", IN_Button4Down);
+    Cmd_AddCommand("-use", IN_Button4Up);
     Cmd_AddCommand("+button5", IN_Button5Down);
     Cmd_AddCommand("-button5", IN_Button5Up);
     Cmd_AddCommand("+button6", IN_Button6Down);
@@ -1154,7 +1223,6 @@ void CL_ShutdownInput(void) {
     Cmd_RemoveCommand("-movedown");
     Cmd_RemoveCommand("+left");
     Cmd_RemoveCommand("-left");
-    Cmd_RemoveCommand("cm360");
     Cmd_RemoveCommand("+right");
     Cmd_RemoveCommand("-right");
     Cmd_RemoveCommand("+forward");
@@ -1185,6 +1253,8 @@ void CL_ShutdownInput(void) {
     Cmd_RemoveCommand("-button3");
     Cmd_RemoveCommand("+button4");
     Cmd_RemoveCommand("-button4");
+    Cmd_RemoveCommand("+use");
+    Cmd_RemoveCommand("-use");
     Cmd_RemoveCommand("+button5");
     Cmd_RemoveCommand("-button5");
     Cmd_RemoveCommand("+button6");

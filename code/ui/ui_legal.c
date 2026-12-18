@@ -545,7 +545,7 @@ void UI_Legal_Paint(void) {
 
     if (!lg.numBlocks) {
         SM_Text(x, SM_Baseline(FONT_SANS, 15, boxY + SM_Len(70.0f), LG_LINE), FONT_SANS, 15, lgText,
-                "The notices are read from Quake Live's web.pak, which was not found.", -1, qfalse);
+                "The notices are read from the required base game's web.pak, which was not found.", -1, qfalse);
     }
 
     if (lg.content > boxH) {

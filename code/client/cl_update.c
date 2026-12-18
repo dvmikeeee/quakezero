@@ -15,12 +15,12 @@
 #include <unistd.h>
 #endif
 
-#define CL_UPDATE_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/quakezero-version.txt"
-#define CL_UPDATE_API "https://api.github.com/repos/foressssst/quakezero/releases/latest"
-#define CL_UPDATE_BETA_API "https://api.github.com/repos/foressssst/quakezero/releases?per_page=1"
+#define CL_UPDATE_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/ironveil-version.txt"
+#define CL_UPDATE_API "https://api.github.com/repos/ironveil/ironveil/releases/latest"
+#define CL_UPDATE_BETA_API "https://api.github.com/repos/ironveil/ironveil/releases?per_page=1"
 #define CL_UPDATE_RECHECK_MS 3600000
-#define CL_UPDATE_RELEASE_TAG "https://github.com/foressssst/quakezero/releases/tag/"
-#define CL_UPDATE_DOWNLOAD "https://github.com/foressssst/quakezero/releases/download/"
+#define CL_UPDATE_RELEASE_TAG "https://github.com/ironveil/ironveil/releases/tag/"
+#define CL_UPDATE_DOWNLOAD "https://github.com/ironveil/ironveil/releases/download/"
 #define CL_UPDATE_TIMEOUT_MS 5000
 #define CL_CLUB_SITE "https://quakeclub.com"
 #define CL_SITE_IMAGE_MAX 0x100000
@@ -34,21 +34,21 @@
 #define CL_CLUB_RETRY_FAILED 30000
 #define CL_CLUB_IMAGE_MAX 0x40000
 #define CL_UPDATE_DOWNLOAD_TIMEOUT_MS 30000
-#define CL_VERIFIED_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/quakezero-verified.txt"
+#define CL_VERIFIED_URL "https://gist.githubusercontent.com/foressssst/65861cb796e4d984cfd73b384e8c2098/raw/ironveil-verified.txt"
 #define CL_VERIFIED_MAX 64
 #define CL_VERIFIED_TEXT 8192
-#define CL_UPDATE_ZIP "quakezero-update.zip"
-#define CL_UPDATE_STAGE "quakezero-update"
+#define CL_UPDATE_ZIP "ironveil-update.zip"
+#define CL_UPDATE_STAGE "ironveil-update"
 #define CL_UPDATE_MAX_FILES 64
 
 #if defined(_WIN32) && defined(_M_ARM64)
-#define CL_UPDATE_ASSET "quakezero-windows-arm64.zip"
+#define CL_UPDATE_ASSET "ironveil-windows-arm64.zip"
 #elif defined(_WIN32) && (defined(_M_X64) || defined(__x86_64__))
-#define CL_UPDATE_ASSET "quakezero-windows-x64.zip"
+#define CL_UPDATE_ASSET "ironveil-windows-x64.zip"
 #elif defined(__linux__) && defined(__aarch64__)
-#define CL_UPDATE_ASSET "quakezero-linux-arm64.zip"
+#define CL_UPDATE_ASSET "ironveil-linux-arm64.zip"
 #elif defined(__linux__) && defined(__x86_64__)
-#define CL_UPDATE_ASSET "quakezero-linux-x86_64.zip"
+#define CL_UPDATE_ASSET "ironveil-linux-x86_64.zip"
 #endif
 
 enum { CLU_IDLE, CLU_RUNNING, CLU_DONE, CLU_FAILED, CLU_HANDLED };
@@ -99,6 +99,9 @@ static int clUpdateShownPercent = -1;
 static qboolean clUpdateRestart;
 static qboolean clUpdateAutoRestart;
 static volatile long clVerifiedState;
+static volatile long clExtractState;
+static volatile long clExtractFilesDone;
+static volatile long clExtractFilesTotal;
 static char clVerifiedText[CL_VERIFIED_TEXT];
 static unsigned char clVerifiedSigned[CL_VERIFIED_TEXT + crypto_sign_BYTES];
 static unsigned char clVerifiedOpened[CL_VERIFIED_TEXT + crypto_sign_BYTES];
@@ -273,7 +276,7 @@ static qboolean CL_UpdateHttpGet(const char* address, clUpdateSink_t* sink, int 
     if (!WinHttpCrackUrl(url, 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) {
         return qfalse;
     }
-    session = WinHttpOpen(L"quakezero", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+    session = WinHttpOpen(L"IRON VEIL", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                           WINHTTP_NO_PROXY_BYPASS, 0);
     if (session) {
         WinHttpSetTimeouts(session, timeout, timeout, timeout, timeout);
@@ -282,6 +285,10 @@ static qboolean CL_UpdateHttpGet(const char* address, clUpdateSink_t* sink, int 
     if (connect) {
         request = WinHttpOpenRequest(connect, L"GET", path, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                      WINHTTP_FLAG_SECURE);
+        if (request) {
+            WinHttpAddRequestHeaders(request, L"Accept: application/vnd.github+json\r\n", (DWORD)-1,
+                                     WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
+        }
     }
     if (request && WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
         WinHttpReceiveResponse(request, NULL) &&
@@ -363,7 +370,7 @@ static qboolean CL_UpdateHttpGet(const char* address, clUpdateSink_t* sink, int 
         easySetopt(curl, CLU_CURLOPT_CONNECTTIMEOUT, (long)(CL_UPDATE_TIMEOUT_MS / 1000));
         easySetopt(curl, CLU_CURLOPT_FOLLOWLOCATION, 1L);
         easySetopt(curl, CLU_CURLOPT_NOSIGNAL, 1L);
-        easySetopt(curl, CLU_CURLOPT_USERAGENT, "quakezero");
+        easySetopt(curl, CLU_CURLOPT_USERAGENT, "IRON VEIL");
         if (easyPerform(curl) == 0 && easyGetinfo(curl, CLU_CURLINFO_RESPONSE_CODE, &code) == 0 && code == 200) {
             ok = qtrue;
         }
@@ -990,7 +997,7 @@ static void CL_UpdateNotice(void) {
     clUpdateNoticeServer = cl.serverId;
     Q_strncpyz(version, Cvar_VariableString("cl_updateVersion"), sizeof(version));
     Cmd_TokenizeString(va("updatenotice \"^5UPDATE:^7 %s %s is now available. Close the game to update through the launcher.\"",
-                          strstr(version, "-preview-") ? "Experimental build" : "Quake Zero", version));
+                          strstr(version, "-preview-") ? "Experimental build" : NOVA_CLIENT_NAME, version));
     CL_GameCommand();
 }
 
@@ -1113,36 +1120,46 @@ static void CL_UpdateMakeDirs(const char* path) {
     }
 }
 
-static qboolean CL_UpdateExtract(void) {
+static void CL_UpdateExtractThread(void* unused) {
     static byte buf[65536];
     unz_file_info info;
+    unz_global_info globalInfo;
     char name[MAX_QPATH];
+    char stageDir[MAX_OSPATH];
+    char path[MAX_OSPATH];
     unzFile zip;
     FILE* out;
-    char path[MAX_OSPATH];
     int ret, n;
+    long filesDone = 0;
     qboolean ok = qtrue;
 
+    (void)unused;
     clUpdateNumFiles = 0;
     zip = unzOpen(clUpdateZipPath);
     if (!zip) {
-        return qfalse;
+        CL_UpdateSet(&clExtractState, 3);
+        return;
     }
-    Sys_Mkdir(CL_UpdatePath(CL_UPDATE_STAGE));
+    if (unzGetGlobalInfo(zip, &globalInfo) == UNZ_OK && globalInfo.number_entry > 0) {
+        CL_UpdateSet(&clExtractFilesTotal, (long)globalInfo.number_entry);
+    }
+    Com_sprintf(stageDir, sizeof(stageDir), "%s%c%s", clUpdateDir, PATH_SEP, CL_UPDATE_STAGE);
+    Sys_Mkdir(stageDir);
     for (ret = unzGoToFirstFile(zip); ok && ret == UNZ_OK; ret = unzGoToNextFile(zip)) {
         if (unzGetCurrentFileInfo(zip, &info, name, sizeof(name), NULL, 0, NULL, 0) != UNZ_OK) {
             ok = qfalse;
             break;
         }
         if (name[0] && name[strlen(name) - 1] == '/') {
+            CL_UpdateSet(&clExtractFilesDone, ++filesDone);
             continue;
         }
         if (!CL_UpdateSafeName(name) || clUpdateNumFiles >= CL_UPDATE_MAX_FILES) {
             ok = qfalse;
             break;
         }
-        CL_UpdateMakeDirs(CL_UpdatePath(va("%s/%s", CL_UPDATE_STAGE, name)));
-        Q_strncpyz(path, CL_UpdatePath(va("%s%c%s", CL_UPDATE_STAGE, PATH_SEP, name)), sizeof(path));
+        Com_sprintf(path, sizeof(path), "%s%c%s%c%s", clUpdateDir, PATH_SEP, CL_UPDATE_STAGE, PATH_SEP, name);
+        CL_UpdateMakeDirs(path);
         out = Sys_FOpen(path, "wb");
         if (!out || unzOpenCurrentFile(zip) != UNZ_OK) {
             if (out) {
@@ -1166,11 +1183,14 @@ static qboolean CL_UpdateExtract(void) {
             chmod(path, (mode_t)((info.external_fa >> 16) & 0777));
         }
 #endif
-        Q_strncpyz(clUpdateFiles[clUpdateNumFiles++], name, MAX_QPATH);
+        if (ok) {
+            Q_strncpyz(clUpdateFiles[clUpdateNumFiles++], name, MAX_QPATH);
+        }
+        CL_UpdateSet(&clExtractFilesDone, ++filesDone);
     }
     unzClose(zip);
     remove(clUpdateZipPath);
-    return (qboolean)(ok && clUpdateNumFiles > 0);
+    CL_UpdateSet(&clExtractState, (ok && clUpdateNumFiles > 0) ? 2 : 3);
 }
 
 static qboolean CL_UpdateMove(const char* from, const char* to) {
@@ -1481,15 +1501,36 @@ static void CL_UpdateDownloadFrame(void) {
             Cvar_Set("cl_updateProgress", va("%i", percent > 100 ? 100 : percent));
         }
     } else if (state == CLD_DOWNLOADED) {
-        Cvar_Set("cl_updateProgress", "100");
+        Cvar_Set("cl_updateProgress", "0");
         Cvar_Set("cl_updateStatus", "installing");
+        clUpdateShownPercent = -1;
+        CL_UpdateSet(&clExtractFilesDone, 0);
+        CL_UpdateSet(&clExtractFilesTotal, 0);
+        CL_UpdateSet(&clExtractState, 1);
         CL_UpdateSet(&clDownloadState, CLD_EXTRACT);
+        if (!Sys_ThreadCreate(CL_UpdateExtractThread, NULL)) {
+            CL_UpdateSet(&clExtractState, 3);
+        }
     } else if (state == CLD_EXTRACT) {
-        if (CL_UpdateExtract()) {
+        long extractState = CL_UpdateGet(&clExtractState);
+        long total = CL_UpdateGet(&clExtractFilesTotal);
+
+        if (extractState == 1 && total > 0) {
+            percent = (int)(CL_UpdateGet(&clExtractFilesDone) * 100 / total);
+            if (percent > 99) {
+                percent = 99;
+            }
+            if (percent != clUpdateShownPercent) {
+                clUpdateShownPercent = percent;
+                Cvar_Set("cl_updateProgress", va("%i", percent));
+            }
+        }
+        if (extractState == 2) {
+            Cvar_Set("cl_updateProgress", "100");
             CL_UpdateSet(&clDownloadState, CLD_READY);
             Cvar_Set("cl_updateStatus", "ready");
-            Com_Printf("The Quake Zero update is ready; it is installed when the game restarts.\n");
-        } else {
+            Com_Printf("The IRON VEIL update is ready; it is installed when the game restarts.\n");
+        } else if (extractState == 3) {
             CL_UpdateSet(&clDownloadState, CLD_FAILED);
             Cvar_Set("cl_updateStatus", "failed");
         }
@@ -1499,7 +1540,7 @@ static void CL_UpdateDownloadFrame(void) {
         }
     } else if (state == CLD_FAILED && Q_stricmp(Cvar_VariableString("cl_updateStatus"), "failed")) {
         Cvar_Set("cl_updateStatus", "failed");
-        Com_Printf("The Quake Zero update could not be downloaded.\n");
+        Com_Printf("The IRON VEIL update could not be downloaded.\n");
     }
 }
 
@@ -1535,7 +1576,7 @@ void CL_UpdateFrame(void) {
     if (CL_UpdateCompare(version, PRODUCT_VERSION) <= 0) {
         Cvar_Set("cl_updateVersion", PRODUCT_VERSION);
         Cvar_Set("cl_updateStatus", "latest");
-        Com_Printf("Quake Zero is up to date (%s)\n", PRODUCT_VERSION);
+        Com_Printf(NOVA_CLIENT_NAME " is up to date (%s)\n", PRODUCT_VERSION);
         return;
     }
     if (Q_stricmp(Cvar_VariableString("cl_updateVersion"), version)) {
@@ -1545,5 +1586,5 @@ void CL_UpdateFrame(void) {
     Cvar_Set("cl_updateVersion", version);
     Cvar_Set("cl_updateStatus", "available");
     Cvar_Set("cl_updateAuto", clUpdateAsset[0] && clUpdateDir[0] ? "1" : "0");
-    Com_Printf("A new version of Quake Zero is available: %s\n%s\n", version, url);
+    Com_Printf("A new version of IRON VEIL is available: %s\n%s\n", version, url);
 }

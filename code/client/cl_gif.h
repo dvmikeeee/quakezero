@@ -1,6 +1,6 @@
 /*
 ===========================================================================
-Copyright (C) 2026 Quake Zero contributors
+Copyright (C) 2026 IRON VEIL contributors
 
 This file is part of Quake III Arena source code.
 

@@ -28,12 +28,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SND_CHUNK_SIZE 2048
 
 typedef struct {
-    int left;
-    int right;
+    float left;
+    float right;
 } portable_samplepair_t;
 
 typedef struct sndBuffer_s {
-    short sndChunk[SND_CHUNK_SIZE];
+    float sndChunk[SND_CHUNK_SIZE];
     struct sndBuffer_s* next;
     int size;
 } sndBuffer;
@@ -175,12 +175,14 @@ typedef struct {
     int client;
     int start;
     int end;
-    short samples[MAX_VOICE_SAMPLES];
+    float samples[MAX_VOICE_SAMPLES];
     float volume;
 } voiceChannel_t;
 
 extern voiceChannel_t s_voiceChannels[MAX_VOICE_CHANNELS];
 
+extern cvar_t* s_audioDevice;
+extern cvar_t* s_audioQuality;
 extern cvar_t* s_volume;
 extern cvar_t* s_musicVolume;
 extern cvar_t* s_voiceVolume;

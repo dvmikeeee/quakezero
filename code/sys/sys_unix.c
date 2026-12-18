@@ -203,93 +203,6 @@ qboolean Sys_StartSteam(void) {
 #endif
 }
 
-#ifndef __APPLE__
-static const char* const steamRoots[] = {
-    "/.steam/steam",
-    "/.local/share/Steam",
-    "/.var/app/com.valvesoftware.Steam/.local/share/Steam",
-};
-
-static qboolean Sys_QLHasPak(const char* qlDir) {
-    char path[MAX_OSPATH];
-    struct stat st;
-
-    Com_sprintf(path, sizeof(path), "%s/" BASEGAME_DIR_RETAIL "/pak00.pk3", qlDir);
-    return !stat(path, &st) && S_ISREG(st.st_mode) ? qtrue : qfalse;
-}
-
-static qboolean Sys_SteamQLFromLibraries(const char* steamRoot, char* out, int outSize) {
-    static const char* const vdfs[] = {"steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"};
-    char vdfPath[MAX_OSPATH];
-    char* buf;
-    const char* p;
-    FILE* f;
-    long size;
-    size_t got;
-    int i;
-
-    for (i = 0; i < ARRAY_LEN(vdfs); i++) {
-        Com_sprintf(vdfPath, sizeof(vdfPath), "%s/%s", steamRoot, vdfs[i]);
-        f = fopen(vdfPath, "rb");
-        if (!f) {
-            continue;
-        }
-
-        fseek(f, 0, SEEK_END);
-        size = ftell(f);
-        fseek(f, 0, SEEK_SET);
-        if (size <= 0 || size > 4 * 1024 * 1024) {
-            fclose(f);
-            continue;
-        }
-
-        buf = Z_Malloc(size + 1);
-        got = fread(buf, 1, size, f);
-        fclose(f);
-        buf[got] = '\0';
-
-        p = buf;
-        while ((p = strstr(p, "\"path\"")) != NULL) {
-            char lib[MAX_OSPATH];
-            char cand[MAX_OSPATH];
-            int n = 0;
-
-            p += 6;
-            while (*p && *p != '"') {
-                p++;
-            }
-            if (*p != '"') {
-                break;
-            }
-            p++;
-            while (*p && *p != '"' && n < (int)sizeof(lib) - 1) {
-                if (*p == '\\' && p[1]) {
-                    lib[n++] = p[1];
-                    p += 2;
-                } else {
-                    lib[n++] = *p++;
-                }
-            }
-            lib[n] = '\0';
-            if (*p == '"') {
-                p++;
-            }
-
-            Com_sprintf(cand, sizeof(cand), "%s/steamapps/common/" STEAMPATH_NAME, lib);
-            if (Sys_QLHasPak(cand)) {
-                Q_strncpyz(out, cand, outSize);
-                Z_Free(buf);
-                return qtrue;
-            }
-        }
-
-        Z_Free(buf);
-    }
-
-    return qfalse;
-}
-#endif
-
 char* Sys_SteamPath(void) {
     static const char* const places[] = {
 #ifdef __APPLE__
@@ -310,14 +223,6 @@ char* Sys_SteamPath(void) {
             steamPath[0] = '\0';
         }
     }
-#ifndef __APPLE__
-    for (i = 0; !steamPath[0] && home && home[0] && i < ARRAY_LEN(steamRoots); i++) {
-        char root[MAX_OSPATH];
-
-        Com_sprintf(root, sizeof(root), "%s%s", home, steamRoots[i]);
-        Sys_SteamQLFromLibraries(root, steamPath, sizeof(steamPath));
-    }
-#endif
 
     return steamPath;
 }
@@ -386,9 +291,10 @@ typedef struct {
 } sysThreadStart_t;
 
 static void* Sys_ThreadEntry(void* parameter) {
-    sysThreadStart_t* start = (sysThreadStart_t*)parameter;
+    sysThreadStart_t start = *(sysThreadStart_t*)parameter;
 
-    start->function(start->argument);
+    free(parameter);
+    start.function(start.argument);
     return NULL;
 }
 
@@ -569,19 +475,17 @@ int Sys_PipeClose(void* pipe) {
 }
 
 void* Sys_ThreadCreate(void (*function)(void*), void* argument) {
-    static sysThreadStart_t starts[16];
-    static int next;
+    sysThreadStart_t* start = (sysThreadStart_t*)malloc(sizeof(*start));
     pthread_t thread;
-    sysThreadStart_t* start;
 
-    if (next >= (int)ARRAY_LEN(starts)) {
+    if (!start) {
         return NULL;
     }
-    start = &starts[next++];
     start->function = function;
     start->argument = argument;
 
     if (pthread_create(&thread, NULL, Sys_ThreadEntry, start) != 0) {
+        free(start);
         return NULL;
     }
     pthread_detach(thread);
@@ -1181,9 +1085,8 @@ void Sys_SetFloatEnv(void) {
 void Sys_PlatformInit(void) {
     const char* term = getenv("TERM");
 
-    signal(SIGHUP, Sys_QuitSignalHandler);
-    signal(SIGQUIT, Sys_QuitSignalHandler);
-    signal(SIGTERM, Sys_QuitSignalHandler);
+    signal(SIGHUP, Sys_SigHandler);
+    signal(SIGQUIT, Sys_SigHandler);
     signal(SIGTRAP, Sys_SigHandler);
     signal(SIGABRT, Sys_SigHandler);
     signal(SIGBUS, Sys_SigHandler);
@@ -1283,9 +1186,9 @@ qboolean Sys_DllExtension(const char* name) {
 
 static qboolean Sys_LauncherAt(const char* dir, char* launcher, size_t size) {
 #ifdef __APPLE__
-    static const char name[] = "quakezero-launcher.app/Contents/MacOS/quakezero-launcher";
+    static const char name[] = "ironveil-launcher.app/Contents/MacOS/ironveil-launcher";
 #else
-    static const char name[] = "quakezero-launcher";
+    static const char name[] = "ironveil-launcher";
 #endif
     struct stat st;
 
@@ -1365,7 +1268,7 @@ static qboolean Sys_StartLauncher(int argc, char** argv, int wait) {
 }
 
 qboolean Sys_LauncherHandoff(int argc, char** argv) {
-    if (getenv("QUAKEZERO_LAUNCHER")) {
+    if (getenv("IRONVEIL_LAUNCHER")) {
         return qfalse;
     }
     return Sys_StartLauncher(argc, argv, LAUNCHER_WAIT_MS);
@@ -1398,13 +1301,13 @@ void Sys_GameLock(void) {
     char path[MAX_OSPATH];
 
     if (dir && dir[0]) {
-        Com_sprintf(path, sizeof(path), "%s/quakezero-game.lock", dir);
+        Com_sprintf(path, sizeof(path), "%s/ironveil-game.lock", dir);
         Sys_HoldGameLock(path);
         return;
     }
-    Com_sprintf(path, sizeof(path), "%s/quakezero-game-%u.lock", tmp && tmp[0] ? tmp : "/tmp", (unsigned)getuid());
+    Com_sprintf(path, sizeof(path), "%s/ironveil-game-%u.lock", tmp && tmp[0] ? tmp : "/tmp", (unsigned)getuid());
     Sys_HoldGameLock(path);
-    Sys_HoldGameLock("/tmp/quakezero-game.lock");
+    Sys_HoldGameLock("/tmp/ironveil-game.lock");
 }
 
 static qboolean sys_launcherOpened;
@@ -1415,7 +1318,7 @@ qboolean Sys_OpenLauncher(void) {
 }
 
 void Sys_ReturnToLauncher(void) {
-    const char* value = getenv("QUAKEZERO_LAUNCHER");
+    const char* value = getenv("IRONVEIL_LAUNCHER");
 
     if (!sys_launcherOpened && value && !strcmp(value, "return")) {
         Sys_OpenLauncher();
@@ -1423,7 +1326,7 @@ void Sys_ReturnToLauncher(void) {
 }
 
 qboolean Sys_LauncherJoin(char* out, int size) {
-    const char* path = getenv("QUAKEZERO_JOIN");
+    const char* path = getenv("IRONVEIL_JOIN");
     char text[128];
     FILE* f;
     size_t got;
@@ -1431,7 +1334,7 @@ qboolean Sys_LauncherJoin(char* out, int size) {
     if (!path || !path[0]) {
         struct stat st;
 
-        path = va("%s/quakezero-join.txt", Cvar_VariableString("fs_basepath"));
+        path = va("%s/ironveil-join.txt", Cvar_VariableString("fs_basepath"));
         if (stat(path, &st) != 0 || time(NULL) - st.st_mtime > 30) {
             return qfalse;
         }

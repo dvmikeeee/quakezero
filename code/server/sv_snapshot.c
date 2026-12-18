@@ -194,7 +194,13 @@ static void SV_AddEntToSnapshot(svEntity_t* svEnt, sharedEntity_t* gEnt, snapsho
     }
     svEnt->snapshotCounter = sv.snapshotCounter;
 
-    if (eNums->numSnapshotEntities == MAX_SNAPSHOT_ENTITIES) {
+    if (eNums->numSnapshotEntities >= MAX_SNAPSHOT_ENTITIES) {
+        static int lastWarnTime;
+
+        if (Sys_Milliseconds() - lastWarnTime > 1000) {
+            lastWarnTime = Sys_Milliseconds();
+            Com_Printf("WARNING: snapshot entity limit %i exceeded; entities dropped\n", MAX_SNAPSHOT_ENTITIES);
+        }
         return;
     }
 
@@ -411,6 +417,23 @@ static void SV_BuildClientSnapshot(client_t* client) {
 
     VectorCopy(ps->origin, org);
     org[2] += ps->viewheight;
+
+    /* Strogg & Peeker: while piloting the Peeker drone, build PVS/visibility from
+       the drone's camera position so the pilot receives players, missiles and
+       effects around the drone instead of around the seated body. The drone is
+       identified by the existing entityState fields set in g_champions.c:
+       generic1 = CHAMPION_DRONE_MARKER (0x51), otherEntityNum = owner clientNum. */
+    {
+        int e;
+        for (e = 0; e < sv.num_entities; e++) {
+            sharedEntity_t* dent = SV_GentityNum(e);
+            if (dent->r.linked && dent->s.eType == ET_GENERAL &&
+                dent->s.generic1 == 0x51 && dent->s.otherEntityNum == clent->s.number) {
+                VectorCopy(dent->s.origin, org);
+                break;
+            }
+        }
+    }
 
     SV_AddEntitiesVisibleFromPoint(org, frame, &entityNumbers, qfalse, clent->s.number);
     SV_AddSplitView(client, ps, frame, &entityNumbers, clent->s.number);
