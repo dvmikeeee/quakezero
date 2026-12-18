@@ -131,7 +131,8 @@ void TossClientItems(gentity_t* self) {
     }
 
     if (g_instaGib.integer || g_gametype.integer == GT_RACE || g_gametype.integer == GT_CA ||
-        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR) {
+        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+        g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
         return;
     }
 
@@ -468,6 +469,7 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int 
     if (self->client->hook) {
         Weapon_HookFree(self->client->hook);
     }
+    G_ChampionOnDeath(self);
 
     for (i = 0; i < level.maxclients; i++) {
         gclient_t* cl = &level.clients[i];
@@ -605,6 +607,8 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int 
                 PlayerAwardEV(attacker, AWARD_FIRSTFRAG);
                 STAT_AddPlayerMedalStat(attacker, "FIRSTFRAG");
             }
+
+            G_ChampionOnKill(attacker, self);
 
             if (meansOfDeath == MOD_GAUNTLET &&
                 !(g_gametype.integer == GT_RR && g_rrInfected.integer &&
@@ -788,7 +792,8 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int 
 
     {
         qboolean roundGT = (g_gametype.integer == GT_CA || g_gametype.integer == GT_FREEZE ||
-                            g_gametype.integer == GT_AD || g_gametype.integer == GT_RR);
+                            g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+                            g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE);
         qboolean handled = qfalse;
         if (roundGT && (level.warmupTime > 0 || level.roundState.eCurrent == RS_COUNTDOWN)) {
             self->client->respawnTime = level.time + 500;
@@ -901,6 +906,10 @@ void player_die(gentity_t* self, gentity_t* inflictor, gentity_t* attacker, int 
         AD_PlayerKilled(self->client->sess.sessionTeam);
     } else if (g_gametype.integer == GT_RR) {
         RR_OnPlayerDeath(self);
+    } else if (g_gametype.integer == GT_WIPEOUT) {
+        WI_PlayerKilled(self);
+    } else if (g_gametype.integer == GT_SLIPGATE) {
+        SG_OnPlayerDeath(self);
     }
 
     trap_LinkEntity(self);
@@ -925,7 +934,8 @@ int CheckArmor(gentity_t* ent, int damage, int dflags) {
 
     if (client->ps.stats[STAT_PERSISTANT_POWERUP] == 4) {
         armorProtection = 0.75;
-    } else if (!armor_tiered.integer || g_gametype.integer == GT_CA) {
+    } else if (!armor_tiered.integer || g_gametype.integer == GT_CA ||
+               g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
         armorProtection = 0.66;
     } else {
         switch (client->ps.stats[STAT_ARMORTYPE]) {
@@ -1195,6 +1205,9 @@ void Drop_DamagedHealth(gentity_t* attacker, gentity_t* targ, int amount) {
     if (!g_dropDamagedHealth.integer) {
         return;
     }
+    if (g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
+        return;
+    }
     if (targ == attacker && (g_dmflags.integer & DF_NO_SELF_DAMAGE)) {
         return;
     }
@@ -1214,6 +1227,10 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
     if (!targ->takedamage) {
         return;
     }
+    if (targ->classname && !Q_stricmp(targ->classname, "magican_clone")) {
+        G_ChampionCloneDamaged(targ, attacker);
+        return;
+    }
     if (client && client->noclip) {
         return;
     }
@@ -1221,6 +1238,9 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
         return;
     }
     if (level.intermissionTime) {
+        return;
+    }
+    if (g_gametype.integer == GT_SLIPGATE && mod == MOD_FALLING) {
         return;
     }
     if (g_advancedTraining.integer == 1 && client && !(targ->r.svFlags & SVF_BOT) && attacker && attacker->client &&
@@ -1238,6 +1258,30 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
         if (client->ps.pm_type == PM_SPECTATOR) {
             return;
         }
+        if (mod != MOD_TELEFRAG && client->ghostUntil > level.time) {
+            return;
+        }
+        if (G_ChampionImmuneToDamage(client, inflictor, mod)) {
+            return;
+        }
+        if (client->champion == CHAMPION_CYBERDEMON &&
+            (mod == MOD_GRENADE_SPLASH || mod == MOD_ROCKET_SPLASH || mod == MOD_PLASMA_SPLASH)) {
+            damage = (damage * 4) / 5;
+        }
+        if (client->champion == CHAMPION_BULWARK &&
+            VectorLengthSquared(client->ps.velocity) < 2500.0f) {
+            damage = (damage * 17) / 20;
+        }
+        if (client->barrierUntil > level.time) {
+            damage = (damage + 1) / 2;
+        }
+        if (client->rushUntil > level.time) {
+            damage = (damage * 2) / 3;
+        }
+    }
+    if (client && G_ClientChampion(client)->ability == CHAMPION_ABILITY_GRENADES &&
+        (mod == MOD_GRENADE_SPLASH || mod == MOD_ROCKET_SPLASH || mod == MOD_PLASMA_SPLASH)) {
+        damage = (damage * 9) / 10;
     }
 
     if (!inflictor) {
@@ -1274,6 +1318,12 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
     }
     if (mod == MOD_GRAPPLE && targ != attacker && inflictor->wait != 0.0f) {
         knockback = (int)(knockback * 0.2);
+    }
+    if (client && knockback) {
+        float weight = BG_ChampionWeight(client->champion);
+        if (weight > 0.0f) {
+            knockback = (int)((float)knockback / weight);
+        }
     }
 
     if (knockback > g_max_knockback.integer) {
@@ -1332,9 +1382,51 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
         }
     }
 
+    /* Late self-damage resistances: knockback above uses the original damage so
+       rocket-jump height stays identical to other champions. */
+    if (client && targ == attacker) {
+        float lateScale = 1.0f;
+        if (client->champion == CHAMPION_RANGER &&
+            (mod == MOD_ROCKET_SPLASH || mod == MOD_ROCKET)) {
+            lateScale *= 0.70f;
+        }
+        if (G_ClientChampion(client)->ability == CHAMPION_ABILITY_ORB) {
+            lateScale *= 0.25f;
+        }
+        if (lateScale != 1.0f && damage > 0) {
+            damage = (int)((float)damage * lateScale);
+            if (damage < 1) {
+                damage = 1;
+            }
+        }
+    }
+
     if (g_gametype.integer == GT_RR && g_rrInfected.integer && attacker->client &&
         attacker->client->sess.sessionTeam == TEAM_RED && mod == MOD_GAUNTLET) {
         damage = 666;
+    }
+
+    if (!client && targ->classname && !Q_stricmp(targ->classname, CHAMPION_DRONE_CLASS)) {
+        gentity_t* droneOwner = targ->parent;
+        if (droneOwner && attacker && attacker != targ) {
+            if (attacker == droneOwner ||
+                (!(dflags & DAMAGE_NO_PROTECTION) && !g_friendlyFire.integer &&
+                 droneOwner->client && attacker->client &&
+                 g_gametype.integer >= GT_TEAM &&
+                 attacker->client->sess.sessionTeam == droneOwner->client->sess.sessionTeam)) {
+                return;
+            }
+            /* Peeker is an ET_GENERAL entity, so the normal client hit-feedback
+               path is skipped; give the shooter the usual hit marker feedback. */
+            if (attacker->client && attacker != droneOwner && targ->health > 0 &&
+                !(droneOwner && droneOwner->client && attacker->client &&
+                  g_gametype.integer >= GT_TEAM &&
+                  attacker->client->sess.sessionTeam == droneOwner->client->sess.sessionTeam)) {
+                attacker->client->ps.persistant[PERS_HITS]++;
+                attacker->client->ps.generic1 =
+                    (attacker->client->ps.generic1 & 0x3F) | (DamageTier(damage) << 6);
+            }
+        }
     }
 
     if (!(dflags & DAMAGE_NO_PROTECTION)) {
@@ -1435,10 +1527,19 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
             if (!RR_AdjustDamage(targ, attacker, &take, &asave)) {
                 return;
             }
+        } else if (g_gametype.integer == GT_WIPEOUT) {
+            if (!WI_AdjustDamage(targ, attacker, &take, &asave)) {
+                return;
+            }
+        } else if (g_gametype.integer == GT_SLIPGATE) {
+            if (!SG_AdjustDamage(targ, attacker, &take, &asave)) {
+                return;
+            }
         }
     }
 
     if (g_gametype.integer != GT_CA && g_gametype.integer != GT_AD &&
+        g_gametype.integer != GT_WIPEOUT && g_gametype.integer != GT_SLIPGATE &&
         g_dmflags.integer != 0 && targ == attacker) {
         if ((g_dmflags.integer & DF_NO_SELF_DAMAGE) && mod != MOD_KAMIKAZE) {
             take = 0;
@@ -1494,10 +1595,10 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
         client->lasthurt_mod[0] = mod;
         client->lasthurt_time[1] = client->lasthurt_time[0];
         client->lasthurt_time[0] = level.time;
-        if (g_regenHealth.integer) {
+        if (g_regenHealth.integer || G_ClientChampion(client)->healthRegenDelay > 0) {
             client->healthRegenActive = qtrue;
         }
-        if (g_regenArmor.integer) {
+        if (g_regenArmor.integer || G_ClientChampion(client)->armorRegenDelay > 0) {
             client->armorRegenActive = qtrue;
         }
     }
@@ -1624,6 +1725,14 @@ void G_Damage(gentity_t* targ, gentity_t* inflictor, gentity_t* attacker, vec3_t
 
     if (targ->client && armor_tiered.integer && targ->client->ps.stats[STAT_ARMOR] <= 0) {
         targ->client->ps.stats[STAT_ARMORTYPE] = 0;
+    }
+
+    if (targ->client && targ->health > 0 && inflictor && inflictor->classname) {
+        if (!Q_stricmpn(inflictor->classname, "nova_fire", 9) && attacker != targ) {
+            G_ChampionApplyBurn(attacker, targ, 1, 2600);
+        } else if (!Q_stricmpn(inflictor->classname, "nova_acid", 9) && attacker != targ) {
+            G_ChampionApplyBurn(attacker, targ, 2, 2600);
+        }
     }
 
     if (targ->health <= 0) {

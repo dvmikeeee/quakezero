@@ -25,7 +25,6 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 cvar_t* cvar_vars = NULL;
 cvar_t* cvar_cheats;
 int cvar_modifiedFlags;
-static int cvar_generation;
 
 #define MAX_CVARS 8192
 cvar_t cvar_indexes[MAX_CVARS];
@@ -33,10 +32,6 @@ int cvar_numIndexes;
 
 #define FILE_HASH_SIZE 256
 static cvar_t* hashTable[FILE_HASH_SIZE];
-
-int Cvar_Generation(void) {
-    return cvar_generation;
-}
 
 static void Cvar_ComputeNumeric(cvar_t* var) {
     const char* s = var->string;
@@ -359,7 +354,6 @@ cvar_t* Cvar_Get(const char* var_name, const char* var_value, int flags) {
     var->string = CopyString(var_value);
     var->modified = qtrue;
     var->modificationCount = 1;
-    cvar_generation++;
     Cvar_ComputeNumeric(var);
     var->resetString = CopyString(var_value);
     var->validate = qfalse;
@@ -554,7 +548,6 @@ cvar_t* Cvar_Set2(const char* var_name, const char* value, qboolean force) {
             var->latchedString = CopyString(Cvar_RangeValue(var, value));
             var->modified = qtrue;
             var->modificationCount++;
-            cvar_generation++;
             return var;
         }
     } else {
@@ -569,7 +562,6 @@ cvar_t* Cvar_Set2(const char* var_name, const char* value, qboolean force) {
 
     var->modified = qtrue;
     var->modificationCount++;
-    cvar_generation++;
 
     Z_Free(var->string);
 
@@ -783,14 +775,14 @@ void Cvar_Reset_f(void) {
     Cvar_Reset(Cmd_Argv(1));
 }
 
-void Cvar_WriteVariables(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly) {
+static void Cvar_WriteVariablesInternal(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly, qboolean all) {
     cvar_t* var;
     char buffer[2048];
     const char* value;
     fileHandle_t dest;
 
     for (var = cvar_vars; var; var = var->next) {
-        if (!Q_stricmp(var->name, "password"))
+        if (!Q_stricmp(var->name, "password") || !Q_stricmp(var->name, "rconPassword"))
             continue;
 
         if (clientOnly) {
@@ -799,12 +791,14 @@ void Cvar_WriteVariables(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly) 
             value = var->latchedString ? var->latchedString : var->string;
             if (!Q_stricmp(value, var->resetString))
                 continue;
+        } else if (all) {
+            if (var->flags & (CVAR_ROM | CVAR_INIT | CVAR_TEMP | CVAR_NORESTART))
+                continue;
+        } else if (!((var->flags & CVAR_ARCHIVE) || (var->flags & CVAR_REPLICATE))) {
+            continue;
         }
 
-        if (!((var->flags & CVAR_ARCHIVE) || (var->flags & CVAR_REPLICATE)))
-            continue;
-
-        value = var->factoryString ? var->factoryString : var->latchedString ? var->latchedString : var->string;
+        value = var->latchedString ? var->latchedString : var->string;
 
         if (strlen(var->name) + strlen(value) + 10 > sizeof(buffer)) {
             Com_Printf(S_COLOR_YELLOW
@@ -823,6 +817,14 @@ void Cvar_WriteVariables(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly) 
 
         FS_Write(buffer, strlen(buffer), dest);
     }
+}
+
+void Cvar_WriteVariables(fileHandle_t f_hw, fileHandle_t f_rep, int clientOnly) {
+    Cvar_WriteVariablesInternal(f_hw, f_rep, clientOnly, qfalse);
+}
+
+void Cvar_WriteAllVariables(fileHandle_t f_hw, fileHandle_t f_rep) {
+    Cvar_WriteVariablesInternal(f_hw, f_rep, 0, qtrue);
 }
 
 void Cvar_List_f(void) {

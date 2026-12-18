@@ -401,6 +401,7 @@ typedef struct {
     int privileges;
     int specOnly;
     int playQueue;
+    int champion;
 
     vec3_t color1;
     vec3_t color2;
@@ -531,6 +532,7 @@ typedef struct {
     int sender;
     uint64_t steamId;
     qhandle_t icon;
+    qboolean twitch;
     char text[CHAT_LINE_TEXT];
 } chatLine_t;
 
@@ -583,6 +585,8 @@ typedef struct {
     qboolean nextFrameTeleport;
 
     int frametime;
+    int realTime;
+    int realFrameTime;
 
     int time;
     int oldTime;
@@ -643,6 +647,8 @@ typedef struct {
     int selectedScore;
     int teamScores[2];
     score_t scores[MAX_CLIENTS];
+    int scoreDamageDone[MAX_CLIENTS];
+    int scoreDamageTaken[MAX_CLIENTS];
     qboolean showScores;
     qboolean scoreBoardShowing;
 
@@ -708,6 +714,9 @@ typedef struct {
 
     int autoFollowClient;
     int autoFollowTime;
+    int championUseTime;
+    int championUseChampion;
+    int championSightNext;
 
     int warmup;
     int warmupCount;
@@ -723,7 +732,18 @@ typedef struct {
     int warmupTurn;
     int warmupState;
     int lastAutoFireTime;
-    int lastOwnFiringTime;
+
+    /* Slipgate HUD state (parsed from CS_ROUND_STATUS) */
+    qboolean sgObjectiveValid;
+    vec3_t sgObjective;
+    int sgStage;
+    int sgProgress;
+    int sgClosed;
+    int sgAttackerTeam;
+    int sgDefenderTeam;
+    int sgAliveRed;
+    int sgAliveBlue;
+    int sgEndTime;
 
     int itemPickup;
     int itemPickupLast;
@@ -801,10 +821,13 @@ typedef struct {
     accuracyStats_t accuracyStats;
 
     char voteMapNames[3][MAX_QPATH];
-    char voteMapTitles[3][64];
+    char voteMapTitles[3][128];
     char voteGameTypes[3][32];
     int voteCounts[3];
     qboolean mapVoteActive;
+    qboolean mapVoteUiDisabled;
+    int mapVoteLocalChoice;
+    int mapVoteLocalTime;
 
     #define MAX_OBITUARIES 16
     #define OBIT_FADEIN 150
@@ -948,7 +971,6 @@ typedef struct {
 
     qhandle_t lightningShader[NUM_LIGHTNING_SHADERS];
     qhandle_t lightningFadedShader[NUM_LIGHTNING_SHADERS];
-    qhandle_t lightningTintedShader[NUM_LIGHTNING_SHADERS];
 
     qhandle_t grapplingChainShader;
 
@@ -1518,9 +1540,14 @@ extern markPoly_t cg_markPolys[MAX_MARK_POLYS];
 
 extern vmCvar_t cg_centertime;
 extern vmCvar_t cg_swingSpeed;
+extern vmCvar_t cg_championAbilityHud;
+extern vmCvar_t cg_championAbilityX;
+extern vmCvar_t cg_championAbilityY;
+extern vmCvar_t cg_championAbilitySize;
 extern vmCvar_t cg_playerLean;
 extern vmCvar_t cg_shadows;
 extern vmCvar_t cg_drawFPS;
+extern vmCvar_t cg_fpsProbe;
 extern vmCvar_t cg_drawSnapshot;
 extern vmCvar_t cg_draw3dIcons;
 extern vmCvar_t cg_drawIcons;
@@ -1639,6 +1666,22 @@ extern vmCvar_t cg_cameraSmartMode;
 extern vmCvar_t cg_cameraThirdPersonSmartMode;
 extern vmCvar_t cg_thirdPerson;
 extern vmCvar_t cg_lagometer;
+extern vmCvar_t cg_scoreboardAlpha;
+extern vmCvar_t cg_scoreboardScale;
+extern vmCvar_t cg_scoreboardCompact;
+extern vmCvar_t cg_scoreboardShowPing;
+extern vmCvar_t cg_scoreboardShowTime;
+extern vmCvar_t cg_scoreboardShowHeads;
+extern vmCvar_t cg_scoreboardShowAccuracy;
+extern vmCvar_t cg_scoreboardShowBestWeapon;
+extern vmCvar_t cg_scoreboardShowReady;
+extern vmCvar_t cg_scoreboardShowDamageDealt;
+extern vmCvar_t cg_scoreboardShowDamageReceived;
+extern vmCvar_t cg_scoreboardShowQueue;
+extern vmCvar_t cg_scoreboardShowWeaponStats;
+extern vmCvar_t cg_scoreboardShowAllWeapons;
+extern vmCvar_t cg_scoreboardShowItems;
+extern vmCvar_t cg_scoreboardTheme;
 extern vmCvar_t cg_drawAttacker;
 extern vmCvar_t cg_teamChatTime;
 extern vmCvar_t cg_teamChatHeight;
@@ -1695,6 +1738,7 @@ extern vmCvar_t cg_recordSPDemo;
 extern vmCvar_t cg_recordSPDemoName;
 extern vmCvar_t cg_obeliskRespawnDelay;
 extern vmCvar_t cg_lightningStyle;
+extern vmCvar_t cg_lightningColor;
 extern vmCvar_t cg_screenDamage;
 extern vmCvar_t cg_kickScale;
 
@@ -1771,6 +1815,10 @@ extern vmCvar_t cg_drawInputCmds;
 extern vmCvar_t cg_drawInputCmdsSize;
 extern vmCvar_t cg_drawInputCmdsX;
 extern vmCvar_t cg_drawInputCmdsY;
+extern vmCvar_t cg_hudStyle;
+extern vmCvar_t cg_spectatorHud;
+extern vmCvar_t cg_followKillerDelay;
+extern vmCvar_t cg_directRocketMinDist;
 extern vmCvar_t cg_weaponBar;
 extern vmCvar_t cg_weaponPrimary;
 extern vmCvar_t cg_drawFullWeaponBar;
@@ -1838,8 +1886,7 @@ extern vmCvar_t cg_ambient;
 extern vmCvar_t ch_gameEvents;
 extern vmCvar_t ch_recordMessage;
 extern vmCvar_t cg_lightningOpacity;
-extern vmCvar_t cg_lightningColor;
-extern vmCvar_t cg_drawAccuracy;
+extern vmCvar_t cg_enemyLightningOpacity;
 extern vmCvar_t cg_demoSkipPauses;
 extern vmCvar_t cg_demoRecording;
 extern vmCvar_t cg_demoName;
@@ -1869,6 +1916,17 @@ extern vmCvar_t cg_zoomToggle;
 
 extern vmCvar_t cg_allowTaunt;
 extern vmCvar_t cg_damageReport;
+
+extern vmCvar_t cg_spawnPeek;
+extern vmCvar_t cg_spawnPeekSpawns;
+extern vmCvar_t cg_spawnPeekItems;
+extern vmCvar_t cg_spawnPeekScale;
+extern vmCvar_t cg_spawnPeekThroughWalls;
+extern vmCvar_t cg_spawnPeekSelf;
+extern vmCvar_t cg_spawnPeekPanel;
+extern vmCvar_t cg_spawnPeekHeat;
+extern vmCvar_t cg_spawnPeekSim;
+extern vmCvar_t cg_spawnPeekWeighted;
 
 const char* CG_ConfigString(int index);
 const char* CG_Argv(int arg);
@@ -1903,6 +1961,34 @@ void CG_HudEdit_Undo_f(void);
 void CG_KeyEvent(int key, qboolean down);
 void CG_MouseEvent(int x, int y);
 void CG_EventHandling(int type);
+
+void CG_ChampionMenu_Init(void);
+void CG_ChampionMenu_Shutdown(void);
+void CG_ChampionMenu_Draw(void);
+void CG_ChampionMenu_f(void);
+void CG_ChampionMenu_SetCursor(int x, int y);
+qboolean CG_ChampionMenu_KeyEvent(int key, qboolean down);
+qboolean CG_ChampionMenu_Active(void);
+void CG_ChampionAbilityHUD_Draw(void);
+qboolean CG_IronHud_Active(void);
+void CG_DrawIronHud(void);
+void CG_DrawIronSpectatorHud(void);
+qboolean CG_IronSpectatorHudActive(void);
+void CG_RocketCamTrackEntity(centity_t* cent);
+void CG_RocketCamNoteHit(int entNum, int owner, int victim, const vec3_t start, const vec3_t hitPos);
+void CG_RocketCamOffer(int attacker, int victim);
+void CG_RocketCamReset(void);
+void CG_RocketCamThink(void);
+qboolean CG_RocketCamView(vec3_t vieworg, vec3_t viewangles);
+qboolean CG_RocketCamActive(void);
+void CG_RocketCamAddRocket(void);
+void CG_DrawRocketCamOverlay(void);
+void CG_RocketCam_f(void);
+void CG_ChampionAbilityEvent(centity_t* cent, int champion);
+void CG_ChampionViewWeapon(playerState_t* ps);
+void CG_ChampionSightOverlay(void);
+qboolean CG_ChampionDroneControlling(const playerState_t* ps);
+qboolean CG_ChampionDroneViewOrigin(vec3_t outOrigin, vec3_t outAngles);
 void CG_RankRunFrame(void);
 void CG_SetScoreSelection(void* menu);
 void CG_SetScoreboardSelection(void);
@@ -2059,7 +2145,6 @@ int CG_PointContents(const vec3_t point, int passEntityNum);
 void CG_Trace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int skipNumber, int mask);
 void CG_CapsuleTrace(trace_t* result, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int skipNumber, int mask);
 void CG_PredictPlayerState(void);
-void CG_ResetPredictionCache(void);
 void CG_LoadDeferredPlayers(void);
 void CG_LoadAvatars(void);
 qhandle_t CG_PlayerAvatar(const clientInfo_t* ci);
@@ -2166,6 +2251,7 @@ void CG_ObeliskPain(vec3_t org);
 void CG_InvulnerabilityImpact(vec3_t org, vec3_t angles);
 void CG_InvulnerabilityJuiced(vec3_t org);
 void CG_LightningBoltBeam(vec3_t start, vec3_t end);
+void CG_LightningBeamColor(byte* rgba, float alpha);
 
 void CG_ScorePlum(int client, vec3_t org, int score);
 void CG_DamagePlum(int damage, int weapon, vec3_t org);
@@ -2207,7 +2293,15 @@ void CG_LoadingClient(int clientNum);
 void CG_DrawInformation(void);
 
 qboolean CG_DrawOldScoreboard(void);
+void CG_DrawNovaScoreboard(void);
 void CG_DrawTourneyScoreboard(void);
+
+qboolean CG_MapVoteActive(void);
+void CG_DrawMapVotePanel(void);
+qboolean CG_MapVoteKeyEvent(int key, qboolean down);
+qhandle_t CG_MapPreviewShader(const char* mapname);
+void CG_ParseRotationMaps(void);
+void CG_ParseRotationVotes(void);
 
 qboolean CG_ConsoleCommand(void);
 void CG_InitConsoleCommands(void);
@@ -2222,6 +2316,11 @@ void CG_InitColorWheel(void);
 
 void CG_ExecuteNewServerCommands(int latestSequence);
 void CG_FlushDamageReport(void);
+void CG_SpawnPeekInit(void);
+void CG_SpawnPeekFrame(void);
+void CG_SpawnPeekAddEntities(void);
+void CG_SpawnPeekDraw2D(void);
+void CG_SpawnPeekServerCommand(const char* cmd);
 void CG_ParseServerinfo(void);
 void CG_SetConfigValues(void);
 void CG_ParsePmoveParams(void);
@@ -2265,7 +2364,6 @@ void trap_Cvar_Register(vmCvar_t* vmCvar, const char* varName, const char* defau
 void trap_Cvar_RegisterRange(vmCvar_t* vmCvar, const char* varName, const char* defaultValue,
                              const char* minValue, const char* maxValue, int flags);
 void trap_Cvar_Update(vmCvar_t* vmCvar);
-int trap_Cvar_Generation(void);
 void trap_Cvar_Set(const char* var_name, const char* value);
 void trap_Cvar_VariableStringBuffer(const char* var_name, char* buffer, int bufsize);
 float trap_Cvar_VariableValue(const char* var_name);

@@ -345,23 +345,23 @@ static void CG_OffsetFirstPersonView(void) {
     if (cg_bob.value != 0.0f) {
         speed = cg.xyspeed < 200 ? 200 : cg.xyspeed;
 
-        delta = cg.bobfracsin * cg_bob.value * speed;
+        delta = cg.bobfracsin * cg_bob.value * speed * 0.5f;
         if (cg.predictedPlayerState.pm_flags & PMF_DUCKED) {
-            delta += delta;
+            delta += delta * 0.5f;
         }
-        bob = delta * 0.005f;
-        delta *= 0.002f;
+        bob = delta * 0.0025f;
+        delta *= 0.0011f;
 
-        angles[PITCH] += delta + DotProduct(predictedVelocity, cg.refdef.viewaxis[0]) * 0.002f;
+        angles[PITCH] += delta + DotProduct(predictedVelocity, cg.refdef.viewaxis[0]) * 0.001f;
         if (cg.bobcycle & 1) {
             delta = -delta;
         }
-        angles[ROLL] += delta - DotProduct(predictedVelocity, cg.refdef.viewaxis[1]) * 0.005f;
+        angles[ROLL] += delta - DotProduct(predictedVelocity, cg.refdef.viewaxis[1]) * 0.0025f;
 
         if (bob < 0) {
             bob = 0;
-        } else if (bob > 5) {
-            bob = 5;
+        } else if (bob > 2.5f) {
+            bob = 2.5f;
         }
         origin[2] += bob;
     }
@@ -753,17 +753,34 @@ static void CG_DrawBotHud(void) {
 }
 
 static void CG_CheckAutoFollow(void) {
+    qboolean spectating;
+
     if (cg.autoFollowClient < 0) {
+        return;
+    }
+    if (!cg_followKiller.integer) {
+        cg.autoFollowClient = -1;
         return;
     }
     if (cg.autoFollowTime > cg.time) {
         return;
     }
 
-    if (cg.snap->ps.pm_flags & PMF_FOLLOW) {
+    spectating = (cg.snap->ps.pm_type == PM_SPECTATOR ||
+                  (cg.snap->ps.eFlags & EF_SPECTATOR) ||
+                  (cg.snap->ps.pm_flags & PMF_FOLLOW)) ? qtrue : qfalse;
+    if (!spectating) {
+        if (cg.snap->ps.stats[STAT_HEALTH] > 0) {
+            cg.autoFollowClient = -1;
+        }
+        return;
+    }
+    if (cg.autoFollowClient >= 0 && cg.autoFollowClient < MAX_CLIENTS &&
+        cgs.clientinfo[cg.autoFollowClient].infoValid &&
+        cgs.clientinfo[cg.autoFollowClient].team != TEAM_SPECTATOR &&
+        cg.snap->ps.clientNum != cg.autoFollowClient) {
         trap_SendClientCommand(va("follow %d", cg.autoFollowClient));
     }
-
     cg.autoFollowClient = -1;
 }
 
@@ -779,6 +796,8 @@ qboolean CG_GetLevelTimerMsec(int* msec) {
         case GT_FREEZE:
         case GT_AD:
         case GT_RR:
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
             if (cg.warmupRound != 0) {
                 break;
             }
@@ -850,6 +869,23 @@ static int CG_CalcViewValues(void) {
         return CG_CalcFov();
     }
 
+    if (CG_ChampionDroneControlling(ps)) {
+        vec3_t droneOrigin, droneAngles;
+
+        if (CG_ChampionDroneViewOrigin(droneOrigin, droneAngles)) {
+            VectorCopy(droneOrigin, cg.refdef.vieworg);
+            cg.refdef.vieworg[2] += 4.0f;
+            if (!cg.demoPlayback && !(ps->pm_flags & PMF_FOLLOW)) {
+                VectorCopy(ps->viewangles, cg.refdefViewAngles);
+            } else {
+                VectorCopy(droneAngles, cg.refdefViewAngles);
+            }
+            cg.refdefViewAngles[ROLL] = 0.0f;
+            AnglesToAxis(cg.refdefViewAngles, cg.refdef.viewaxis);
+            return CG_CalcFov();
+        }
+    }
+
     cg.bobcycle = (ps->bobCycle & 128) >> 7;
     cg.bobfracsin = fabs(sin((ps->bobCycle & 127) / 127.0 * M_PI));
     cg.xyspeed = sqrt(ps->velocity[0] * ps->velocity[0] +
@@ -902,6 +938,8 @@ static int CG_CalcViewValues(void) {
     if (cg.demoPlayback && cg_freecam.integer) {
         CG_FreeCamera();
     }
+
+    CG_RocketCamView(cg.refdef.vieworg, cg.refdefViewAngles);
 
     AnglesToAxis(cg.refdefViewAngles, cg.refdef.viewaxis);
 
@@ -987,24 +1025,17 @@ static void CG_PlayBufferedSounds(void) {
 }
 
 void CG_HideJoinMenu(void) {
-    extern void Item_RunScript(itemDef_t *item, const char *s);
-    menuDef_t *menu;
-
-    menu = Menus_FindByName("joingame_menu");
-    if (menu) {
-        if ((menu->window.flags & WINDOW_VISIBLE) && menu->onClose) {
-            itemDef_t item;
-            memset(&item, 0, sizeof(item));
-            Item_RunScript(&item, menu->onClose);
-        }
-        menu->window.flags &= ~(WINDOW_FORCED | WINDOW_VISIBLE | WINDOW_HASFOCUS);
-    }
+    /* Closes every matching menu instance; a stale duplicate can otherwise
+       remain marked visible and keep being drawn after the player joins. */
+    Menus_CloseByName("joingame_menu");
 
     trap_Key_SetCatcher(trap_Key_GetCatcher() & ~KEYCATCH_CGAME);
 }
 
 void CG_CloseMenus(void) {
     CG_HideJoinMenu();
+    /* The UI keeps its own copy of the native join menu; close it as well. */
+    trap_SendConsoleCommand("menu_close joingame_menu\n");
     cg.showJoinMenu = qfalse;
     cg.joinMenuCloseTime = cg.time;
 }
@@ -1049,7 +1080,7 @@ static void CG_ModeConfig(void) {
         &cg_modeConfig_ffa, &cg_modeConfig_duel, &cg_modeConfig_race, &cg_modeConfig_tdm,
         &cg_modeConfig_ca,  &cg_modeConfig_ctf,  &cg_modeConfig_1f,   &cg_modeConfig_ob,
         &cg_modeConfig_har, &cg_modeConfig_ft,   &cg_modeConfig_dom,  &cg_modeConfig_ad,
-        &cg_modeConfig_rr,
+        &cg_modeConfig_rr,  &cg_modeConfig_ca,   &cg_modeConfig_ad,
     };
     const char* config;
 
@@ -1125,11 +1156,22 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
     }
     cg.seeking = demoPlayback && cg.seekSettling;
     cg.time = serverTime;
+    {
+        int now = trap_Milliseconds();
+        cg.realFrameTime = now - cg.realTime;
+        if (cg.realFrameTime < 0) {
+            cg.realFrameTime = 0;
+        } else if (cg.realFrameTime > 250) {
+            cg.realFrameTime = 250;
+        }
+        cg.realTime = now;
+    }
     cg.demoPlayback = demoPlayback;
 
     CG_GetLevelTimerMsec(&cg.levelTimerMsec);
 
     CG_UpdateCvars();
+    CG_RocketCamThink();
     CG_RunSaveNotices();
 
     if (cg.infoScreenText[0] != 0) {
@@ -1145,6 +1187,7 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
 
     CG_ProcessSnapshots();
     CG_FlushDamageReport();
+    CG_SpawnPeekFrame();
 
     if (!cg.snap || (cg.snap->snapFlags & SNAPFLAG_NOT_ACTIVE)) {
         CG_DrawInformation();
@@ -1197,8 +1240,12 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
         CG_AddMarks();
         CG_AddParticles();
         CG_AddLocalEntities();
+        CG_RocketCamAddRocket();
+        CG_SpawnPeekAddEntities();
     }
-    CG_AddViewWeapon(&cg.predictedPlayerState);
+    if (!CG_RocketCamActive()) {
+        CG_AddViewWeapon(&cg.predictedPlayerState);
+    }
 
     cg.weaponPrimaryQueued = CG_QueuedPrimaryWeapon();
 
@@ -1233,11 +1280,11 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
     }
     if (cg_timescale.value != cg_timescaleFadeEnd.value) {
         if (cg_timescale.value < cg_timescaleFadeEnd.value) {
-            cg_timescale.value += cg_timescaleFadeSpeed.value * ((float)cg.frametime) / 1000;
+            cg_timescale.value += cg_timescaleFadeSpeed.value * ((float)cg.realFrameTime) / 1000;
             if (cg_timescale.value > cg_timescaleFadeEnd.value)
                 cg_timescale.value = cg_timescaleFadeEnd.value;
         } else {
-            cg_timescale.value -= cg_timescaleFadeSpeed.value * ((float)cg.frametime) / 1000;
+            cg_timescale.value -= cg_timescaleFadeSpeed.value * ((float)cg.realFrameTime) / 1000;
             if (cg_timescale.value < cg_timescaleFadeEnd.value)
                 cg_timescale.value = cg_timescaleFadeEnd.value;
         }

@@ -650,6 +650,12 @@ intptr_t CL_UISystemCalls(intptr_t* args) {
         case UI_VOICE_MUTED:
             return CL_VoicePlayerMuted(args[1]);
 
+        case UI_AUDIO_DEVICE_COUNT:
+            return S_AudioDeviceCount();
+
+        case UI_AUDIO_DEVICE_NAME:
+            return S_AudioDeviceName(args[1], VMA(2), args[3]);
+
         case UI_UPDATESCREEN:
             SCR_UpdateScreen();
             return 0;

@@ -1,6 +1,6 @@
 /*
 ===========================================================================
-Copyright (C) 2026 Quake Zero contributors
+Copyright (C) 2026 IRON VEIL contributors
 
 This file is part of Quake III Arena source code.
 
@@ -37,7 +37,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #endif
 
 #define DISCORD_APP_ID "1568042335189868616"
-#define DISCORD_IMAGE "https://raw.githubusercontent.com/foressssst/quakezero/main/misc/quakezero.png"
+#define DISCORD_IMAGE "https://raw.githubusercontent.com/ironveil/ironveil/main/misc/ironveil.png"
 #define DISCORD_SITE "https://quakeclub.com"
 #define DISCORD_RETRY_MSEC 20000
 #define DISCORD_GAP_MSEC 5000
@@ -81,7 +81,7 @@ static char discordPending[2048];
 
 static const char* const discordGametypes[] = {
     "Free For All", "Duel", "Race", "Team Deathmatch", "Clan Arena", "Capture The Flag", "One Flag CTF",
-    "Overload", "Harvester", "Freeze Tag", "Domination", "Attack & Defend", "Red Rover"};
+    "Overload", "Harvester", "Freeze Tag", "Domination", "Attack & Defend", "Red Rover", "Wipeout", "Slipgate"};
 
 static qboolean Discord_IsOpen(void) {
 #ifdef _WIN32
@@ -401,7 +401,7 @@ static void Discord_Activity(char* json, int size) {
     Q_strncpyz(discordWhere, where, sizeof(discordWhere));
 
     json[0] = '\0';
-    Q_strcat(json, size, "\"assets\":{\"large_image\":\"" DISCORD_IMAGE "\",\"large_text\":\"Quake Zero " PRODUCT_VERSION "\"}");
+    Q_strcat(json, size, "\"assets\":{\"large_image\":\"" DISCORD_IMAGE "\",\"large_text\":\"IRON VEIL " PRODUCT_VERSION "\"}");
     Discord_Field(json, size, "details", details);
     Discord_Field(json, size, "state", state);
     if (where[0]) {

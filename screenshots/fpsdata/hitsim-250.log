@@ -1,0 +1,829 @@
+logfile opened on Mon Dec 14 21:14:33 2026
+
+167 arenas parsed
+loaded factories from scripts/factories.txt, total 22
+loaded factories from scripts/qz.factories, total 23
+loaded 173 maps into the map pool
+Steam Gameserver initialized.
+----- Client Initialization -----
+----- Initializing Renderer ----
+Trying to load "opengl1x86_64.dll" from "D:\prj\newquake\build\Release\x64"...
+-------------------------------
+----- Client Initialization Complete -----
+----- R_Init -----
+SDL using driver "windows"
+Initializing OpenGL display
+Display aspect: 1.778
+...setting mode -1: 1600 1024
+Using 24 color bits, 24 depth, 0 stencil display.
+Available modes: '1280x720 1366x768 1600x900 1920x1080 1176x664 1360x768 1280x768 1280x800 1440x900 1680x1050 1920x1200 1600x1024 720x480 640x480 800x600 1024x768 1152x864 1280x960 1440x1080 1600x1200 720x576 1280x1024'
+GL_RENDERER: NVIDIA GeForce RTX 3070 Ti/PCIe/SSE2
+Initializing OpenGL extensions
+...using GL_EXT_texture_edge_clamp
+...ignoring GL_EXT_texture_compression_s3tc
+...using GL_EXT_texture_env_add
+...using GL_ARB_texture_border_clamp
+...using GL_ARB_multitexture
+...using GL_EXT_compiled_vertex_array
+...using GL_EXT_texture_filter_anisotropic (max: 16)
+...using ARB vertex/fragment programs
+...using ARB vertex buffer objects
+...using GL_RGBA8 (GL_RGBA:GL_UNSIGNED_INT_8_8_8_8_REV) FBO
+
+GL_VENDOR: NVIDIA Corporation
+GL_RENDERER: NVIDIA GeForce RTX 3070 Ti/PCIe/SSE2
+GL_VERSION: 4.6.0 NVIDIA 621.01
+
+GL_MAX_TEXTURE_SIZE: 2048
+GL_MAX_TEXTURE_UNITS_ARB: 8
+
+PIXELFORMAT: color(24-bits) Z(24-bit) stencil(0-bits)
+MODE: -1, 1600 x 1024 windowed hz:N/A
+multitexture: enabled
+compiled vertex arrays: enabled
+texenv add: enabled
+compressed textures: disabled
+GAMMA: software w/ 1 overbright bits
+texturemode: GL_LINEAR_MIPMAP_LINEAR
+texture bits: 32
+picmip: 3
+HACK: using vertex lightmap approximation
+Initializing Shaders
+----- finished R_Init -----
+
+------- sound initialization -------
+Initializing DirectSound
+------------------------------------
+----- Sound Info -----
+sound system is muted
+    1 stereo
+32768 samples
+   16 samplebits
+    1 submission_chunk
+22050 speed
+0x37180090 dma buffer
+No background file.
+----------------------
+Sound memory manager started
+VM_Create: loading module 'ui'
+Loading dll file D:\prj\newquake\build\Release\x64\baseqz\uix86_64.dll
+VM_Create: successfully loaded 'ui'
+167 arenas parsed
+UI menu load time = 9 milli seconds
+UI menu load time = 15 milli seconds
+34 bots parsed
+--- Common Initialization Complete ---
+Winsock Initialized
+Hostname: mj
+IP6: fe80::a0bb:450a:a4d9:58af%6
+IP: 192.168.0.118
+Opening IPv6 socket: [::]:27960
+Opening IP socket: localhost:27960
+Connected to Steam servers
+IRON VEIL is up to date (4.0.0-preview-1)
+web.pak: 1023 files from D:\SteamLibrary\steamapps\common\Quake Live\web.pak
+------ Server Initialization ------
+Server: campgrounds
+RE_Shutdown( 0 )
+Hunk_Clear: reset the hunk ok
+Current search path:
+D:\prj\newquake\build\Release\x64\baseqz
+D:\prj\newquake\build\Release\x64\baseqz\qzbin.pk3 (0x019525aa - 3 files)
+D:\prj\newquake\build\Release\x64\baseqz\pak01.pk3 (0x94b4424d - 4740 files)
+D:\prj\newquake\build\Release\x64\baseqz\pak00.pk3 (0x15a37833 - 9285 files)
+D:\SteamLibrary\steamapps\common\Quake Live\baseq3
+D:\SteamLibrary\steamapps\common\Quake Live\baseq3\pak00.pk3 (0x15a37833 - 9285 files)
+D:\SteamLibrary\steamapps\common\Quake Live\baseq3\bin.pk3 (0x7c1d0d5e - 5 files)
+----------------------
+23318 files in pk3 files
+Loading game DLL from pk3: D:\prj\newquake\build\Release\x64\baseqz\qagamex86_64.dll
+Game DLL loaded, API version 10
+------- Game Initialization -------
+gamename: baseqz
+gamedate: Dec 14 2026
+initializing access list...
+loaded 0 steam ids into the access list
+Not logging to disk.
+0 teams with 0 entities
+18 items registered
+-----------------------------------
+------- BotLib Initialization -------
+loaded weapons.c
+loaded items.c
+loaded syn.c
+loaded rnd.c
+loaded match.c
+loaded rchat.c
+------------ Map Loading ------------
+trying to load maps/campgrounds.aas
+loaded maps/campgrounds.aas
+found 48 level items
+-------------------------------------
+34 bots parsed
+148 arenas parsed
+AAS initialized.
+-----------------------------------
+RE_Shutdown( 0 )
+----- R_Init -----
+GAMMA: software w/ 1 overbright bits
+texturemode: GL_LINEAR_MIPMAP_LINEAR
+texture bits: 32
+picmip: 3
+HACK: using vertex lightmap approximation
+Initializing Shaders
+----- finished R_Init -----
+VM_Create: loading module 'ui'
+Loading dll file D:\prj\newquake\build\Release\x64\baseqz\uix86_64.dll
+VM_Create: successfully loaded 'ui'
+167 arenas parsed
+UI menu load time = 8 milli seconds
+UI menu load time = 12 milli seconds
+34 bots parsed
+VM_Create: loading module 'cgame'
+Loading dll file D:\prj\newquake\build\Release\x64\baseqz\cgamex86_64.dll
+VM_Create: successfully loaded 'cgame'
+stitched 0 LoD cracks
+...loaded 3329 faces, 404 meshes, 186 trisurfs, 0 flares
+...found 3758 VBO surfaces (30822 vertexes, 70167 indexes)
+Failed to load (legs) model file models/players/(null)/lower.md3
+Failed to load (legs) model file models/players/(null)/lower.md3
+^3WARNING: couldn't load sound: sound/player/(null)/death1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death2.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death3.wav
+^3WARNING: couldn't load sound: sound/player/(null)/jump1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain25_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain50_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain75_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain100_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/falling1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/gasp.wav
+^3WARNING: couldn't load sound: sound/player/(null)/drown.wav
+^3WARNING: couldn't load sound: sound/player/(null)/fall1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/taunt.wav
+UI menu load time = 2 milli seconds
+Failed to load (legs) model file models/players/(null)/lower.md3
+Failed to load (legs) model file models/players/(null)/lower.md3
+^3WARNING: couldn't load sound: sound/player/(null)/death1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death2.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death3.wav
+^3WARNING: couldn't load sound: sound/player/(null)/jump1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain25_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain50_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain75_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain100_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/falling1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/gasp.wav
+^3WARNING: couldn't load sound: sound/player/(null)/drown.wav
+^3WARNING: couldn't load sound: sound/player/(null)/fall1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/taunt.wav
+CL_InitCGame:  0.33 seconds
+FPSPROBE ms=3121 cgtime=827 fps=296.3 cmdrate=222.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3149 cgtime=851 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3177 cgtime=879 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3205 cgtime=907 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3230 cgtime=931 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3257 cgtime=959 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3285 cgtime=987 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3313 cgtime=1015 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3341 cgtime=1043 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3366 cgtime=1067 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3394 cgtime=1095 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3422 cgtime=1123 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3449 cgtime=1151 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3477 cgtime=1179 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3505 cgtime=1207 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3533 cgtime=1235 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3561 cgtime=1263 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3589 cgtime=1291 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3614 cgtime=1315 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3642 cgtime=1343 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3669 cgtime=1371 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3697 cgtime=1399 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3725 cgtime=1427 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3750 cgtime=1451 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3777 cgtime=1479 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3805 cgtime=1507 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3833 cgtime=1535 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3861 cgtime=1563 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3889 cgtime=1591 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3917 cgtime=1619 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3942 cgtime=1643 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3969 cgtime=1671 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=3997 cgtime=1699 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4025 cgtime=1727 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4050 cgtime=1750 fps=240.0 cmdrate=160.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4077 cgtime=1778 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4105 cgtime=1806 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4133 cgtime=1834 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4158 cgtime=1858 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4185 cgtime=1886 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4213 cgtime=1914 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4242 cgtime=1942 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4269 cgtime=1970 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4294 cgtime=1994 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4322 cgtime=2022 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4349 cgtime=2050 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4374 cgtime=2074 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4401 cgtime=2102 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4426 cgtime=2126 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4453 cgtime=2154 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4481 cgtime=2182 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4510 cgtime=2210 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4537 cgtime=2238 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4565 cgtime=2266 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4593 cgtime=2294 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4621 cgtime=2322 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4649 cgtime=2350 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4677 cgtime=2378 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4702 cgtime=2402 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4729 cgtime=2430 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4754 cgtime=2454 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4782 cgtime=2482 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4809 cgtime=2510 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4837 cgtime=2538 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4865 cgtime=2566 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4893 cgtime=2594 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4921 cgtime=2622 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4949 cgtime=2650 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=4974 cgtime=2674 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5002 cgtime=2702 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5030 cgtime=2730 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5058 cgtime=2758 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5085 cgtime=2786 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5110 cgtime=2810 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5137 cgtime=2838 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5165 cgtime=2866 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5193 cgtime=2894 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5221 cgtime=2922 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5249 cgtime=2950 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5277 cgtime=2978 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5305 cgtime=3006 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5333 cgtime=3034 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5361 cgtime=3062 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5389 cgtime=3090 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5417 cgtime=3118 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5445 cgtime=3146 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5474 cgtime=3174 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5501 cgtime=3202 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5529 cgtime=3230 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5557 cgtime=3258 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5585 cgtime=3286 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5613 cgtime=3314 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5641 cgtime=3342 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5666 cgtime=3366 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5693 cgtime=3394 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5721 cgtime=3422 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5749 cgtime=3450 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5777 cgtime=3478 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5805 cgtime=3506 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5833 cgtime=3534 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5861 cgtime=3562 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5889 cgtime=3590 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5917 cgtime=3618 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5945 cgtime=3646 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=5973 cgtime=3674 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6001 cgtime=3702 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6029 cgtime=3730 fps=250.0 cmdrate=178.6 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6054 cgtime=3754 fps=240.0 cmdrate=200.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6081 cgtime=3782 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6109 cgtime=3810 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6137 cgtime=3838 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6162 cgtime=3862 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6190 cgtime=3890 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6218 cgtime=3918 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6246 cgtime=3946 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6273 cgtime=3974 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6298 cgtime=3998 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6325 cgtime=4026 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6353 cgtime=4054 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6381 cgtime=4082 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6409 cgtime=4110 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6437 cgtime=4138 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6462 cgtime=4162 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6488 cgtime=4190 fps=269.2 cmdrate=269.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6514 cgtime=4214 fps=230.8 cmdrate=230.8 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6541 cgtime=4242 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6569 cgtime=4270 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6597 cgtime=4298 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6625 cgtime=4326 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6653 cgtime=4354 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6682 cgtime=4382 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6709 cgtime=4410 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6737 cgtime=4438 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6765 cgtime=4466 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6793 cgtime=4494 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6818 cgtime=4518 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6846 cgtime=4546 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6873 cgtime=4574 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6902 cgtime=4602 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6930 cgtime=4630 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6957 cgtime=4658 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=6985 cgtime=4686 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7014 cgtime=4714 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7041 cgtime=4742 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7069 cgtime=4770 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7097 cgtime=4798 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7122 cgtime=4822 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7149 cgtime=4850 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7177 cgtime=4878 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7205 cgtime=4906 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7233 cgtime=4934 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7261 cgtime=4962 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7289 cgtime=4990 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7317 cgtime=5018 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7345 cgtime=5046 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7373 cgtime=5074 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7402 cgtime=5102 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7429 cgtime=5130 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7457 cgtime=5158 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7485 cgtime=5186 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7510 cgtime=5210 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7537 cgtime=5238 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7566 cgtime=5266 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7593 cgtime=5294 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7618 cgtime=5318 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7645 cgtime=5346 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7673 cgtime=5374 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7698 cgtime=5398 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7725 cgtime=5426 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7754 cgtime=5454 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7781 cgtime=5482 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7810 cgtime=5510 fps=241.4 cmdrate=206.9 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7838 cgtime=5538 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7865 cgtime=5566 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7890 cgtime=5590 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7917 cgtime=5618 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7945 cgtime=5646 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=7973 cgtime=5674 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8001 cgtime=5702 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8026 cgtime=5726 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8053 cgtime=5754 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8078 cgtime=5778 fps=240.0 cmdrate=200.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8105 cgtime=5806 fps=259.3 cmdrate=222.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8130 cgtime=5831 fps=240.0 cmdrate=200.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8157 cgtime=5859 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8185 cgtime=5887 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8213 cgtime=5915 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8241 cgtime=5943 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8269 cgtime=5971 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8297 cgtime=5999 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8325 cgtime=6027 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8354 cgtime=6055 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8381 cgtime=6083 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8409 cgtime=6111 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8437 cgtime=6139 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8466 cgtime=6167 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8493 cgtime=6195 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8518 cgtime=6219 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8546 cgtime=6247 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8573 cgtime=6275 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8598 cgtime=6299 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8625 cgtime=6327 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8654 cgtime=6355 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8681 cgtime=6383 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8709 cgtime=6411 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8737 cgtime=6439 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8766 cgtime=6467 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8793 cgtime=6494 fps=259.3 cmdrate=222.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8821 cgtime=6523 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8849 cgtime=6550 fps=250.0 cmdrate=178.6 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8877 cgtime=6578 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8904 cgtime=6606 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8929 cgtime=6630 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8957 cgtime=6658 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=8985 cgtime=6686 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9010 cgtime=6710 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9037 cgtime=6738 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9065 cgtime=6766 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9093 cgtime=6794 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9121 cgtime=6822 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9146 cgtime=6846 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9174 cgtime=6874 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9201 cgtime=6902 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9230 cgtime=6930 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9258 cgtime=6958 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9285 cgtime=6986 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9313 cgtime=7014 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9341 cgtime=7042 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9369 cgtime=7070 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9397 cgtime=7098 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9425 cgtime=7126 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9450 cgtime=7150 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9477 cgtime=7178 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9505 cgtime=7206 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9530 cgtime=7230 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9557 cgtime=7258 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9585 cgtime=7286 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9613 cgtime=7314 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9642 cgtime=7342 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9669 cgtime=7370 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9697 cgtime=7398 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9725 cgtime=7426 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9754 cgtime=7454 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9781 cgtime=7482 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9809 cgtime=7510 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9837 cgtime=7538 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9865 cgtime=7566 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9893 cgtime=7594 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9922 cgtime=7622 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9949 cgtime=7650 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=9974 cgtime=7674 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10001 cgtime=7702 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10029 cgtime=7730 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10057 cgtime=7758 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10085 cgtime=7786 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10114 cgtime=7814 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10141 cgtime=7842 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10169 cgtime=7870 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10197 cgtime=7898 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10222 cgtime=7922 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10250 cgtime=7950 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10277 cgtime=7978 fps=259.3 cmdrate=222.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10305 cgtime=8006 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10330 cgtime=8031 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10358 cgtime=8059 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10385 cgtime=8087 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10414 cgtime=8115 fps=241.4 cmdrate=172.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10442 cgtime=8143 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10469 cgtime=8171 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10497 cgtime=8199 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10525 cgtime=8227 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10554 cgtime=8255 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10581 cgtime=8283 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10606 cgtime=8307 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10634 cgtime=8335 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10661 cgtime=8363 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+FPSPROBE ms=10689 cgtime=8391 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-576.0 -384.0 560.0 view=90.0 13.9 pm=2 ground=0 health=0
+==== ShutdownGame ====
+Loading game DLL from pk3: D:\prj\newquake\build\Release\x64\baseqz\qagamex86_64.dll
+Game DLL loaded, API version 10
+------- Game Initialization -------
+gamename: baseqz
+gamedate: Dec 14 2026
+initializing access list...
+loaded 0 steam ids into the access list
+Not logging to disk.
+0 teams with 0 entities
+18 items registered
+-----------------------------------
+34 bots parsed
+148 arenas parsed
+recording to demos/FFA-mijkeeee-campgrounds-2026_12_14-21_14_42.dm_91.
+Failed to load (legs) model file models/players/(null)/lower.md3
+Failed to load (legs) model file models/players/(null)/lower.md3
+^3WARNING: couldn't load sound: sound/player/(null)/death1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death2.wav
+^3WARNING: couldn't load sound: sound/player/(null)/death3.wav
+^3WARNING: couldn't load sound: sound/player/(null)/jump1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain25_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain50_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain75_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/pain100_1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/falling1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/gasp.wav
+^3WARNING: couldn't load sound: sound/player/(null)/drown.wav
+^3WARNING: couldn't load sound: sound/player/(null)/fall1.wav
+^3WARNING: couldn't load sound: sound/player/(null)/taunt.wav
+FPSPROBE ms=10717 cgtime=8794 fps=250.0 cmdrate=178.6 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-208.0 448.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10742 cgtime=8844 fps=240.0 cmdrate=200.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 33.0 view=0.0 0.0 pm=0 ground=1023 health=125
+FPSPROBE ms=10769 cgtime=8872 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10797 cgtime=8900 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10825 cgtime=8928 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10853 cgtime=8956 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FIREPROBE cgtime=8960 weapon=2
+FPSPROBE ms=10881 cgtime=8984 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10910 cgtime=9012 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10937 cgtime=9040 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10966 cgtime=9068 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=10993 cgtime=9096 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11021 cgtime=9124 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11046 cgtime=9148 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11072 cgtime=9176 fps=269.2 cmdrate=269.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11097 cgtime=9200 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11125 cgtime=9228 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11153 cgtime=9256 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11181 cgtime=9284 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11209 cgtime=9312 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11237 cgtime=9340 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11265 cgtime=9368 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11293 cgtime=9396 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11321 cgtime=9424 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11350 cgtime=9452 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11378 cgtime=9480 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11405 cgtime=9508 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11433 cgtime=9536 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11461 cgtime=9564 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11489 cgtime=9592 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=125
+FPSPROBE ms=11514 cgtime=9616 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11541 cgtime=9644 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11566 cgtime=9668 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11593 cgtime=9696 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11621 cgtime=9724 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11649 cgtime=9752 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11674 cgtime=9776 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11701 cgtime=9804 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11729 cgtime=9831 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11757 cgtime=9859 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11782 cgtime=9883 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11810 cgtime=9911 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11837 cgtime=9939 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11866 cgtime=9968 fps=241.4 cmdrate=206.9 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11893 cgtime=9996 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11918 cgtime=10020 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11946 cgtime=10048 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=11973 cgtime=10076 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12001 cgtime=10104 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12029 cgtime=10132 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12057 cgtime=10160 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12082 cgtime=10184 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12110 cgtime=10212 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12137 cgtime=10240 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12165 cgtime=10268 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12193 cgtime=10296 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12222 cgtime=10324 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12251 cgtime=10353 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12278 cgtime=10380 fps=259.3 cmdrate=222.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12306 cgtime=10408 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12334 cgtime=10436 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12361 cgtime=10464 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12386 cgtime=10488 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12413 cgtime=10516 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12442 cgtime=10544 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12470 cgtime=10572 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=124
+FPSPROBE ms=12498 cgtime=10600 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12531 cgtime=10633 fps=181.8 cmdrate=151.5 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12557 cgtime=10659 fps=346.2 cmdrate=153.8 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12582 cgtime=10683 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12609 cgtime=10711 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12634 cgtime=10735 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12661 cgtime=10763 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12689 cgtime=10791 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12717 cgtime=10819 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12746 cgtime=10847 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12774 cgtime=10875 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12802 cgtime=10903 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12829 cgtime=10931 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12857 cgtime=10959 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12885 cgtime=10987 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12910 cgtime=11011 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12937 cgtime=11039 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12965 cgtime=11067 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=12993 cgtime=11096 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13021 cgtime=11124 fps=250.0 cmdrate=178.6 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13046 cgtime=11148 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13074 cgtime=11176 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13102 cgtime=11204 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13129 cgtime=11232 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13157 cgtime=11260 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13185 cgtime=11288 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13213 cgtime=11316 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13241 cgtime=11344 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13269 cgtime=11372 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13297 cgtime=11400 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13322 cgtime=11424 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13350 cgtime=11452 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13377 cgtime=11480 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13402 cgtime=11504 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13430 cgtime=11532 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13457 cgtime=11560 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13482 cgtime=11584 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13510 cgtime=11612 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=123
+FPSPROBE ms=13538 cgtime=11640 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13565 cgtime=11668 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13594 cgtime=11696 fps=241.4 cmdrate=206.9 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13621 cgtime=11724 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13650 cgtime=11752 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13678 cgtime=11780 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13718 cgtime=11821 fps=125.0 cmdrate=125.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13744 cgtime=11846 fps=423.1 cmdrate=192.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13769 cgtime=11872 fps=280.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13797 cgtime=11900 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13825 cgtime=11928 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13853 cgtime=11956 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13878 cgtime=11980 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13905 cgtime=12008 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13933 cgtime=12036 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13961 cgtime=12064 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=13988 cgtime=12092 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14013 cgtime=12116 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14041 cgtime=12144 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14069 cgtime=12172 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14094 cgtime=12196 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14122 cgtime=12224 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14150 cgtime=12253 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14177 cgtime=12281 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14205 cgtime=12309 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14233 cgtime=12337 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14262 cgtime=12365 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14290 cgtime=12393 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14317 cgtime=12421 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14345 cgtime=12449 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14370 cgtime=12473 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14397 cgtime=12501 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14425 cgtime=12529 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14454 cgtime=12558 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14481 cgtime=12586 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=122
+FPSPROBE ms=14509 cgtime=12614 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14537 cgtime=12642 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14565 cgtime=12670 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14593 cgtime=12698 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14622 cgtime=12726 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14649 cgtime=12754 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14677 cgtime=12782 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14702 cgtime=12806 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14729 cgtime=12834 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14754 cgtime=12859 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14781 cgtime=12887 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14809 cgtime=12915 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14834 cgtime=12939 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14861 cgtime=12967 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14889 cgtime=12995 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14917 cgtime=13023 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14945 cgtime=13051 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=14973 cgtime=13079 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15001 cgtime=13107 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15029 cgtime=13135 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15057 cgtime=13163 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15085 cgtime=13191 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15110 cgtime=13215 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15137 cgtime=13243 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15166 cgtime=13271 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15194 cgtime=13299 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15221 cgtime=13327 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15246 cgtime=13351 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15273 cgtime=13379 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15301 cgtime=13407 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15329 cgtime=13435 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15357 cgtime=13463 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15382 cgtime=13487 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15410 cgtime=13515 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15437 cgtime=13543 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15465 cgtime=13571 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15493 cgtime=13599 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=121
+FPSPROBE ms=15521 cgtime=13627 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15549 cgtime=13655 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15577 cgtime=13683 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15605 cgtime=13711 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15633 cgtime=13739 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15661 cgtime=13767 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15690 cgtime=13795 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15717 cgtime=13823 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15745 cgtime=13851 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15773 cgtime=13879 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15801 cgtime=13907 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15829 cgtime=13935 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15854 cgtime=13959 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15881 cgtime=13987 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15909 cgtime=14015 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15937 cgtime=14043 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15965 cgtime=14071 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=15993 cgtime=14099 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16021 cgtime=14127 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16049 cgtime=14155 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16076 cgtime=14183 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16106 cgtime=14211 fps=233.3 cmdrate=233.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16133 cgtime=14239 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16161 cgtime=14267 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16189 cgtime=14295 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16217 cgtime=14323 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16245 cgtime=14351 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16273 cgtime=14379 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16301 cgtime=14407 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16329 cgtime=14435 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16358 cgtime=14463 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16385 cgtime=14491 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16412 cgtime=14519 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16438 cgtime=14543 fps=230.8 cmdrate=230.8 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16465 cgtime=14571 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16493 cgtime=14599 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=120
+FPSPROBE ms=16521 cgtime=14627 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16549 cgtime=14655 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16577 cgtime=14683 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16602 cgtime=14707 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16629 cgtime=14735 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16657 cgtime=14763 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16685 cgtime=14791 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16713 cgtime=14819 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16738 cgtime=14843 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16765 cgtime=14871 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16790 cgtime=14895 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16817 cgtime=14923 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16845 cgtime=14951 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16870 cgtime=14975 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16898 cgtime=15003 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16926 cgtime=15031 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16953 cgtime=15059 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=16981 cgtime=15087 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17010 cgtime=15115 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17037 cgtime=15143 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17065 cgtime=15171 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17093 cgtime=15199 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17122 cgtime=15227 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17149 cgtime=15255 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17177 cgtime=15283 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17205 cgtime=15311 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17230 cgtime=15335 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17258 cgtime=15363 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17285 cgtime=15391 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17313 cgtime=15419 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17338 cgtime=15443 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17365 cgtime=15471 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17393 cgtime=15499 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17421 cgtime=15527 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17446 cgtime=15551 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17473 cgtime=15579 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=119
+FPSPROBE ms=17501 cgtime=15607 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17529 cgtime=15635 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17554 cgtime=15659 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17581 cgtime=15687 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17609 cgtime=15715 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17637 cgtime=15743 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17665 cgtime=15771 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17690 cgtime=15795 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17718 cgtime=15823 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17745 cgtime=15851 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17773 cgtime=15879 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17801 cgtime=15907 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17829 cgtime=15935 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17857 cgtime=15963 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17885 cgtime=15991 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17910 cgtime=16015 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17937 cgtime=16043 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17965 cgtime=16071 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=17993 cgtime=16099 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18021 cgtime=16127 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18049 cgtime=16155 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18077 cgtime=16183 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18105 cgtime=16211 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18130 cgtime=16235 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18158 cgtime=16263 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18185 cgtime=16291 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18213 cgtime=16319 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18241 cgtime=16347 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18266 cgtime=16371 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18294 cgtime=16399 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18320 cgtime=16427 fps=269.2 cmdrate=269.2 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18346 cgtime=16451 fps=230.8 cmdrate=230.8 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18374 cgtime=16479 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18402 cgtime=16507 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18429 cgtime=16535 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18457 cgtime=16563 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18485 cgtime=16591 fps=250.0 cmdrate=214.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=118
+FPSPROBE ms=18513 cgtime=16619 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18542 cgtime=16647 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18569 cgtime=16675 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18597 cgtime=16703 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18624 cgtime=16731 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18649 cgtime=16755 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18677 cgtime=16783 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18702 cgtime=16807 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18729 cgtime=16835 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18757 cgtime=16863 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18785 cgtime=16891 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18813 cgtime=16919 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18841 cgtime=16947 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18869 cgtime=16975 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18897 cgtime=17003 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18925 cgtime=17031 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18950 cgtime=17055 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=18977 cgtime=17083 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19005 cgtime=17111 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19033 cgtime=17139 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19061 cgtime=17167 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19090 cgtime=17195 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19117 cgtime=17223 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19145 cgtime=17251 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19173 cgtime=17279 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19201 cgtime=17307 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19229 cgtime=17335 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19258 cgtime=17363 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19285 cgtime=17391 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19313 cgtime=17419 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19341 cgtime=17447 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19366 cgtime=17471 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19393 cgtime=17499 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19421 cgtime=17527 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19449 cgtime=17555 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19477 cgtime=17583 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=117
+FPSPROBE ms=19505 cgtime=17611 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19533 cgtime=17639 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19561 cgtime=17667 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19589 cgtime=17695 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19617 cgtime=17723 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19642 cgtime=17747 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19670 cgtime=17775 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19697 cgtime=17803 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19725 cgtime=17831 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19754 cgtime=17859 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19781 cgtime=17887 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19809 cgtime=17915 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19836 cgtime=17943 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19861 cgtime=17967 fps=240.0 cmdrate=240.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19890 cgtime=17995 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19917 cgtime=18023 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19945 cgtime=18051 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=19973 cgtime=18079 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=20001 cgtime=18107 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=20030 cgtime=18135 fps=241.4 cmdrate=241.4 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=20057 cgtime=18163 fps=259.3 cmdrate=259.3 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0.0 pm=0 ground=1022 health=116
+FPSPROBE ms=20085 cgtime=18191 fps=250.0 cmdrate=250.0 maxfps=250 perFrame=0 speed=0.0 vel=0.0 0.0 0.0 pos=-1616.0 200.0 24.1 view=0.0 0

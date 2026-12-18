@@ -83,6 +83,7 @@ static const mtGametype_t mtGametypes[] = {
     {"ffa", "Free For All"}, {"duel", "Duel"},          {"race", "Race"},          {"tdm", "Team Deathmatch"},
     {"ca", "Clan Arena"},    {"ctf", "Capture The Flag"}, {"1fctf", "1-Flag CTF"}, {"harvester", "Harvester"},
     {"ft", "Freeze Tag"},    {"dom", "Domination"},     {"ad", "Attack & Defend"}, {"rr", "Red Rover"},
+    {"wipeout", "Wipeout"},  {"slipgate", "Slipgate"},
 };
 
 typedef enum {
@@ -284,21 +285,36 @@ static struct {
 
 static char mtBuffer[0x100000];
 
-static const vec4_t mtBlack80 = {0.0f, 0.0f, 0.0f, 0.8f};
-static const vec4_t mtOdd = SM_RGB(36, 33, 33);
-static const vec4_t mtEven = SM_RGB(28, 25, 25);
-static const vec4_t mtHead = SM_RGB(34, 34, 34);
-static const vec4_t mtYellow = SM_RGB(247, 209, 0);
-static const vec4_t mtLight = SM_RGB(238, 238, 238);
-static const vec4_t mtGrey = SM_RGB(153, 153, 153);
-static const vec4_t mtMedalGrey = SM_RGB(170, 170, 170);
-static const vec4_t mtLink = SM_RGB(30, 174, 219);
-static const vec4_t mtRed = SM_RGB(204, 51, 51);
-static const vec4_t mtBlue = SM_RGB(0, 102, 153);
-static const vec4_t mtNoTeam = SM_RGB(100, 100, 100);
-static const vec4_t mtGametype = {181 / 255.0f, 44 / 255.0f, 23 / 255.0f, 0.5f};
+static const vec4_t mtBlack80 = {0.0f, 0.0f, 0.0f, 0.64f};
+static const vec4_t mtPanel = {0.028f, 0.038f, 0.052f, 0.42f};
+static const vec4_t mtOdd = {0.50f, 0.62f, 0.80f, 0.015f};
+static const vec4_t mtEven = {0.50f, 0.62f, 0.80f, 0.040f};
+static const vec4_t mtHead = {0.045f, 0.058f, 0.078f, 0.55f};
+static const vec4_t mtYellow = SM_RGB(124, 190, 255);
+static const vec4_t mtLight = {0.945f, 0.960f, 0.980f, 1.0f};
+static const vec4_t mtGrey = {0.55f, 0.61f, 0.69f, 1.0f};
+static const vec4_t mtMedalGrey = {0.62f, 0.68f, 0.76f, 1.0f};
+static const vec4_t mtLink = SM_RGB(124, 190, 255);
+static const vec4_t mtRed = SM_RGB(204, 86, 96);
+static const vec4_t mtBlue = SM_RGB(86, 156, 204);
+static const vec4_t mtNoTeam = {0.42f, 0.48f, 0.57f, 1.0f};
+static const vec4_t mtGametype = {0.486f, 0.745f, 1.0f, 0.22f};
 static const vec4_t mtBlack = {0.0f, 0.0f, 0.0f, 1.0f};
 static const vec4_t mtWhite = {1.0f, 1.0f, 1.0f, 1.0f};
+static const vec4_t mtHover = {0.42f, 0.58f, 0.78f, 0.10f};
+
+static void MT_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 static int MT_ReadFile(const char* name, char* buf, int size) {
     return trap_MatchFile(name, buf, size);
@@ -336,26 +352,107 @@ static int MT_Int(const char* obj, const char* end, const char* name) {
     return (int)d;
 }
 
+static int MT_Utf8Len(const char* s) {
+    unsigned char c = (unsigned char)*s;
+    int n, i;
+
+    if (c < 0x80) {
+        return 1;
+    }
+    if ((c & 0xe0) == 0xc0) {
+        n = 2;
+    } else if ((c & 0xf0) == 0xe0) {
+        n = 3;
+    } else if ((c & 0xf8) == 0xf0) {
+        n = 4;
+    } else {
+        return 0;
+    }
+    for (i = 1; i < n; i++) {
+        unsigned char cc = (unsigned char)s[i];
+
+        if (cc == 0 || (cc & 0xc0) != 0x80) {
+            return 0;
+        }
+    }
+    return n;
+}
+
+static void MT_SafeCopy(const char* in, char* out, int size) {
+    int n = 0;
+
+    if (!out || size <= 0) {
+        return;
+    }
+    while (in && *in) {
+        int len;
+
+        if (Q_IsColorString(in)) {
+            if (n + 2 >= size) {
+                break;
+            }
+            out[n++] = in[0];
+            out[n++] = in[1];
+            in += 2;
+            continue;
+        }
+        len = MT_Utf8Len(in);
+        if (len <= 0) {
+            break;
+        }
+        if (n + len >= size) {
+            break;
+        }
+        memcpy(out + n, in, len);
+        n += len;
+        in += len;
+    }
+    out[n] = '\0';
+}
+
 static void MT_String(const char* obj, const char* end, const char* name, char* out, int size) {
     const char* v = MT_Member(obj, end, name);
+    char temp[1024];
 
+    if (!out || size <= 0) {
+        return;
+    }
     out[0] = '\0';
     if (v && JSON_ValueGetType(v, end) == JSONTYPE_STRING) {
-        JSON_ValueGetString(v, end, out, (unsigned int)size);
+        JSON_ValueGetString(v, end, temp, sizeof(temp));
+        MT_SafeCopy(temp, out, size);
     }
 }
 
 static void MT_StripColors(const char* in, char* out, int size) {
     int n = 0;
 
-    for (; *in && n < size - 1; in++) {
-        if (*in == '^') {
-            if (in[1] >= '0' && in[1] <= '9') {
-                in++;
-            }
+    if (!out || size <= 0) {
+        return;
+    }
+    while (*in) {
+        int len;
+        unsigned char c;
+
+        if (Q_IsColorString(in)) {
+            in += 2;
             continue;
         }
-        out[n++] = *in;
+        c = (unsigned char)*in;
+        if (c < 0x20) {
+            in++;
+            continue;
+        }
+        len = MT_Utf8Len(in);
+        if (len <= 0) {
+            break;
+        }
+        if (n + len >= size) {
+            break;
+        }
+        memcpy(out + n, in, len);
+        n += len;
+        in += len;
     }
     out[n] = '\0';
 }
@@ -609,10 +706,12 @@ static int MT_Count(const mtColumn_t* cols) {
 
 static void MT_LoadWho(mtWho_t* w, const char* who, const char* end) {
     const char* p;
+    char name[64];
     int i;
 
     Com_Memset(w, 0, sizeof(*w));
-    MT_String(who, end, "NAME", w->name, sizeof(w->name));
+    MT_String(who, end, "NAME", name, sizeof(name));
+    MT_StripColors(name, w->name, sizeof(w->name));
     w->team = MT_Int(who, end, "TEAM");
     for (p = JSON_ArrayGetFirstValue(MT_Member(who, end, "POWERUPS"), end); p && w->numPowerups < 8;
          p = JSON_ArrayGetNextValue(p, end)) {
@@ -932,8 +1031,16 @@ static void MT_DrawList(float left, float top, float width, const smRect_t* clip
     y = top + SM_TITLE_H;
     for (i = 0; i < mt.count; i++) {
         float h = MT_WidgetHeight(&mt.match[i]);
+        float hf = SM_Hover(MT_HIT_MATCH, i);
+        vec4_t rowFill;
 
-        SM_Fill(left + MT_INSET, y, width - 2 * MT_INSET, h, (i & 1) ? mtEven : mtOdd, clip);
+        MT_MixColor(rowFill, (i & 1) ? mtEven : mtOdd, mtHover, hf);
+        SM_Fill(left + MT_INSET, y, width - 2 * MT_INSET, h, rowFill, clip);
+        if (hf > 0.01f) {
+            vec4_t glow = {mtYellow[0], mtYellow[1], mtYellow[2], 0.40f * hf};
+
+            SM_Fill(left + MT_INSET, y, SM_Len(2.0f), h, glow, clip);
+        }
         MT_DrawWidget(&mt.match[i], left + MT_INSET, y, clip);
         SM_Hit(left + MT_INSET, y, width - 2 * MT_INSET, h, MT_HIT_MATCH, i, clip);
         y += h + SM_Len(10.0f);
@@ -947,8 +1054,11 @@ static float MT_RowButton(float x, float y, const char* label, int glyph, int ty
     float w;
     float pad = SM_Len(20.0f);
     qboolean over = SM_Over(type, index);
+    float hf = SM_Hover(type, index);
     float baseline = SM_Baseline(FONT_SANS, 11, y, SM_WEB_BUTTON_H);
+    vec4_t textColor;
 
+    (void)over;
     if (glyph) {
         w = SM_IconWidth(18.667f, glyph) + 2 * pad;
     } else {
@@ -958,9 +1068,16 @@ static float MT_RowButton(float x, float y, const char* label, int glyph, int ty
     }
     if (chosen) {
         SM_Fill(x, y, w, SM_WEB_BUTTON_H, mtYellow, clip);
+    } else if (hf > 0.01f) {
+        vec4_t tabFill = {mtHover[0], mtHover[1], mtHover[2], mtHover[3] * hf};
+
+        SM_Fill(x, y, w, SM_WEB_BUTTON_H, tabFill, clip);
     }
     if (SM_TextInside(baseline, 11, clip)) {
-        const float* color = chosen ? mtBlack : over ? mtYellow : smText;
+        const float* color;
+
+        MT_MixColor(textColor, smText, mtYellow, hf);
+        color = chosen ? mtBlack : textColor;
 
         if (glyph) {
             SM_Icon(x + pad, y + SM_WEB_BUTTON_H * 0.5f + 18.667f * SM_AWESOME_BASE, 18.667f, color, glyph);
@@ -1128,7 +1245,7 @@ static float MT_DrawEvents(float x, float y, float width, const smRect_t* clip) 
         if (ly + rowH < clip->y || ly > clip->y + clip->h) {
             continue;
         }
-        SM_Fill(x, ly, width, rowH, mtBlack80, clip);
+        SM_Fill(x, ly, width, rowH, mtPanel, clip);
         Com_sprintf(time, sizeof(time), "%i:%02i:", ev->time / 60, ev->time % 60);
         if (!SM_TextInside(baseline, 15, clip)) {
             continue;
@@ -1147,9 +1264,9 @@ static float MT_DrawEvents(float x, float y, float width, const smRect_t* clip) 
             if (w->numPowerups) {
                 lx += space;
             }
-            SM_TextRaw(lx, baseline, FONT_SANS, 15, w->team == 1 ? mtRed : w->team == 2 ? mtBlue : smText, w->name, -1,
-                       qfalse);
-            lx += SM_AdvanceRaw(FONT_SANS, 15, w->name, -1, qfalse) + space;
+            SM_Text(lx, baseline, FONT_SANS, 15, w->team == 1 ? mtRed : w->team == 2 ? mtBlue : smText, w->name, -1,
+                    qfalse);
+            lx += SM_Advance(FONT_SANS, 15, w->name, -1) + space;
         }
         if (ev->mod >= 0) {
             const mtMod_t* mod = &mtMods[ev->mod];
@@ -1176,8 +1293,8 @@ static float MT_DrawEvents(float x, float y, float width, const smRect_t* clip) 
             if (w->numPowerups) {
                 lx += space;
             }
-            SM_TextRaw(lx, baseline, FONT_SANS, 15, w->team == 1 ? mtRed : w->team == 2 ? mtBlue : smText, w->name, -1,
-                       qfalse);
+            SM_Text(lx, baseline, FONT_SANS, 15, w->team == 1 ? mtRed : w->team == 2 ? mtBlue : smText, w->name, -1,
+                    qfalse);
         }
     }
     return mt.numEvents ? mt.numEvents * (rowH + gap) - gap : 0;
@@ -1192,11 +1309,12 @@ static void MT_DrawDetails(float left, float top, float width, const smRect_t* c
     int i;
 
     h = MT_WidgetHeight(&mt.match[mt.open]) + SM_Len(10.0f);
-    SM_Fill(left, y, width, h, mtBlack80, clip);
+    SM_Fill(left, y, width, h, mtPanel, clip);
+    SM_Border(left, y, width, h, SM_LenBorder(1.0f), smBorder, clip);
     MT_DrawWidget(&mt.match[mt.open], left, y, clip);
     y += h;
 
-    SM_Fill(left, y, width, (mediaRow ? 2 : 1) * SM_WEB_BUTTON_H, mtBlack80, clip);
+    SM_Fill(left, y, width, (mediaRow ? 2 : 1) * SM_WEB_BUTTON_H, mtPanel, clip);
     bx = left + MT_RowButton(left, y, NULL, 0xf100, MT_HIT_BACK, 0, qfalse, clip);
     for (i = 0; !mediaRow && i < mt.numMedia; i++) {
         bx += MT_RowButton(bx, y, NULL, strstr(mt.media[i], ".dm_91") ? 0xf03d : 0xf03e, MT_HIT_MEDIA, i, qfalse, clip);
@@ -1215,7 +1333,8 @@ static void MT_DrawDetails(float left, float top, float width, const smRect_t* c
 
     h = mt.section == MT_SEC_EVENTS ? MT_DrawEvents(left + pad, y + pad, width - 2 * pad, &none) + SM_Len(15.0f)
                                     : MT_DrawTable(left + pad, y + pad, &none);
-    SM_Fill(left, y, width, h + 2 * pad, mtBlack80, clip);
+    SM_Fill(left, y, width, h + 2 * pad, mtPanel, clip);
+    SM_Border(left, y, width, h + 2 * pad, SM_LenBorder(1.0f), smBorder, clip);
     if (mt.section == MT_SEC_EVENTS) {
         MT_DrawEvents(left + pad, y + pad, width - 2 * pad, clip);
     } else {
@@ -1307,7 +1426,6 @@ void UI_Matches_Paint(void) {
     clip = SM_R(left, HM_NAV_H - 8, width, view + 8);
     top = HM_NAV_H - mt.scroll;
     if (mt.open < 0) {
-        SM_Fill(left, HM_NAV_H, width, view, mtBlack80, NULL);
         MT_DrawList(left, top, width, &clip);
     } else {
         MT_Sort();

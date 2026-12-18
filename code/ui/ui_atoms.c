@@ -224,6 +224,10 @@ qboolean UI_ConsoleCommand(int realTime) {
 
     if (Q_stricmp(cmd, "menu_close") == 0) {
         Menus_CloseByName(UI_Argv(1));
+        if (Q_stricmp(UI_Argv(1), "joingame_menu") == 0) {
+            trap_Key_SetCatcher(trap_Key_GetCatcher() & ~KEYCATCH_UI);
+            trap_Cvar_Set("cl_paused", "0");
+        }
         return qtrue;
     }
 

@@ -1218,7 +1218,7 @@ void Con_Init(void) {
     Cvar_CheckRange(con_history, 0, 1, qtrue);
 
     cl_extendedColors = Cvar_Get("cl_extendedColors", "1", CVAR_ROM);
-    Cvar_SetHelp("cl_extendedColors", "colour codes in text: Quake Live's 0 to 7 plus CPMA's 8, 9 and a to z, always on\n"
+    Cvar_SetHelp("cl_extendedColors", "colour codes in text: classic 0 to 7 plus extended 8, 9 and a to z, always on\n"
                  "The list in their colours: " S_COLOR_CMD "colorlist");
 
     for (i = 0; i < CC_COUNT; i++) {
@@ -1239,7 +1239,7 @@ void Con_Init(void) {
     Con_UpdateColors();
 
     Cvar_SetHelp("con_style", "console style\n"
-                 S_COLOR_VAL "    0 " S_COLOR_HELP "= Quake Live\n"
+                 S_COLOR_VAL "    0 " S_COLOR_HELP "= Classic\\n"
                  S_COLOR_VAL "    1 " S_COLOR_HELP "= Panel with shadows, the con_col* colors, help panel and faster scrolling");
     Cvar_SetHelp("con_drawHelp", "draws help text below the console\n"
                  S_COLOR_VAL "    1 " S_COLOR_HELP "= Enables the help panel below the console\n"
@@ -1561,7 +1561,7 @@ void Con_DrawNotify(void) {
     float barWidth = SCREEN_WIDTH;
     floatint_t fi;
     const char* label;
-    float labelBounds[5];
+    int skip;
 
     if (Key_GetCatcher() & KEYCATCH_UI) {
         return;
@@ -1587,15 +1587,17 @@ void Con_DrawNotify(void) {
 
     if (chat_playerNum != -1) {
         label = "reply:";
+        skip = 7;
     } else if (chat_team) {
         label = "say team:";
+        skip = 11;
     } else {
         label = "say:";
+        skip = 6;
     }
 
     Con_DrawStringTTF((int)x, (int)y, label, textColor, CON_CELL_WIDTH, CON_CELL_HEIGHT, 1);
-    re.TextBounds(label, 0, CON_FONT_MONO, CON_CELL_WIDTH * CON_FONT_SCALE, -1, labelBounds);
-    Con_DrawFieldTTF(&chatField, (int)x + (int)labelBounds[2] + CON_CELL_WIDTH, (int)y,
+    Con_DrawFieldTTF(&chatField, (int)(CON_CELL_WIDTH * skip + con.xadjust), (int)y,
                      CON_CELL_WIDTH, CON_CELL_HEIGHT, qtrue, textColor);
 }
 

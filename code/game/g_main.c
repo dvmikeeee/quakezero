@@ -44,6 +44,11 @@ vmCvar_t g_dmflags;
 vmCvar_t g_fraglimit;
 vmCvar_t g_timelimit;
 vmCvar_t g_capturelimit;
+vmCvar_t g_characterAbilities;
+vmCvar_t g_champions;
+vmCvar_t g_ruleset;
+vmCvar_t g_ranked;
+vmCvar_t g_duelMapWins;
 vmCvar_t g_friendlyFire;
 vmCvar_t g_password;
 vmCvar_t g_needpass;
@@ -369,6 +374,19 @@ vmCvar_t g_spawnArmor;
 vmCvar_t g_adElimScoreBonus;
 vmCvar_t g_adCaptureScoreBonus;
 
+vmCvar_t g_wipeoutRespawnBase;
+vmCvar_t g_wipeoutRespawnIncrement;
+vmCvar_t g_wipeoutRespawnMax;
+vmCvar_t g_wipeoutLifesteal;
+vmCvar_t slipgate_roundsPerSide;
+vmCvar_t slipgate_winLimit;
+vmCvar_t slipgate_roundTime;
+vmCvar_t slipgate_stage1Time;
+vmCvar_t slipgate_stage2Time;
+vmCvar_t slipgate_closeTime;
+vmCvar_t slipgate_closeRadius;
+vmCvar_t slipgate_progressDecay;
+
 vmCvar_t g_freezeThawTick;
 vmCvar_t g_freezeProtectedSpawnTime;
 vmCvar_t g_freezeThawTime;
@@ -469,6 +487,9 @@ vmCvar_t pmove_NoPlayerClip;
 vmCvar_t pmove_DoubleJump;
 vmCvar_t pmove_CrouchSlide;
 vmCvar_t pmove_VelocityGH;
+vmCvar_t pmove_BlinkHoverHeight;
+vmCvar_t pmove_BlinkHoverControl;
+vmCvar_t pmove_BlinkHoverClimb;
 
 static qboolean pmoveInfoDirty = qtrue;
 static qboolean armorInfoDirty = qtrue;
@@ -546,6 +567,9 @@ static void OnChangedPmoveNoPlayerClip(void)           { PM_SetNoPlayerClip(pmov
 static void OnChangedPmoveDoubleJump(void)             { PM_SetDoubleJump(pmove_DoubleJump.integer); pmoveInfoDirty = qtrue; }
 static void OnChangedPmoveCrouchSlide(void)            { PM_SetCrouchSlide(pmove_CrouchSlide.integer); pmoveInfoDirty = qtrue; }
 static void OnChangedPmoveVelocityGH(void)             { PM_SetVelocityGH(pmove_VelocityGH.value); pmoveInfoDirty = qtrue; }
+static void OnChangedPmoveBlinkHoverHeight(void)        { PM_SetBlinkHoverHeight(pmove_BlinkHoverHeight.value); pmoveInfoDirty = qtrue; }
+static void OnChangedPmoveBlinkHoverControl(void)       { PM_SetBlinkHoverControl(pmove_BlinkHoverControl.value); pmoveInfoDirty = qtrue; }
+static void OnChangedPmoveBlinkHoverClimb(void)         { PM_SetBlinkHoverClimb(pmove_BlinkHoverClimb.value); pmoveInfoDirty = qtrue; }
 
 static void OnChangedWeaponReloadMG(void)   { BG_SetWeaponReload(WP_MACHINEGUN, weapon_reload_mg.integer); }
 static void OnChangedWeaponReloadSG(void)   { BG_SetWeaponReload(WP_SHOTGUN, weapon_reload_sg.integer); }
@@ -579,9 +603,14 @@ static cvarTable_t gameCvarTable[] = {
     {&g_capturelimit, "capturelimit", "8", CVAR_GAMERULE | CVAR_NORESTART | CVAR_SERVERINFO, 0, NULL},
 
     {&g_friendlyFire, "g_friendlyFire", "0", CVAR_GAMERULE, 0, NULL},
+    {&g_characterAbilities, "g_characterAbilities", "1", CVAR_GAMERULE, 0, NULL},
+    {&g_champions, "g_champions", "1", CVAR_GAMERULE | CVAR_SERVERINFO, 0, NULL},
+    {&g_ruleset, "g_ruleset", "", CVAR_ROM | CVAR_SERVERINFO, 0, NULL},
+    {&g_ranked, "g_ranked", "0", 0, 0, NULL},
 
     {&g_warmup, "g_warmup", "10", CVAR_ARCHIVE, 0, NULL},
     {&g_doWarmup, "g_doWarmup", "1", CVAR_ARCHIVE, 0, NULL},
+    {&g_duelMapWins, "g_duelMapWins", "", CVAR_TEMP, 0, NULL},
     {&g_gameState, "g_gameState", "PRE_GAME", CVAR_ROM | CVAR_SERVERINFO, 0, NULL},
     {&sv_warmupReadyPercentage, "sv_warmupReadyPercentage", "0.51", CVAR_LATCH | CVAR_ARCHIVE, 0, NULL},
     {&g_warmupDelay, "g_warmupDelay", "15", 0, 0, NULL},
@@ -809,6 +838,9 @@ static cvarTable_t gameCvarTable[] = {
     {&pmove_DoubleJump, "pmove_DoubleJump", "0", CVAR_GAMERULE, 0, OnChangedPmoveDoubleJump},
     {&pmove_CrouchSlide, "pmove_CrouchSlide", "0", CVAR_GAMERULE, 0, OnChangedPmoveCrouchSlide},
     {&pmove_VelocityGH, "pmove_velocity_gh", "800", CVAR_GAMERULE | CVAR_GAMERULE_REPL | CVAR_GAMERULE_PMOVE, 0, OnChangedPmoveVelocityGH},
+    {&pmove_BlinkHoverHeight, "pmove_BlinkHoverHeight", "165", CVAR_GAMERULE | CVAR_GAMERULE_REPL | CVAR_GAMERULE_PMOVE, 0, OnChangedPmoveBlinkHoverHeight},
+    {&pmove_BlinkHoverControl, "pmove_BlinkHoverControl", "0.5", CVAR_GAMERULE | CVAR_GAMERULE_REPL | CVAR_GAMERULE_PMOVE, 0, OnChangedPmoveBlinkHoverControl},
+    {&pmove_BlinkHoverClimb, "pmove_BlinkHoverClimb", "220", CVAR_GAMERULE | CVAR_GAMERULE_REPL | CVAR_GAMERULE_PMOVE, 0, OnChangedPmoveBlinkHoverClimb},
 
     {&g_forceDmgThroughSurface, "g_forceDmgThroughSurface", "0", CVAR_GAMERULE, 0, NULL},
     {&g_dmgThroughSurfaceDistance, "g_dmgThroughSurfaceDistance", "-33.1f", CVAR_GAMERULE, 0, NULL},
@@ -828,6 +860,19 @@ static cvarTable_t gameCvarTable[] = {
     {&g_spawnArmor, "g_spawnArmor", "0", CVAR_GAMERULE, 0, NULL},
     {&g_adElimScoreBonus, "g_adElimScoreBonus", "2", CVAR_GAMERULE | CVAR_SERVERINFO, 0, NULL},
     {&g_adCaptureScoreBonus, "g_adCaptureScoreBonus", "3", CVAR_GAMERULE | CVAR_SERVERINFO, 0, NULL},
+
+    {&g_wipeoutRespawnBase, "g_wipeoutRespawnBase", "3000", CVAR_GAMERULE, 0, NULL},
+    {&g_wipeoutRespawnIncrement, "g_wipeoutRespawnIncrement", "4000", CVAR_GAMERULE, 0, NULL},
+    {&g_wipeoutRespawnMax, "g_wipeoutRespawnMax", "80000", CVAR_GAMERULE, 0, NULL},
+    {&g_wipeoutLifesteal, "g_wipeoutLifesteal", "0.5", CVAR_GAMERULE, 0, NULL},
+    {&slipgate_roundsPerSide, "slipgate_roundsPerSide", "4", CVAR_GAMERULE | CVAR_NORESTART, 0, NULL},
+    {&slipgate_winLimit, "slipgate_winLimit", "5", CVAR_GAMERULE | CVAR_NORESTART | CVAR_SERVERINFO, 0, NULL},
+    {&slipgate_roundTime, "slipgate_roundTime", "120", CVAR_GAMERULE | CVAR_NORESTART | CVAR_SERVERINFO, 0, NULL},
+    {&slipgate_stage1Time, "slipgate_stage1Time", "60", CVAR_GAMERULE | CVAR_NORESTART, 0, NULL},
+    {&slipgate_stage2Time, "slipgate_stage2Time", "90", CVAR_GAMERULE | CVAR_NORESTART, 0, NULL},
+    {&slipgate_closeTime, "slipgate_closeTime", "5000", CVAR_GAMERULE, 0, NULL},
+    {&slipgate_closeRadius, "slipgate_closeRadius", "128", CVAR_GAMERULE, 0, NULL},
+    {&slipgate_progressDecay, "slipgate_progressDecay", "0.5", CVAR_GAMERULE, 0, NULL},
 
     {&g_freezeThawTick, "g_freezeThawTick", "1", CVAR_GAMERULE, 0, NULL},
     {&g_freezeProtectedSpawnTime, "g_freezeProtectedSpawnTime", "0", CVAR_GAMERULE, 0, NULL},
@@ -1300,7 +1345,7 @@ void G_RegisterCvars(void) {
         }
     }
 
-    if (g_gametype.integer < 0 || g_gametype.integer > 12) {
+    if (g_gametype.integer < 0 || g_gametype.integer >= GT_MAX_GAME_TYPE) {
         G_Printf("g_gametype %i is out of range, defaulting to 0\n", g_gametype.integer);
         trap_Cvar_Set("g_gametype", "0");
     }
@@ -1363,7 +1408,7 @@ static const char* const g_announcedCvars[] = {
     "pmove_JumpVelocityMax", "pmove_JumpVelocityScaleAdd", "pmove_JumpVelocityTimeThreshold",
     "pmove_JumpVelocityTimeThresholdOffset", "pmove_noPlayerClip", "pmove_RampJump",
     "pmove_RampJumpScale", "pmove_StepHeight", "pmove_StepJump", "pmove_StepJumpVelocity",
-    "pmove_StrafeAccel", "pmove_velocity_gh", "pmove_WalkAccel", "pmove_WalkFriction",
+    "pmove_StrafeAccel", "pmove_velocity_gh", "pmove_BlinkHoverHeight", "pmove_BlinkHoverControl", "pmove_BlinkHoverClimb", "pmove_WalkAccel", "pmove_WalkFriction",
     "pmove_WaterSwimScale", "pmove_WaterWadeScale", "pmove_WeaponDropTime",
     "pmove_WeaponRaiseTime", "pmove_WishSpeed", "roundlimit", "roundtimelimit", "scorelimit",
     "teamsize", "timelimit", "weapon_gravity_bfg", "weapon_gravity_ng", "weapon_gravity_pg",
@@ -1453,6 +1498,9 @@ static const replicatedCvar_t pmoveInfoCvars[] = {
     {"pmove_StepJumpVelocity", &pmove_StepJumpVelocity},
     {"pmove_StrafeAccel", &pmove_StrafeAccel},
     {"pmove_velocity_gh", &pmove_VelocityGH},
+    {"pmove_BlinkHoverHeight", &pmove_BlinkHoverHeight},
+    {"pmove_BlinkHoverControl", &pmove_BlinkHoverControl},
+    {"pmove_BlinkHoverClimb", &pmove_BlinkHoverClimb},
     {"pmove_WalkAccel", &pmove_WalkAccel},
     {"pmove_WalkFriction", &pmove_WalkFriction},
     {"pmove_WaterSwimScale", &pmove_WaterSwimScale},
@@ -1653,6 +1701,12 @@ void G_InitGame(int levelTime, int randomSeed, int restart) {
         break;
     case GT_RR:
         RR_InitRoundState();
+        break;
+    case GT_WIPEOUT:
+        WI_InitRoundState();
+        break;
+    case GT_SLIPGATE:
+        SG_InitRoundState();
         break;
     default:
         break;
@@ -1861,7 +1915,8 @@ void CalculateAwards(void) {
 
     hasItems = (qboolean)(g_gametype.integer != GT_RACE && g_gametype.integer != GT_CA &&
                           g_gametype.integer != GT_DOMINATION && g_gametype.integer != GT_AD &&
-                          g_gametype.integer != GT_RR);
+                          g_gametype.integer != GT_RR && g_gametype.integer != GT_WIPEOUT &&
+                          g_gametype.integer != GT_SLIPGATE);
     hasValuable = (qboolean)((g_gametype.integer >= GT_CTF && g_gametype.integer <= GT_HARVESTER) ||
                              g_gametype.integer == GT_DOMINATION || g_gametype.integer == GT_AD);
 
@@ -2239,11 +2294,18 @@ void BeginIntermission(void) {
         }
     }
     ClearVote();
+    level.votingEnded = qfalse;
+
+    memset(level.intermissionMapNames, 0, sizeof(level.intermissionMapNames));
+    memset(level.intermissionMapTitles, 0, sizeof(level.intermissionMapTitles));
+    memset(level.intermissionMapConfigs, 0, sizeof(level.intermissionMapConfigs));
+    level.intermissionMapVotes[0] = level.intermissionMapVotes[1] = level.intermissionMapVotes[2] = 0;
 
     trap_Cvar_VariableStringBuffer("nextmaps", nextmaps, sizeof(nextmaps));
-    if (nextmaps[0]) {
+    if (nextmaps[0] && !(g_voteFlags.integer & VF_ENDMAP_VOTING)) {
         char mapInfo[MAX_INFO_STRING];
         char votes[MAX_INFO_STRING];
+        int numMaps = 0;
 
         for (i = 0; i < 3; i++) {
             char key[16];
@@ -2256,27 +2318,39 @@ void BeginIntermission(void) {
             Com_sprintf(key, sizeof(key), "title_%d", i);
             val = Info_ValueForKey(nextmaps, key);
             Q_strncpyz(level.intermissionMapTitles[i], val, sizeof(level.intermissionMapTitles[i]));
+            if (!level.intermissionMapTitles[i][0] && level.intermissionMapNames[i][0]) {
+                Q_strncpyz(level.intermissionMapTitles[i], level.intermissionMapNames[i],
+                           sizeof(level.intermissionMapTitles[i]));
+            }
 
             Com_sprintf(key, sizeof(key), "cfg_%d", i);
             val = Info_ValueForKey(nextmaps, key);
             Q_strncpyz(level.intermissionMapConfigs[i], val, sizeof(level.intermissionMapConfigs[i]));
 
             level.intermissionMapVotes[i] = 0;
+            if (level.intermissionMapNames[i][0]) {
+                numMaps++;
+            }
         }
 
-        mapInfo[0] = '\0';
-        votes[0] = '\0';
-        for (i = 0; i < 3; i++) {
-            Info_SetValueForKey(mapInfo, va("map_%i", i), level.intermissionMapNames[i]);
-            Info_SetValueForKey(mapInfo, va("title_%i", i), level.intermissionMapTitles[i]);
-            Info_SetValueForKey(mapInfo, va("gt_%i", i), Info_ValueForKey(nextmaps, va("gt_%i", i)));
-            Info_SetValueForKey(votes, va("%i", i), "0");
-        }
+        if (numMaps > 0) {
+            mapInfo[0] = '\0';
+            votes[0] = '\0';
+            for (i = 0; i < 3; i++) {
+                Info_SetValueForKey(mapInfo, va("map_%i", i), level.intermissionMapNames[i]);
+                Info_SetValueForKey(mapInfo, va("title_%i", i), level.intermissionMapTitles[i]);
+                Info_SetValueForKey(mapInfo, va("gt_%i", i), Info_ValueForKey(nextmaps, va("gt_%i", i)));
+                Info_SetValueForKey(votes, va("%i", i), "0");
+            }
 
-        trap_SetConfigstring(CS_ROTATIONMAPS, mapInfo);
-        trap_SetConfigstring(CS_ROTATIONVOTES, votes);
-        level.voteTime = level.time;
-        trap_SetConfigstring(CS_VOTE_TIME, va("%i", level.voteTime));
+            trap_SetConfigstring(CS_ROTATIONMAPS, mapInfo);
+            trap_SetConfigstring(CS_ROTATIONVOTES, votes);
+            level.voteTime = level.time;
+            trap_SetConfigstring(CS_VOTE_TIME, va("%i", level.voteTime));
+        } else {
+            trap_SetConfigstring(CS_ROTATIONMAPS, "");
+            trap_SetConfigstring(CS_ROTATIONVOTES, "");
+        }
     }
 
     for (i = 0; i < level.maxclients; i++) {
@@ -2288,6 +2362,153 @@ void BeginIntermission(void) {
     }
 
     SendScoreboardMessageToAllClients();
+}
+
+static unsigned int G_DuelNameHash(const char* name) {
+    unsigned int hash = 2166136261u;
+    const unsigned char* p = (const unsigned char*)(name ? name : "");
+
+    while (*p) {
+        hash ^= *p++;
+        hash *= 16777619u;
+    }
+    return hash;
+}
+
+static int G_DuelMapWinsPlayers(int slots[2]) {
+    int i, count = 0;
+
+    slots[0] = slots[1] = -1;
+    for (i = 0; i < level.maxclients; i++) {
+        gclient_t* cl = &level.clients[i];
+        int score;
+        int pos;
+
+        if (cl->pers.connected != CON_CONNECTED || cl->sess.sessionTeam == TEAM_SPECTATOR ||
+            cl->ps.pm_type == PM_SPECTATOR) {
+            continue;
+        }
+        score = cl->ps.persistant[PERS_SCORE];
+        pos = count;
+        while (pos > 0 && level.clients[slots[pos - 1]].ps.persistant[PERS_SCORE] < score) {
+            if (pos < 2) {
+                slots[pos] = slots[pos - 1];
+            }
+            pos--;
+        }
+        if (pos < 2) {
+            slots[pos] = i;
+            if (count < 2) {
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
+static void G_DuelMapWinsRecord(void) {
+    int slots[2];
+    int oldSlot[2] = {-1, -1};
+    int oldWins[2] = {0, 0};
+    unsigned int oldHash[2] = {0, 0};
+    int wins[2] = {0, 0};
+    char oldBuf[MAX_STRING_CHARS];
+    char buf[MAX_STRING_CHARS];
+    unsigned int hash[2];
+    int count, i;
+    qboolean samePair = qtrue;
+
+    if (!g_gametype.integer || g_gametype.integer != GT_DUEL) {
+        return;
+    }
+    count = G_DuelMapWinsPlayers(slots);
+    if (count < 2) {
+        return;
+    }
+    trap_Cvar_VariableStringBuffer("g_duelMapWins", oldBuf, sizeof(oldBuf));
+    if (sscanf(oldBuf, "%d:%d:%u;%d:%d:%u",
+               &oldSlot[0], &oldWins[0], &oldHash[0],
+               &oldSlot[1], &oldWins[1], &oldHash[1]) == 6) {
+        for (i = 0; i < 2; i++) {
+            hash[i] = G_DuelNameHash(level.clients[slots[i]].pers.netname);
+            if ((oldSlot[0] == slots[i] && oldHash[0] == hash[i]) ||
+                (oldSlot[1] == slots[i] && oldHash[1] == hash[i])) {
+                wins[i] = (oldSlot[0] == slots[i] && oldHash[0] == hash[i]) ? oldWins[0] : oldWins[1];
+            } else {
+                samePair = qfalse;
+            }
+        }
+    } else {
+        hash[0] = G_DuelNameHash(level.clients[slots[0]].pers.netname);
+        hash[1] = G_DuelNameHash(level.clients[slots[1]].pers.netname);
+        samePair = qfalse;
+    }
+    if (!samePair) {
+        wins[0] = wins[1] = 0;
+        hash[0] = G_DuelNameHash(level.clients[slots[0]].pers.netname);
+        hash[1] = G_DuelNameHash(level.clients[slots[1]].pers.netname);
+    } else {
+        int score0 = level.clients[slots[0]].ps.persistant[PERS_SCORE];
+        int score1 = level.clients[slots[1]].ps.persistant[PERS_SCORE];
+
+        if (score0 > score1) {
+            wins[0]++;
+        } else if (score1 > score0) {
+            wins[1]++;
+        }
+    }
+    Com_sprintf(buf, sizeof(buf), "%d:%d:%u;%d:%d:%u",
+                slots[0], wins[0], hash[0], slots[1], wins[1], hash[1]);
+    trap_Cvar_Set("g_duelMapWins", buf);
+}
+
+static void G_DuelMapWinsPublish(void) {
+    static char last[128];
+    int slots[2];
+    int oldSlot[2] = {-1, -1};
+    int oldWins[2] = {0, 0};
+    unsigned int oldHash[2] = {0, 0};
+    int wins[2] = {0, 0};
+    char oldBuf[MAX_STRING_CHARS];
+    char buf[128];
+    int count, i;
+
+    if (g_gametype.integer != GT_DUEL) {
+        if (last[0]) {
+            last[0] = '\0';
+            trap_SetConfigstring(CS_DUEL_MAPSCORE, "");
+        }
+        return;
+    }
+    count = G_DuelMapWinsPlayers(slots);
+    if (count >= 2) {
+        trap_Cvar_VariableStringBuffer("g_duelMapWins", oldBuf, sizeof(oldBuf));
+        if (sscanf(oldBuf, "%d:%d:%u;%d:%d:%u",
+                   &oldSlot[0], &oldWins[0], &oldHash[0],
+                   &oldSlot[1], &oldWins[1], &oldHash[1]) == 6) {
+            qboolean same = qtrue;
+            for (i = 0; i < 2; i++) {
+                unsigned int h = G_DuelNameHash(level.clients[slots[i]].pers.netname);
+                if (oldSlot[0] == slots[i] && oldHash[0] == h) {
+                    wins[i] = oldWins[0];
+                } else if (oldSlot[1] == slots[i] && oldHash[1] == h) {
+                    wins[i] = oldWins[1];
+                } else {
+                    same = qfalse;
+                }
+            }
+            if (!same) {
+                wins[0] = wins[1] = 0;
+            }
+        }
+        Com_sprintf(buf, sizeof(buf), "%d:%d;%d:%d", slots[0], wins[0], slots[1], wins[1]);
+    } else {
+        buf[0] = '\0';
+    }
+    if (Q_stricmp(last, buf)) {
+        Q_strncpyz(last, buf, sizeof(last));
+        trap_SetConfigstring(CS_DUEL_MAPSCORE, buf);
+    }
 }
 
 void ExitLevel(void) {
@@ -2347,9 +2568,20 @@ void ExitLevel(void) {
                 level.restarted = qtrue;
             } else {
                 if (level.intermissionMapConfigs[bestMap][0]) {
+                    if (g_ruleset.string[0]) {
+                        trap_Cvar_Set("nextmap", va("map %s %s %s",
+                                      level.intermissionMapNames[bestMap],
+                                      level.intermissionMapConfigs[bestMap],
+                                      g_ruleset.string));
+                    } else {
+                        trap_Cvar_Set("nextmap", va("map %s %s",
+                                      level.intermissionMapNames[bestMap],
+                                      level.intermissionMapConfigs[bestMap]));
+                    }
+                } else if (g_ruleset.string[0]) {
                     trap_Cvar_Set("nextmap", va("map %s %s",
                                   level.intermissionMapNames[bestMap],
-                                  level.intermissionMapConfigs[bestMap]));
+                                  g_ruleset.string));
                 } else {
                     trap_Cvar_Set("nextmap", va("map %s",
                                   level.intermissionMapNames[bestMap]));
@@ -2479,6 +2711,7 @@ void LogExit(int isShutdown, int restart, const char* string) {
             cl->sess.prevScore = cl->ps.persistant[PERS_SCORE];
         }
     }
+    G_DuelMapWinsRecord();
     STAT_MatchEnd(isShutdown, restart, string);
 
     level.gameStatsReported = qtrue;
@@ -2585,6 +2818,8 @@ void CheckExitRules(void) {
     case GT_CA:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         return;
     case GT_FREEZE:
         if ( level.roundState.eCurrent != 0 ) {
@@ -2681,7 +2916,8 @@ void CheckExitRules(void) {
         }
     }
 
-    if ( g_mercylimit.integer && g_gametype.integer >= GT_TEAM && g_gametype.integer != GT_RR ) {
+    if ( g_mercylimit.integer && g_gametype.integer >= GT_TEAM && g_gametype.integer != GT_RR &&
+         g_gametype.integer != GT_WIPEOUT && g_gametype.integer != GT_SLIPGATE ) {
         int mercyTime = g_mercytime.integer * 60000 + level.timeOvertime;
         if ( level.time - level.startTime >= mercyTime ) {
             int diff = level.teamScores[TEAM_RED] - level.teamScores[TEAM_BLUE];
@@ -2752,6 +2988,8 @@ static const char* G_AutoActionGameType(int gametype) {
         case GT_DOMINATION: return "DOM";
         case GT_AD: return "AD";
         case GT_RR: return "RR";
+        case GT_WIPEOUT: return "WIPEOUT";
+        case GT_SLIPGATE: return "SLIPGATE";
         default: return "ERR";
     }
 }
@@ -3019,7 +3257,7 @@ qboolean CheckForfeitConditions(gentity_t *ent, int mode) {
         if (g_gametype.integer == GT_FFA || g_gametype.integer == GT_RACE ||
             g_gametype.integer == GT_RR) {
             const char *gtName;
-            if (g_gametype.integer < 13) {
+            if (g_gametype.integer >= 0 && g_gametype.integer < GT_MAX_GAME_TYPE) {
                 gtName = gametypeDisplayNames[g_gametype.integer];
             } else {
                 gtName = "Unknown Gametype";
@@ -3720,7 +3958,8 @@ void G_RunFrame(int levelTime) {
     G_CheckPlayQueueChanged();
 
     if (g_gametype.integer == GT_CA || g_gametype.integer == GT_FREEZE ||
-        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR) {
+        g_gametype.integer == GT_AD || g_gametype.integer == GT_RR ||
+        g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE) {
         G_UpdateTeamCounts();
     }
 
@@ -3771,6 +4010,10 @@ void G_RunFrame(int levelTime) {
         }
     } else if (g_gametype.integer == GT_FREEZE) {
         Freeze_Think();
+    } else if (g_gametype.integer == GT_WIPEOUT) {
+        WI_Think();
+    } else if (g_gametype.integer == GT_SLIPGATE) {
+        SG_Think();
     }
 
     CheckExitRules();
@@ -3784,4 +4027,6 @@ void G_RunFrame(int levelTime) {
 
     CheckCvars();
 
+    G_DuelMapWinsPublish();
+    G_SpawnPeekFrame();
 }

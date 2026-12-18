@@ -1,4 +1,4 @@
-#include "g_local.h"
+﻿#include "g_local.h"
 
 void ClientBegin_RoundBased(gentity_t* ent) {
     gclient_t* client = ent->client;
@@ -232,6 +232,9 @@ qboolean G_ClientAlwaysInSnapshot(int viewerNum, int clientNum) {
         !OnSameTeam(&g_entities[viewerNum], &g_entities[clientNum])) {
         return qtrue;
     }
+    if (g_champions.integer && level.clients[viewerNum].sightUntil > level.time) {
+        return qtrue;
+    }
     return qfalse;
 }
 
@@ -341,5 +344,55 @@ void SendScoreboardMessageToTeam(int team) {
         if (cl->pers.connected == CON_CONNECTED && cl->sess.sessionTeam == team) {
             trap_SendServerCommand(i, NULL);
         }
+    }
+}
+
+void SendScoreboardDamageMessage(gentity_t *ent) {
+    char buf[1024];
+    char entry[64];
+    int i, len, count = 0;
+
+    if (!ent || !ent->client || !ent->client->pers.qzClient) {
+        return;
+    }
+
+    len = Com_sprintf(buf, sizeof(buf), "scores_dmg");
+
+    for (i = 0; i < level.numConnectedClients; i++) {
+        int clientNum = level.sortedClients[i];
+        gclient_t *cl = &level.clients[clientNum];
+        int dealt, taken, n;
+
+        if (cl->pers.connected != CON_CONNECTED) {
+            continue;
+        }
+
+        dealt = cl->expandedStats.totalDamageDealt;
+        taken = cl->expandedStats.totalDamageTaken;
+        if (g_gametype.integer == GT_CA || g_gametype.integer == GT_WIPEOUT ||
+            g_gametype.integer == GT_SLIPGATE) {
+            dealt += cl->pers.teamCarry.damageDealt;
+            taken += cl->pers.teamCarry.damageTaken;
+        }
+        if (dealt < 0) {
+            dealt = 0;
+        }
+        if (taken < 0) {
+            taken = 0;
+        }
+
+        n = Com_sprintf(entry, sizeof(entry), " %i %i %i", clientNum, dealt, taken);
+        if (count > 0 && len + n >= (int)sizeof(buf)) {
+            trap_SendServerCommand(ent - g_entities, buf);
+            len = Com_sprintf(buf, sizeof(buf), "scores_dmg");
+            count = 0;
+        }
+        Q_strcat(buf, sizeof(buf), entry);
+        len += n;
+        count++;
+    }
+
+    if (count > 0) {
+        trap_SendServerCommand(ent - g_entities, buf);
     }
 }

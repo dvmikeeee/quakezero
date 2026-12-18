@@ -104,7 +104,7 @@ void UI_LoadArenas(void) {
     int numdirs;
     vmCvar_t arenasFile;
     char filename[128];
-    char dirlist[1024];
+    char dirlist[8192];
     char* dirptr;
     int i;
     int dirlen;
@@ -118,7 +118,7 @@ void UI_LoadArenas(void) {
         UI_LoadArenasFromFile("scripts/arenas.txt");
     }
 
-    numdirs = trap_FS_GetFileList("scripts", ".arena", dirlist, 1024);
+    numdirs = trap_FS_GetFileList("scripts", ".arena", dirlist, sizeof(dirlist));
     dirptr = dirlist;
     for (i = 0; i < numdirs; i++, dirptr += dirlen + 1) {
         dirlen = strlen(dirptr);
@@ -203,6 +203,16 @@ void UI_LoadArenasIntoMapList(void) {
             }
             if (strstr(type, "rr")) {
                 uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << GT_RR);
+            }
+            if (strstr(type, "wipeout") || strstr(type, "wo")) {
+                uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << GT_WIPEOUT);
+            }
+            if (strstr(type, "slipgate") || strstr(type, "sg")) {
+                uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << GT_SLIPGATE);
+            }
+            /* Generic team maps are playable in the new modes even without dedicated tags. */
+            if (strstr(type, "tdm") || strstr(type, "ca")) {
+                uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << GT_WIPEOUT) | (1 << GT_SLIPGATE);
             }
         } else {
             uiInfo.mapList[uiInfo.mapCount].typeBits |= (1 << GT_FFA);

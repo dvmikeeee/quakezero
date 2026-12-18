@@ -21,6 +21,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 #include "cg_local.h"
 
+static qboolean CG_LiveChampions(void) {
+    const char* info = CG_ConfigString(CS_SERVERINFO);
+    return (qboolean)(atoi(Info_ValueForKey(info, "g_champions")) != 0);
+}
+
 char* cg_customSoundNames[MAX_CUSTOM_SOUNDS] = {
     "*death1.wav",
     "*death2.wav",
@@ -666,7 +671,7 @@ static void CG_ResolveModelForClient(clientInfo_t* ci, int clientNum) {
             viewerTeam = cgs.clientinfo[viewerClient].team;
         }
 
-        if (!cgs.playermodelOverride[0]) {
+        if (!CG_LiveChampions() && !cgs.playermodelOverride[0]) {
             if (cgs.gametype < GT_TEAM || !(cg.predictedPlayerState.pm_type & 2) ||
                 (cg.predictedPlayerState.pm_flags & PMF_FOLLOW) || viewerTeam == TEAM_RED || viewerTeam == TEAM_BLUE) {
                 if (cgs.gametype == GT_DUEL) {
@@ -692,7 +697,7 @@ static void CG_ResolveModelForClient(clientInfo_t* ci, int clientNum) {
             }
         }
 
-        if (cgs.gametype == GT_RR && (cgs.customSettings & 0x4000000) && ci->team == TEAM_RED) {
+        if (!CG_LiveChampions() && cgs.gametype == GT_RR && (cgs.customSettings & 0x4000000) && ci->team == TEAM_RED) {
             forcedModel = "bones";
             forcedSkin = "bones";
         }
@@ -762,18 +767,25 @@ static qboolean CG_BuildClientInfo(int clientNum, const char* configstring, clie
     const char* v;
     char* p;
     qboolean own = qfalse;
+    char fullName[MAX_STRING_CHARS];
+    char fullTag[MAX_STRING_CHARS];
 
     memset(&newInfo, 0, sizeof(newInfo));
 
     v = Info_ValueForKey(configstring, "cn");
-    Q_strncpyz(newInfo.clanTag, "^7", sizeof(newInfo.clanTag));
-    Q_strcat(newInfo.clanTag, sizeof(newInfo.clanTag), v);
-    Q_strcat(newInfo.clanTag, sizeof(newInfo.clanTag), "^7");
+    fullTag[0] = '\0';
+    Q_strcat(fullTag, sizeof(fullTag), "^7");
+    Q_strcat(fullTag, sizeof(fullTag), v);
+    Q_strcat(fullTag, sizeof(fullTag), "^7");
+    Q_UTF8_TruncateBytes(newInfo.clanTag, fullTag, sizeof(newInfo.clanTag));
+
+    fullName[0] = '\0';
     if (v[0]) {
-        Q_strncpyz(newInfo.name, v, sizeof(newInfo.name));
-        Q_strcat(newInfo.name, sizeof(newInfo.name), "^7 ");
+        Q_strcat(fullName, sizeof(fullName), v);
+        Q_strcat(fullName, sizeof(fullName), "^7 ");
     }
-    Q_strcat(newInfo.name, sizeof(newInfo.name), Info_ValueForKey(configstring, "n"));
+    Q_strcat(fullName, sizeof(fullName), Info_ValueForKey(configstring, "n"));
+    Q_UTF8_TruncateBytes(newInfo.name, fullName, sizeof(newInfo.name));
 
     Q_strncpyz(newInfo.clanName, Info_ValueForKey(configstring, "xcn"), sizeof(newInfo.clanName));
     Q_strncpyz(newInfo.country, Info_ValueForKey(configstring, "c"), sizeof(newInfo.country));
@@ -806,6 +818,7 @@ static qboolean CG_BuildClientInfo(int clientNum, const char* configstring, clie
     newInfo.privileges = atoi(Info_ValueForKey(configstring, "p"));
     newInfo.specOnly = atoi(Info_ValueForKey(configstring, "so"));
     newInfo.playQueue = atoi(Info_ValueForKey(configstring, "pq"));
+    newInfo.champion = atoi(Info_ValueForKey(configstring, "ch"));
 
     Q_strncpyz(newInfo.modelName, Info_ValueForKey(configstring, "model"), sizeof(newInfo.modelName));
 
@@ -1821,7 +1834,9 @@ static qboolean CG_PlayerShadow(centity_t* cent, float* shadowPlane) {
         return qfalse;
     }
 
-    if (cent->currentState.powerups & (1 << PW_INVIS)) {
+    if ((cent->currentState.powerups & (1 << PW_INVIS)) ||
+        (cent->currentState.eFlags & EF_CHAMPION_INVIS70) ||
+        cent->currentState.frame == CHAMPION_DRONE_SEATED_FRAME) {
         return qfalse;
     }
 
@@ -1932,8 +1947,20 @@ void CG_AddRefEntityWithPowerups(refEntity_t* ent, entityState_t* state, int tea
         return;
     }
 
+    if (state->frame == CHAMPION_DRONE_SEATED_FRAME) {
+        ent->customShader = cgs.media.invisShader;
+        ent->shaderRGBA[3] = 140;
+        trap_R_AddRefEntityToScene(ent);
+        return;
+    }
     if (state->powerups & (1 << PW_INVIS)) {
         ent->customShader = cgs.media.invisShader;
+        trap_R_AddRefEntityToScene(ent);
+        return;
+    }
+    if (state->eFlags & EF_CHAMPION_INVIS70) {
+        ent->customShader = cgs.media.invisShader;
+        ent->shaderRGBA[3] = 77;
         trap_R_AddRefEntityToScene(ent);
         return;
     }
@@ -2080,6 +2107,13 @@ static qboolean CG_PlayerTeamSkins(centity_t* cent, refEntity_t* legs, refEntity
         Color_UnpackScale(legs, cg_deadBodyColor.integer, scale);
         Color_UnpackScale(torso, cg_deadBodyColor.integer, scale);
         Color_UnpackScale(head, cg_deadBodyColor.integer, scale);
+        return useEnemy;
+    }
+
+    if (CG_LiveChampions()) {
+        legs->shaderRGBA[0] = legs->shaderRGBA[1] = legs->shaderRGBA[2] = legs->shaderRGBA[3] = 255;
+        torso->shaderRGBA[0] = torso->shaderRGBA[1] = torso->shaderRGBA[2] = torso->shaderRGBA[3] = 255;
+        head->shaderRGBA[0] = head->shaderRGBA[1] = head->shaderRGBA[2] = head->shaderRGBA[3] = 255;
         return useEnemy;
     }
 
@@ -2401,7 +2435,8 @@ static void CG_AddEnemyOutline(const refEntity_t* part, const centity_t* cent, q
 
     level = cg_enemyOutline.integer;
     if (level <= 0 || !enemy || !part->hModel || cent->currentState.number == cg.snap->ps.clientNum ||
-        (cent->currentState.eFlags & EF_DEAD) ||
+        (cent->currentState.eFlags & (EF_DEAD | EF_CHAMPION_INVIS70)) ||
+        cent->currentState.frame == CHAMPION_DRONE_SEATED_FRAME ||
         (cent->currentState.powerups & ((1 << PW_INVIS) | (1 << PW_FREEZE)))) {
         return;
     }
@@ -2446,6 +2481,7 @@ void CG_Player(centity_t* cent) {
     int t;
     float c;
     float angle;
+    float champScale;
     vec3_t dir, angles;
     qboolean enemy;
 
@@ -2459,10 +2495,19 @@ void CG_Player(centity_t* cent) {
         return;
     }
 
+    champScale = 1.0f;
+    if (cent->currentState.eFlags & EF_CHAMPION_HITBOX_SMALL) {
+        champScale = 0.94f;
+    } else if (cent->currentState.eFlags & EF_CHAMPION_HITBOX_LARGE) {
+        champScale = 1.08f;
+    }
+
     renderfx = 0;
     if (cent->currentState.number == cg.snap->ps.clientNum) {
         if (!cg.renderingThirdPerson) {
-            renderfx = RF_THIRD_PERSON;
+            if (!CG_ChampionDroneControlling(&cg.predictedPlayerState)) {
+                renderfx = RF_THIRD_PERSON;
+            }
         } else {
             if (cg_cameraMode.integer) {
                 return;
@@ -2494,28 +2539,34 @@ void CG_Player(centity_t* cent) {
     if (cgs.gametype == GT_HARVESTER) {
         CG_PlayerTokens(cent, renderfx);
     }
-    if (cg_scalePlayerModelsToBB.integer && ci->modelScale != 1.0f) {
-        int k;
-        float s = ci->modelScale;
-        for (k = 0; k < 3; k++) {
-            VectorScale(legs.axis[k], s, legs.axis[k]);
-            VectorScale(torso.axis[k], s, torso.axis[k]);
-            VectorScale(head.axis[k], s, head.axis[k]);
+    {
+        float modelScale = 1.0f;
+        float totalScale;
+        if (cg_scalePlayerModelsToBB.integer && ci->modelScale != 1.0f) {
+            modelScale = ci->modelScale;
+        }
+        totalScale = modelScale * champScale;
+        if (totalScale != 1.0f) {
+            int k;
+            for (k = 0; k < 3; k++) {
+                VectorScale(legs.axis[k], totalScale, legs.axis[k]);
+                VectorScale(torso.axis[k], totalScale, torso.axis[k]);
+                VectorScale(head.axis[k], totalScale, head.axis[k]);
+            }
+        }
+        legs.hModel = ci->legsModel;
+        legs.customSkin = ci->legsSkin;
+
+        VectorCopy(cent->lerpOrigin, legs.origin);
+        VectorCopy(cent->lerpOrigin, legs.lightingOrigin);
+        if (totalScale != 1.0f) {
+            /* keep the scaled feet planted on the entity's ground plane */
+            legs.origin[2] -= (24.0f - totalScale * 24.0f);
+            legs.lightingOrigin[2] = legs.origin[2];
         }
     }
-
-    legs.hModel = ci->legsModel;
-    legs.customSkin = ci->legsSkin;
-
-    VectorCopy(cent->lerpOrigin, legs.origin);
-
-    VectorCopy(cent->lerpOrigin, legs.lightingOrigin);
     legs.shadowPlane = shadowPlane;
     legs.renderfx = renderfx;
-    if (cg_scalePlayerModelsToBB.integer && ci->modelScale != 1.0f) {
-        legs.origin[2] -= (24.0f - ci->modelScale * 24.0f);
-        legs.lightingOrigin[2] = legs.origin[2];
-    }
     VectorCopy(legs.origin, legs.oldorigin);
 
     CG_AddRefEntityWithPowerups(&legs, &cent->currentState, ci->team);

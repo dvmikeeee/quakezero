@@ -188,7 +188,7 @@ typedef struct {
     char wasRefused[132];
 } challenge_t;
 
-#define NUM_FACTORY_GAMETYPES 13
+#define NUM_FACTORY_GAMETYPES 15
 #define MAX_ARENA_INFOS 1024
 #define MAX_FACTORIES 1024
 #define MAX_FACTORY_TAGS 8
@@ -342,8 +342,14 @@ int SV_NumFactories(void);
 const factory_t* SV_FactoryByNum(int num);
 void SV_PrintValidFactories(void);
 void SV_ReloadFactories_f(void);
-void SV_ApplyFactory(factory_t* factory);
+void SV_ApplyFactory(factory_t* factory, qboolean force);
 void SV_RestoreFactoryCvars(const factory_t* factory);
+
+void SV_LoadRulesets(void);
+qboolean SV_RulesetIsValid(const char* name);
+qboolean SV_ApplyRuleset(const char* name);
+void SV_ClearRuleset(void);
+const char* SV_GetRuleset(void);
 
 void SV_LoadMapPool(const char* filename);
 void SV_ReloadMapPool_f(void);

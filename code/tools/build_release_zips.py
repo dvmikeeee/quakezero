@@ -4,11 +4,11 @@ import sys
 import zipfile
 
 PLATFORM_OUT = {
-    'engine-linux-x86_64':  'quakezero-linux-x86_64.zip',
-    'engine-linux-arm64':   'quakezero-linux-arm64.zip',
-    'engine-windows-x64':   'quakezero-windows-x64.zip',
-    'engine-windows-arm64': 'quakezero-windows-arm64.zip',
-    'engine-macos-arm64':   'quakezero-macos-arm64.zip',
+    'engine-linux-x86_64':  'ironveil-linux-x86_64.zip',
+    'engine-linux-arm64':   'ironveil-linux-arm64.zip',
+    'engine-windows-x64':   'ironveil-windows-x64.zip',
+    'engine-windows-arm64': 'ironveil-windows-arm64.zip',
+    'engine-macos-arm64':   'ironveil-macos-arm64.zip',
 }
 
 LAYER_SHARED = {
@@ -19,18 +19,18 @@ LAYER_SHARED = {
     'engine-macos-arm64':   False,
 }
 
-ROOT_KEEP = ('baseqz', 'quakezero-launcher', 'quakezero-launcher.exe', 'quakezero-launcher.app')
+ROOT_KEEP = ('baseqz', 'ironveil-launcher', 'ironveil-launcher.exe', 'ironveil-launcher.app')
 
 BRIDGE = {
-    'quakezero-launcher.exe': 'ioquakelive-launcher.exe',
-    'quakezero-launcher': 'ioquakelive-launcher',
+    'ironveil-launcher.exe': 'ioquakelive-launcher.exe',
+    'ironveil-launcher': 'ioquakelive-launcher',
 }
 for arch in ('x86_64', 'arm64'):
     for ext in ('.exe', ''):
         for kind in ('', '-vulkan'):
-            BRIDGE[f'bin/quakezero{kind}.{arch}{ext}'] = f'bin/ioquakelive{kind}.{arch}{ext}'
+            BRIDGE[f'bin/ironveil{kind}.{arch}{ext}'] = f'bin/ioquakelive{kind}.{arch}{ext}'
 
-MAC_LAUNCHER = 'quakezero-launcher.app/Contents/MacOS/quakezero-launcher'
+MAC_LAUNCHER = 'ironveil-launcher.app/Contents/MacOS/ironveil-launcher'
 MAC_HANDOFF = f'''#!/bin/sh
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 exec "$root/{MAC_LAUNCHER}" "$@"
@@ -38,7 +38,7 @@ exec "$root/{MAC_LAUNCHER}" "$@"
 
 
 def legacy_name(name):
-    return name.replace('quakezero-', 'ioquakelive-', 1)
+    return name.replace('ironveil-', 'ioquakelive-', 1)
 
 
 def add_file(zf, name, data, mode):
@@ -73,7 +73,7 @@ def build_one(engine_dir, shared_dir, out_path, layer_shared, version, legacy=Fa
     print(f'building {out_path}')
     with zipfile.ZipFile(out_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         if version:
-            zf.comment = f'{"ioquakelive" if legacy else "quakezero"} {version}'.encode('ascii')
+            zf.comment = f'{"ioquakelive" if legacy else "ironveil"} {version}'.encode('ascii')
         add_tree(zf, engine_dir, '', legacy=legacy)
         if legacy and os.path.isfile(os.path.join(engine_dir, *MAC_LAUNCHER.split('/'))):
             add_file(zf, 'ioquakelive-launcher.app/Contents/MacOS/ioquakelive-launcher', MAC_HANDOFF, 0o100755)

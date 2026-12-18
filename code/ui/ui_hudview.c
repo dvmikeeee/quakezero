@@ -171,7 +171,7 @@ static qboolean HV_TeamGame(void) {
 
 static qboolean HV_RoundGame(void) {
     return hvScene.gametype == GT_CA || hvScene.gametype == GT_FREEZE || hvScene.gametype == GT_AD ||
-           hvScene.gametype == GT_RR;
+           hvScene.gametype == GT_RR || hvScene.gametype == GT_WIPEOUT || hvScene.gametype == GT_SLIPGATE;
 }
 
 static qboolean HV_FlagGame(void) {
@@ -189,6 +189,8 @@ static int HV_Score(int which) {
         case GT_FREEZE:
         case GT_AD:
         case GT_RR:
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
             return which ? 5 : 7;
         default:
             return which ? 17 : 23;
@@ -638,6 +640,10 @@ static const char* HV_GametypeName(void) {
             return "Attack & Defend";
         case GT_RR:
             return "Red Rover";
+        case GT_WIPEOUT:
+            return "Wipeout";
+        case GT_SLIPGATE:
+            return "Slipgate";
         default:
             return "";
     }
@@ -666,6 +672,10 @@ static const char* HV_GametypeIcon(void) {
         case GT_DOMINATION:
             return "ui/assets/hud/dom";
         case GT_AD:
+            return "ui/assets/hud/ad";
+        case GT_WIPEOUT:
+            return "ui/assets/hud/ca";
+        case GT_SLIPGATE:
             return "ui/assets/hud/ad";
         default:
             return "ui/assets/hud/rr";

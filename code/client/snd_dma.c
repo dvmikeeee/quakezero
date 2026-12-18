@@ -89,8 +89,11 @@ void S_Base_SoundInfo(void) {
     Com_Printf("%5d stereo\n", dma.channels - 1);
     Com_Printf("%5d samples\n", dma.samples);
     Com_Printf("%5d samplebits\n", dma.samplebits);
+    Com_Printf("%5s sample format\n", dma.isfloat ? "float" : "PCM");
     Com_Printf("%5d submission_chunk\n", dma.submission_chunk);
     Com_Printf("%5d speed\n", dma.speed);
+    Com_Printf("%5d frames\n", dma.channels > 0 ? dma.samples / dma.channels : 0);
+    Com_Printf("%5.3f buffer duration (seconds)\n", (dma.speed > 0 && dma.channels > 0) ? (double)(dma.samples / dma.channels) / dma.speed : 0.0);
     Com_Printf("0x%x dma buffer\n", (unsigned int)(intptr_t)dma.buffer);
     if (s_backgroundStream) {
         Com_Printf("Background file: %s\n", s_backgroundLoop);
@@ -672,7 +675,6 @@ void S_Base_RawSamples(int stream, int samples, int rate, int width, int s_chann
     int i;
     int src, dst;
     float scale;
-    int intVolumeLeft, intVolumeRight;
     portable_samplepair_t* rawsamples;
 
     if (!s_soundStarted || s_soundMuted) {
@@ -686,79 +688,83 @@ void S_Base_RawSamples(int stream, int samples, int rate, int width, int s_chann
     rawsamples = s_rawsamples[stream];
 
     {
-        int leftvol, rightvol;
+        float gainLeft, gainRight;
 
         if (entityNum >= 0 && entityNum < MAX_GENTITIES) {
+            int leftvol, rightvol;
+
             S_SpatializeOrigin(loopSounds[entityNum].origin, 256, &leftvol, &rightvol);
+            gainLeft = ((float)leftvol * (1.0f / 256.0f)) * volume * s_volume->value;
+            gainRight = ((float)rightvol * (1.0f / 256.0f)) * volume * s_volume->value;
         } else {
-            leftvol = rightvol = 256;
+            gainLeft = gainRight = volume * s_volume->value;
         }
 
-        intVolumeLeft = leftvol * volume * s_volume->value;
-        intVolumeRight = rightvol * volume * s_volume->value;
-    }
+        if (s_rawend[stream] < s_soundtime) {
+            Com_DPrintf("S_Base_RawSamples: resetting minimum: %i < %i\n", s_rawend[stream], s_soundtime);
+            s_rawend[stream] = s_soundtime;
+        }
 
-    if (s_rawend[stream] < s_soundtime) {
-        Com_DPrintf("S_Base_RawSamples: resetting minimum: %i < %i\n", s_rawend[stream], s_soundtime);
-        s_rawend[stream] = s_soundtime;
-    }
+        scale = (float)rate / dma.speed;
 
-    scale = (float)rate / dma.speed;
-
-    if (s_channels == 2 && width == 2) {
-        if (scale == 1.0) {
-            for (i = 0; i < samples; i++) {
-                dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
-                s_rawend[stream]++;
-                rawsamples[dst].left = ((short*)data)[i * 2] * intVolumeLeft;
-                rawsamples[dst].right = ((short*)data)[i * 2 + 1] * intVolumeRight;
-            }
-        } else {
+        if (s_channels == 2 && width == 2) {
             for (i = 0;; i++) {
-                src = i * scale;
-                if (src >= samples)
+                float l, r;
+
+                src = (int)(i * scale);
+                if (src >= samples) {
                     break;
+                }
                 dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
                 s_rawend[stream]++;
-                rawsamples[dst].left = ((short*)data)[src * 2] * intVolumeLeft;
-                rawsamples[dst].right = ((short*)data)[src * 2 + 1] * intVolumeRight;
+                l = ((const short*)data)[src * 2] * (1.0f / 32768.0f);
+                r = ((const short*)data)[src * 2 + 1] * (1.0f / 32768.0f);
+                rawsamples[dst].left = l * gainLeft;
+                rawsamples[dst].right = r * gainRight;
             }
-        }
-    } else if (s_channels == 1 && width == 2) {
-        for (i = 0;; i++) {
-            src = i * scale;
-            if (src >= samples)
-                break;
-            dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
-            s_rawend[stream]++;
-            rawsamples[dst].left = ((short*)data)[src] * intVolumeLeft;
-            rawsamples[dst].right = ((short*)data)[src] * intVolumeRight;
-        }
-    } else if (s_channels == 2 && width == 1) {
-        intVolumeLeft *= 256;
-        intVolumeRight *= 256;
+        } else if (s_channels == 1 && width == 2) {
+            for (i = 0;; i++) {
+                float v;
 
-        for (i = 0;; i++) {
-            src = i * scale;
-            if (src >= samples)
-                break;
-            dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
-            s_rawend[stream]++;
-            rawsamples[dst].left = ((char*)data)[src * 2] * intVolumeLeft;
-            rawsamples[dst].right = ((char*)data)[src * 2 + 1] * intVolumeRight;
-        }
-    } else if (s_channels == 1 && width == 1) {
-        intVolumeLeft *= 256;
-        intVolumeRight *= 256;
+                src = (int)(i * scale);
+                if (src >= samples) {
+                    break;
+                }
+                dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
+                s_rawend[stream]++;
+                v = ((const short*)data)[src] * (1.0f / 32768.0f);
+                rawsamples[dst].left = v * gainLeft;
+                rawsamples[dst].right = v * gainRight;
+            }
+        } else if (s_channels == 2 && width == 1) {
+            for (i = 0;; i++) {
+                float l, r;
 
-        for (i = 0;; i++) {
-            src = i * scale;
-            if (src >= samples)
-                break;
-            dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
-            s_rawend[stream]++;
-            rawsamples[dst].left = (((byte*)data)[src] - 128) * intVolumeLeft;
-            rawsamples[dst].right = (((byte*)data)[src] - 128) * intVolumeRight;
+                src = (int)(i * scale);
+                if (src >= samples) {
+                    break;
+                }
+                dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
+                s_rawend[stream]++;
+                l = ((float)((int)data[src * 2] - 128)) * (1.0f / 128.0f);
+                r = ((float)((int)data[src * 2 + 1] - 128)) * (1.0f / 128.0f);
+                rawsamples[dst].left = l * gainLeft;
+                rawsamples[dst].right = r * gainRight;
+            }
+        } else if (s_channels == 1 && width == 1) {
+            for (i = 0;; i++) {
+                float v;
+
+                src = (int)(i * scale);
+                if (src >= samples) {
+                    break;
+                }
+                dst = s_rawend[stream] & (MAX_RAW_SAMPLES - 1);
+                s_rawend[stream]++;
+                v = ((float)((int)data[src] - 128)) * (1.0f / 128.0f);
+                rawsamples[dst].left = v * gainLeft;
+                rawsamples[dst].right = v * gainRight;
+            }
         }
     }
 
@@ -823,7 +829,7 @@ void S_Base_VoiceSamples(int client, int samples, int rate, const short* data, f
             count = i;
             break;
         }
-        ch->samples[(ch->end + i) & (MAX_VOICE_SAMPLES - 1)] = data[src];
+        ch->samples[(ch->end + i) & (MAX_VOICE_SAMPLES - 1)] = data[src] * (1.0f / 32768.0f);
     }
     ch->end += count;
 }
@@ -1182,6 +1188,7 @@ qboolean S_Base_ReopenDevice(void) {
     int speed = dma.speed;
     int channels = dma.channels;
     int samplebits = dma.samplebits;
+    int isfloat = dma.isfloat;
 
     if (!s_soundStarted) {
         return qfalse;
@@ -1192,7 +1199,7 @@ qboolean S_Base_ReopenDevice(void) {
         s_soundStarted = 0;
         return qfalse;
     }
-    if (dma.speed != speed || dma.channels != channels || dma.samplebits != samplebits) {
+    if (dma.speed != speed || dma.channels != channels || dma.samplebits != samplebits || dma.isfloat != isfloat) {
         return qfalse;
     }
 

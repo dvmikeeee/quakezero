@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 
@@ -90,6 +90,14 @@ void CG_DrawSpectatorHud(void) {
         return;
     }
 
+    if (CG_IronSpectatorHudActive()) {
+        CG_DrawIronSpectatorHud();
+        if (!cg.showScores) {
+            CG_DrawChat(5, 287, 634, 120, 1.0f);
+        }
+        return;
+    }
+
     menu = menuSpecFollowHud;
     if (!menu || !(cg.snap->ps.pm_flags & PMF_FOLLOW)) {
         menu = menuSpecHud;
@@ -101,7 +109,7 @@ void CG_DrawSpectatorHud(void) {
     Menu_Paint(menuSpecBlueTop, qtrue);
     Menu_Paint(menuSpecBlueBottom, qtrue);
 
-    if (!cg.scoreBoardShowing) {
+    if (!cg.scoreBoardShowing && !cg.showScores) {
         CG_DrawChat(5, 287, 634, 120, 1.0f);
     }
 }
@@ -775,44 +783,6 @@ static const char* CG_FPSText(void) {
 	return va("FPS: %i", shown);
 }
 
-static const char* CG_FightAccuracyText(void) {
-	static int client = -1, weapon = -1, ammo, hits, shots, hit, last;
-	const playerState_t* ps = &cg.snap->ps;
-	int w = ps->weapon;
-	int percent;
-
-	if (ps->clientNum != client || w != weapon || last > cg.time) {
-		client = ps->clientNum;
-		weapon = w;
-		ammo = ps->ammo[w];
-		hits = ps->persistant[PERS_HITS];
-		shots = hit = last = 0;
-		return NULL;
-	}
-	if (w != WP_LIGHTNING && w != WP_RAILGUN && w != WP_MACHINEGUN && w != WP_HMG && w != WP_CHAINGUN) {
-		ammo = ps->ammo[w];
-		hits = ps->persistant[PERS_HITS];
-		return NULL;
-	}
-	if (ammo > 0 && ps->ammo[w] >= 0 && ps->ammo[w] < ammo) {
-		if (cg.time - last > 3000) {
-			shots = hit = 0;
-		}
-		shots += ammo - ps->ammo[w];
-		last = cg.time;
-	}
-	if (ps->persistant[PERS_HITS] > hits) {
-		hit += ps->persistant[PERS_HITS] - hits;
-	}
-	ammo = ps->ammo[w];
-	hits = ps->persistant[PERS_HITS];
-	if (!shots || cg.time - last > 3000) {
-		return NULL;
-	}
-	percent = hit * 100 / shots;
-	return va("Accuracy: %i%%", percent > 100 ? 100 : percent);
-}
-
 static int CG_AddLatencyBoxes(infoBox_t* boxes, int n) {
 	char report[256];
 	char* parts[INFO_BOX_MAX];
@@ -871,22 +841,6 @@ static float CG_DrawInfoBoxes(float y, stereoFrame_t stereoFrame) {
 		if (s) {
 			n = CG_AddInfoBox(boxes, n, s);
 		}
-		if (cg_drawFPS.integer >= 2) {
-			char lows[32];
-			int low1 = 0, low01 = 0;
-
-			trap_Cvar_VariableStringBuffer("com_lowsReport", lows, sizeof(lows));
-			if (sscanf(lows, "%i %i", &low1, &low01) == 2 && low1 > 0) {
-				n = CG_AddInfoBox(boxes, n, va("1%% Low: %i", low1));
-				n = CG_AddInfoBox(boxes, n, va("0.1%% Low: %i", low01));
-			}
-		}
-	}
-	if (cg_drawAccuracy.integer) {
-		s = CG_FightAccuracyText();
-		if (s) {
-			n = CG_AddInfoBox(boxes, n, s);
-		}
 	}
 	n = CG_AddLatencyBoxes(boxes, n);
 	if (ch_drawSpectators.integer && cg.snap->ps.persistant[PERS_FOLLOWERS] > 0) {
@@ -918,6 +872,123 @@ static float CG_DrawInfoBoxes(float y, stereoFrame_t stereoFrame) {
 	return top + boxH + 1.0f;
 }
 
+static int CG_NameVisibleCount(const char* src) {
+	const char* p = src;
+	int count = 0;
+	int len;
+
+	if (!src) {
+		return 0;
+	}
+	while (*p) {
+		if (Q_IsColorString(p)) {
+			p += 2;
+			continue;
+		}
+		if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+			p++;
+			continue;
+		}
+		len = Q_UTF8_CharLen(p);
+		if (len <= 0) {
+			p++;
+			continue;
+		}
+		p += len;
+		count++;
+	}
+	return count;
+}
+
+static void CG_NamePrefix(char* dst, int dstSize, const char* src, int maxVisible, qboolean ellipsis) {
+	const char* p = src;
+	const char* q;
+	int out = 0, visible = 0, len, hasMore;
+
+	if (!dst || dstSize <= 0) {
+		return;
+	}
+	dst[0] = '\0';
+	if (!src) {
+		return;
+	}
+
+	while (*p && out < dstSize - 1) {
+		if (maxVisible >= 0 && visible >= maxVisible) {
+			break;
+		}
+		if (Q_IsColorString(p)) {
+			if (out + 2 > dstSize - 1) {
+				break;
+			}
+			dst[out++] = p[0];
+			dst[out++] = p[1];
+			p += 2;
+			continue;
+		}
+		if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+			p++;
+			continue;
+		}
+		len = Q_UTF8_CharLen(p);
+		if (len <= 0) {
+			p++;
+			continue;
+		}
+		if (out + len > dstSize - 1) {
+			break;
+		}
+		memcpy(dst + out, p, len);
+		out += len;
+		p += len;
+		visible++;
+	}
+
+	if (ellipsis) {
+		q = p;
+		hasMore = 0;
+		while (*q) {
+			if (Q_IsColorString(q)) {
+				q += 2;
+				continue;
+			}
+			if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7F) {
+				q++;
+				continue;
+			}
+			hasMore = 1;
+			break;
+		}
+		if (hasMore && out + 3 <= dstSize - 1) {
+			dst[out++] = '.';
+			dst[out++] = '.';
+			dst[out++] = '.';
+		}
+	}
+	dst[out] = '\0';
+}
+
+static void CG_FitNameToWidth(char* dst, int dstSize, const char* src, float scale, int fontIndex, int maxWidth) {
+	int count, keep;
+
+	if (!dst || dstSize <= 0) {
+		return;
+	}
+	dst[0] = '\0';
+	if (!src || maxWidth <= 0) {
+		return;
+	}
+
+	count = CG_NameVisibleCount(src);
+	for (keep = count; keep >= 0; keep--) {
+		CG_NamePrefix(dst, dstSize, src, keep, keep < count ? qtrue : qfalse);
+		if (CG_DrawTextWidth(dst, scale, 0, fontIndex) <= maxWidth) {
+			return;
+		}
+	}
+	dst[0] = '\0';
+}
+
 static float CG_DrawTeamOverlay(float y, qboolean right, qboolean upper) {
 	float size, h, textY;
 	int unit, lineHeight, skipClient;
@@ -930,8 +1001,7 @@ static float CG_DrawTeamOverlay(float y, qboolean right, qboolean upper) {
 	clientInfo_t* ci;
 	centity_t* cent;
 	gitem_t* item;
-	char name[40];
-	char cut[20];
+	char name[96];
 	char healthStr[16], armorStr[16];
 
 	size = cg_drawTeamOverlaySize.value;
@@ -955,7 +1025,8 @@ static float CG_DrawTeamOverlay(float y, qboolean right, qboolean upper) {
 		clientNum = sortedTeamPlayers[i];
 		ci = cgs.clientinfo + clientNum;
 		if (ci->infoValid && ci->team == cg.snap->ps.persistant[PERS_TEAM] && clientNum != skipClient) {
-			len = CG_DrawTextWidth(ci->name, size, 20, 1);
+			CG_NamePrefix(name, sizeof(name), ci->name, 20, qtrue);
+			len = CG_DrawTextWidth(name, size, 0, 1);
 			plyrs++;
 			if (len > nameWidth) {
 				nameWidth = len;
@@ -1029,13 +1100,10 @@ static float CG_DrawTeamOverlay(float y, qboolean right, qboolean upper) {
 		}
 
 		hcolor[0] = hcolor[1] = hcolor[2] = hcolor[3] = 1.0f;
-		Q_strncpyz(name, ci->name, sizeof(name));
-		if (CG_DrawStrlen(name) > 20) {
-			Q_strncpyz(cut, name, sizeof(cut));
-			Q_strncpyz(name, va("%s%s", cut, "..."), sizeof(name));
-		}
+		CG_NamePrefix(name, sizeof(name), ci->name, 20, qtrue);
 		textY = y + CG_DrawTextHeight(name, size, 0, 1);
-		CG_DrawText(x + unit, textY, 1, size, hcolor, name, 0, 20, ITEM_TEXTSTYLE_SHADOWED);
+		CG_DrawText(x + unit, textY, 1, size, hcolor, name, 0, 0, ITEM_TEXTSTYLE_SHADOWED);
+		trap_R_SetColor(NULL);
 
 		xx = x + unit * 2 + nameWidth;
 		if (cent->currentState.powerups & (1 << PW_FREEZE)) {
@@ -1268,7 +1336,7 @@ static void CG_DrawCgaz(void) {
 		return;
 	}
 
-	dt = cg.frametime * 0.001f;
+	dt = cg.realFrameTime * 0.001f;
 	if (!(cg.snap->ps.pm_flags & PMF_FOLLOW) && !cg.demoPlayback) {
 		cur = trap_GetCurrentCmdNumber();
 		trap_GetUserCmd(cur, &cmd);
@@ -2606,12 +2674,6 @@ static void CG_DrawCrosshairNames(void) {
 	float size, y;
 	char text[16];
 
-	if (cg.lastOwnFiringTime > cg.time) {
-		cg.lastOwnFiringTime = 0;
-	}
-	if (cg.predictedPlayerState.eFlags & EF_FIRING) {
-		cg.lastOwnFiringTime = cg.time;
-	}
 	if (!CG_CrosshairShown()) {
 		return;
 	}
@@ -2644,9 +2706,6 @@ static void CG_DrawCrosshairNames(void) {
 		opacity = cg_teammateCrosshairNamesOpacity.value;
 	} else {
 		if (!cg_enemyCrosshairNames.integer) {
-			return;
-		}
-		if (cg_enemyCrosshairNames.integer == 2 && cg.time - cg.lastOwnFiringTime < 500) {
 			return;
 		}
 		opacity = cg_enemyCrosshairNamesOpacity.value;
@@ -2712,7 +2771,7 @@ static int CG_OverheadTextWidth(const char* text, int fontIndex, float scale, in
 static void CG_DrawTeammateNames(void) {
 	static const vec4_t boxColor = {0.0f, 0.0f, 0.0f, 0.5f};
 	static const vec4_t armorColor = {0.0f, 0.625f, 1.0f, 1.0f};
-	int i, j, len, count, boxWidth, nameWidth, nameHeight, xoff, armorWidth;
+	int i, j, count, boxWidth, nameWidth, nameHeight, xoff, armorWidth;
 	int health, armor, maxHealth, localTeam;
 	qboolean sameTeam, spectator, frozen, showName, showBars;
 	float scale, fontSize, sx, sy, nx, ny, x, y, extra, barX, barY, iconX, iconY;
@@ -2723,9 +2782,7 @@ static void CG_DrawTeammateNames(void) {
 	centity_t* cent;
 	clientInfo_t* ci;
 	gitem_t* item;
-	char name[40], cut[40];
-	char* in;
-	char* out;
+	char name[96];
 
 	if (cg.predictedPlayerState.pm_type == PM_SPECTATOR && !(cg.predictedPlayerState.pm_flags & PMF_FOLLOW) &&
 		!cg_specNames.integer) {
@@ -2754,24 +2811,7 @@ static void CG_DrawTeammateNames(void) {
 			continue;
 		}
 
-		Q_strncpyz(name, ci->name, sizeof(name));
-		for (in = out = name; *in; in++) {
-			if (Q_IsColorString(in)) {
-				in++;
-			} else if ((unsigned char)*in >= ' ') {
-				*out++ = *in;
-			}
-		}
-		*out = 0;
-		len = strlen(name);
-		if (CG_OverheadTextWidth(name, 0, 0.12f, len) > cg_overheadNamesWidth.integer) {
-			do {
-				len--;
-			} while (len > 1 && CG_OverheadTextWidth(name, 0, 0.12f, len) > cg_overheadNamesWidth.integer);
-			Q_strncpyz(cut, name, len);
-			Q_strncpyz(name, va("%s%s", cut, "..."), sizeof(name));
-			len += 3;
-		}
+		CG_FitNameToWidth(name, sizeof(name), ci->name, 0.12f, 0, cg_overheadNamesWidth.integer);
 		nameWidth = CG_OverheadTextWidth(name, 1, 0.12f, 0);
 		nameHeight = CG_DrawTextHeight(name, 0.12f, 0, 1);
 		boxWidth = nameWidth > 11 ? nameWidth : 11;
@@ -2826,9 +2866,9 @@ static void CG_DrawTeammateNames(void) {
 			trap_R_DrawStretchPic(x - scale, y - scale - nameHeight * scale, boxWidth * scale + 2 * scale,
 								  nameHeight * scale + 2 * scale + extra, 0, 0, 0, 0, cgs.media.whiteShader);
 			trap_R_SetColor(colorBlack);
-			trap_R_Font_DrawString((int)(x + scale + xoff * scale), (int)(y + scale), name, CG_EngineFont(1), fontSize, len, NULL, 0);
+			trap_R_Font_DrawString((int)(x + scale + xoff * scale), (int)(y + scale), name, CG_EngineFont(1), fontSize, 0, NULL, TEXT_NORECOLOR);
 			trap_R_SetColor(textColor);
-			trap_R_Font_DrawString((int)(x + xoff * scale), (int)y, name, CG_EngineFont(1), fontSize, len, NULL, 0);
+			trap_R_Font_DrawString((int)(x + xoff * scale), (int)y, name, CG_EngineFont(1), fontSize, 0, NULL, 0);
 			trap_R_SetColor(NULL);
 		}
 
@@ -3042,7 +3082,9 @@ void CG_SetEndScoreboardMenu(void) {
 	case GT_DUEL:       menuScoreboard = Menus_FindByName("score_menu_duel");        menuEndScoreboard = Menus_FindByName("endscore_menu_duel"); break;
 	case GT_RACE:       menuScoreboard = Menus_FindByName("score_menu_race");        menuEndScoreboard = Menus_FindByName("endscore_menu_race"); break;
 	case GT_RR:         menuScoreboard = Menus_FindByName("score_menu_rr");          menuEndScoreboard = Menus_FindByName("endscore_menu_rr"); break;
-	case GT_TEAM:       menuScoreboard = Menus_FindByName("teamscore_menu_tdm");     menuEndScoreboard = Menus_FindByName("endteamscore_menu_tdm"); break;
+	case GT_TEAM:
+	case GT_WIPEOUT:
+	case GT_SLIPGATE:   menuScoreboard = Menus_FindByName("teamscore_menu_tdm");     menuEndScoreboard = Menus_FindByName("endteamscore_menu_tdm"); break;
 	case GT_CA:         menuScoreboard = Menus_FindByName("teamscore_menu_ca");      menuEndScoreboard = Menus_FindByName("endteamscore_menu_ca"); break;
 	case GT_CTF:        menuScoreboard = Menus_FindByName("teamscore_menu_ctf");     menuEndScoreboard = Menus_FindByName("endteamscore_menu_ctf"); break;
 	case GT_1FCTF:      menuScoreboard = Menus_FindByName("teamscore_menu_1fctf");   menuEndScoreboard = Menus_FindByName("endteamscore_menu_1fctf"); break;
@@ -3096,6 +3138,14 @@ static qboolean CG_DrawScoreboard(void) {
 		if (!cg.showScores && pmType != PM_DEAD && pmType != PM_INTERMISSION) {
 			showing = qfalse;
 		}
+	}
+
+	if (showing) {
+		CG_DrawNovaScoreboard();
+		if (++cg.deferredPlayerLoading > 10) {
+			CG_LoadDeferredPlayers();
+		}
+		return qtrue;
 	}
 
 	if (showing) {
@@ -3160,9 +3210,35 @@ static qboolean CG_DrawScoreboard(void) {
 	return qfalse;
 }
 
+static void CG_DrawScoreboardChat(void) {
+	if (!cg.scoreBoardShowing) {
+		return;
+	}
+	CG_SetWidescreen(WIDESCREEN_STRETCH);
+	if (CG_MapVoteActive()) {
+		CG_DrawChat(5, 230, 634, 120, 1.0f);
+	} else {
+		CG_DrawChat(5, 287, 634, 120, 1.0f);
+	}
+}
+
 static void CG_DrawIntermission(void) {
+	int catcher;
+
 	cg.scoreFadeTime = cg.time;
+	CG_SetWidescreen(WIDESCREEN_STRETCH);
+	if (CG_MapVoteActive()) {
+		catcher = trap_Key_GetCatcher();
+		/* Map vote needs key/mouse events when no UI, console or chat has them.
+		   Never steal a catcher the player opened; otherwise ESC/console get stuck. */
+		if (!(catcher & (KEYCATCH_UI | KEYCATCH_CONSOLE | KEYCATCH_MESSAGE)) &&
+		    !(catcher & KEYCATCH_CGAME)) {
+			trap_Key_SetCatcher(catcher | KEYCATCH_CGAME);
+		}
+	}
 	cg.scoreBoardShowing = CG_DrawScoreboard();
+	CG_DrawMapVotePanel();
+	CG_DrawScoreboardChat();
 }
 
 static void CG_DrawAmmoWarning(void) {
@@ -3334,7 +3410,8 @@ static void CG_DrawWarmupCountdown(int gt) {
 	float subScale = CG_CenterTextScale(0.6f) * COUNTDOWN_SUB_RATIO;
 	float subY = y + CENTER_ROW_Y;
 	float headerY = subY - CG_DrawTextCapHeight(subScale, 0) - CENTER_GAP_TITLE;
-	qboolean rounds = (gt == GT_CA || gt == GT_FREEZE || gt == GT_AD || gt == GT_RR) && cg.warmupRound > 0;
+	qboolean rounds = (gt == GT_CA || gt == GT_FREEZE || gt == GT_AD || gt == GT_RR ||
+	                   gt == GT_WIPEOUT || gt == GT_SLIPGATE) && cg.warmupRound > 0;
 	const char* header = "";
 	int i, first = -1, last = -1, team;
 
@@ -3365,13 +3442,24 @@ static void CG_DrawWarmupCountdown(int gt) {
 		} else {
 			header = cg.warmupTurn ? "Blue is on offense" : "Red is on offense";
 		}
+	} else if (gt == GT_SLIPGATE) {
+		team = cgs.clientinfo[cg.clientNum].team;
+		if ((cg.sgAttackerTeam == TEAM_RED || cg.sgAttackerTeam == TEAM_BLUE) &&
+		    team == cg.sgAttackerTeam) {
+			header = "ATTACK THE SLIPGATE";
+		} else if ((cg.sgAttackerTeam == TEAM_RED || cg.sgAttackerTeam == TEAM_BLUE) &&
+		           (team == TEAM_RED || team == TEAM_BLUE)) {
+			header = "DEFEND THE SLIPGATE";
+		} else {
+			header = "Slipgate";
+		}
 	} else if (gt == GT_FREEZE && !cgs.freezeRoundDelay) {
 		header = gametypeDisplayNames[GT_FREEZE];
 	} else if (rounds) {
 		header = (cgs.timelimit && (cg.timelimitWarnings & 4) && cg.time - cgs.levelStartTime > cgs.timelimit * 60000)
 					 ? "Sudden Death"
 					 : "Round Begins in";
-	} else if (gt < 0 || gt > GT_RR) {
+	} else if (gt < 0 || gt >= GT_MAX_GAME_TYPE) {
 		header = "Unknown Gametype";
 	} else {
 		header = gametypeDisplayNames[gt];
@@ -3550,6 +3638,13 @@ void CG_PlayFightSound(void) {
 				sfx = cgs.media.biteSound;
 				text = "BITE!";
 			}
+		} else if (cgs.gametype == GT_SLIPGATE) {
+			team = cg.snap->ps.persistant[PERS_TEAM];
+			if (cg.sgAttackerTeam == TEAM_RED || cg.sgAttackerTeam == TEAM_BLUE) {
+				text = (team == cg.sgAttackerTeam) ? "SEAL THE SLIPGATE!" : "DEFEND THE SLIPGATE!";
+			} else {
+				text = "FIGHT!";
+			}
 		}
 	}
 
@@ -3607,9 +3702,9 @@ static void CG_DrawTimeout(void) {
 			cgs.pauseEnd = 0;
 			return;
 		}
-		cgs.roundStartTime += cg.frametime;
+		cgs.roundStartTime += cg.realFrameTime;
 	} else if (!cgs.pauseEnd) {
-		cgs.roundStartTime += cg.frametime;
+		cgs.roundStartTime += cg.realFrameTime;
 	}
 
 	if (cgs.pauseSoundTime < cgs.freezeEnd) {
@@ -3638,6 +3733,53 @@ static void CG_DrawTimeout(void) {
 		}
 	}
 }
+
+#if 0
+static void CG_DrawIronJoinMenu(void) {
+    static qhandle_t logo, page, hazard;
+    static vec4_t steel = {0.030f, 0.030f, 0.031f, 0.96f};
+    static vec4_t panel = {0.055f, 0.030f, 0.026f, 0.97f};
+    static vec4_t orange = {0.84f, 0.32f, 0.15f, 1.0f};
+    static vec4_t bone = {0.90f, 0.87f, 0.81f, 1.0f};
+    static vec4_t muted = {0.55f, 0.46f, 0.40f, 1.0f};
+    char line[128];
+    float x = 40.0f;
+
+    if (!logo) logo = trap_R_RegisterShaderNoMip("ui/assets/iron_join_logo.tga");
+    if (!page) page = trap_R_RegisterShaderNoMip("ui/assets/iron_join_bg.tga");
+    if (!hazard) hazard = trap_R_RegisterShaderNoMip("ui/assets/iron_hazard.png");
+
+    CG_FillRect(x, 0, 560, 480, steel);
+    if (logo) CG_DrawPic(x - 20, 0, 256, 64, logo);
+    CG_FillRect(x, 63, 560, 18, panel);
+    CG_FillRect(x, 80, 560, 2, orange);
+    if (page) CG_DrawPic(x, 82, 560, 310, page);
+    if (hazard) {
+        CG_DrawPic(x, 82, 560, 4, hazard);
+        CG_DrawPic(x, 388, 560, 4, hazard);
+    }
+
+    CG_DrawSmallStringColor((int)x + 12, 67, "MAIN MENU     SETTINGS     LEAVE MATCH", muted);
+    CG_DrawBigStringColor((int)x + 20, 98, "MATCH WARMUP", bone);
+    Com_sprintf(line, sizeof(line), "%s  //  %s", CG_GameTypeString(), CG_ConfigString(CS_MESSAGE));
+    CG_DrawSmallStringColor((int)x + 20, 120, line, muted);
+    Com_sprintf(line, sizeof(line), "FRAG LIMIT %d    PLAYERS %d/%d", cgs.fraglimit, cg.numScores, cgs.maxclients);
+    CG_DrawSmallStringColor((int)x + 20, 136, line, muted);
+
+    CG_FillRect(x + 380, 110, 160, 80, panel);
+    CG_FillRect(x + 380, 110, 160, 2, orange);
+    CG_DrawBigStringColor((int)x + 424, 142, "JOIN MATCH", bone);
+    CG_FillRect(x + 383, 196, 156, 25, steel);
+    CG_DrawSmallStringColor((int)x + 454, 204, "SPECTATE", muted);
+
+    CG_DrawSmallStringColor((int)x + 20, 238, "STARTING WEAPONS", orange);
+    CG_DrawPic(x + 20, 254, 28, 28, cg_weapons[WP_MACHINEGUN].weaponIcon);
+    CG_DrawPic(x + 56, 254, 28, 28, cg_weapons[WP_GAUNTLET].weaponIcon);
+    CG_DrawSmallStringColor((int)x + 20, 292, "ADDITIONAL UNAVAILABLE", muted);
+    CG_DrawSmallStringColor((int)x + 20, 354, "SELECT LOADOUT AFTER DEPLOYMENT", muted);
+    CG_DrawSmallStringColor((int)x + 20, 444, "IRON VEIL // MATCH ACCESS", orange);
+}
+#endif
 
 void CG_UpdateJoinMenu(void) {
 	menuDef_t* menu;
@@ -3670,12 +3812,13 @@ void CG_UpdateJoinMenu(void) {
 		CG_StartMenuCursor();
 		trap_Key_SetCatcher(KEYCATCH_CGAME);
 		Menus_Activate(menu);
+	} else if (trap_Key_GetCatcher() != KEYCATCH_CGAME) {
+		CG_StartMenuCursor();
+		trap_Key_SetCatcher(KEYCATCH_CGAME);
 	}
 
-	if (cg.snap->ps.persistant[PERS_TEAM] != TEAM_SPECTATOR) {
-		CG_CloseMenus();
-		return;
-	}
+	/* Keep the join menu visible after entering the game so the player can
+	   still choose a team/spectate; it closes explicitly via its buttons/ESC. */
 
 	Menu_Paint(menu, qtrue);
 }
@@ -3779,16 +3922,14 @@ static void CG_DrawSpecTeamVitals(void) {
 	float yTeam[TEAM_NUM_TEAMS];
 	float* yp;
 	float y, step, numberWidth, barHeight, armorY, armorHeight, textY;
-	int i, j, clientNum, team, health, armor, maxHealth, width, x, len, nameHeight, barY;
+	int i, j, clientNum, team, health, armor, maxHealth, width, x, nameHeight, barY;
 	qboolean self, dead, gradient;
 	vec4_t color, armorColor;
 	const float* textColor;
 	centity_t* cent;
 	clientInfo_t* ci;
 	gitem_t* item;
-	char name[40], cut[40];
-	char* in;
-	char* out;
+	char name[96];
 
 	if (!cg_specTeamVitals.integer || cg.showJoinMenu || cgs.gametype < GT_TEAM) {
 		return;
@@ -3858,26 +3999,8 @@ static void CG_DrawSpecTeamVitals(void) {
 			*yp = y - step;
 		}
 
-		Q_strncpyz(name, ci->name, sizeof(name));
-		for (in = out = name; *in; in++) {
-			if ((unsigned char)*in >= ' ') {
-				*out++ = *in;
-			}
-		}
-		*out = 0;
-		len = strlen(name);
-		if (CG_OverheadTextWidth(name, 0, 0.18f, len) > width - numberWidth) {
-			do {
-				len--;
-			} while (len > 1 && CG_OverheadTextWidth(name, 0, 0.18f, len) > width - numberWidth);
-			while (len > 2 && ((name[len - 1] & 0xc0) == 0x80 || name[len - 2] == Q_COLOR_ESCAPE)) {
-				len--;
-			}
-			Q_strncpyz(cut, name, len);
-			len += 3;
-			Q_strncpyz(name, va("%s%s", cut, "..."), sizeof(name));
-		}
-		nameHeight = CG_DrawTextHeight(name, 0.18f, len, 0);
+		CG_FitNameToWidth(name, sizeof(name), ci->name, 0.18f, 0, (int)(width - numberWidth));
+		nameHeight = CG_DrawTextHeight(name, 0.18f, 0, 0);
 
 		barY = 0;
 		if (!gradient) {
@@ -3924,8 +4047,9 @@ static void CG_DrawSpecTeamVitals(void) {
 			CG_DrawText(x + 18.0f + 1.0f, textY, 1, 0.18f, (float*)textColor, va("%d", health), 0, 0,
 						ITEM_TEXTSTYLE_SHADOWED);
 		}
-		CG_DrawText(x + 18.0f + numberWidth + 1.0f, textY, 0, 0.18f, (float*)textColor, name, 0, len,
+		CG_DrawText(x + 18.0f + numberWidth + 1.0f, textY, 0, 0.18f, (float*)textColor, name, 0, 0,
 					ITEM_TEXTSTYLE_SHADOWED);
+		trap_R_SetColor(NULL);
 
 		if (gradient) {
 			Vector4Copy(armorCyan, armorColor);
@@ -4312,14 +4436,160 @@ static void CG_DrawVersion(void) {
 		return;
 	}
 	trap_Cvar_VariableStringBuffer("qz_build", build, sizeof(build));
-	s = build[0] ? va("quakezero %s (%s)", version, build) : va("quakezero %s", version);
+	s = build[0] ? va(NOVA_CLIENT_NAME " %s (%s)", NOVA_CLIENT_VERSION, build) : va(NOVA_CLIENT_NAME " %s", NOVA_CLIENT_VERSION);
 	CG_SetWidescreen(WIDESCREEN_LEFT);
 	CG_DrawText(2.0f, 478.0f, 2, 0.16f, faint, s, 0, 0, 0);
 	CG_SetWidescreen(WIDESCREEN_STRETCH);
 }
 
+static void CG_FPSProbeLog(void) {
+	static int lastMs, lastCmd, frames;
+	char maxfps[16], perFrame[16];
+	const playerState_t* ps;
+	int now, elapsed, cmdNum;
+	float speed, cmdRate;
+
+	if (!cg_fpsProbe.integer || !cg.snap) {
+		lastMs = 0;
+		frames = 0;
+		return;
+	}
+
+	frames++;
+	now = trap_Milliseconds();
+	cmdNum = trap_GetCurrentCmdNumber();
+	if (!lastMs) {
+		lastMs = now;
+		lastCmd = cmdNum;
+		return;
+	}
+	elapsed = now - lastMs;
+	if (elapsed < 25) {
+		return;
+	}
+
+	ps = &cg.predictedPlayerState;
+	speed = sqrt(ps->velocity[0] * ps->velocity[0] + ps->velocity[1] * ps->velocity[1]);
+	cmdRate = (float)(cmdNum - lastCmd) * 1000.0f / (float)elapsed;
+	trap_Cvar_VariableStringBuffer("com_maxfps", maxfps, sizeof(maxfps));
+	trap_Cvar_VariableStringBuffer("cl_cmdPerFrame", perFrame, sizeof(perFrame));
+	CG_Printf("FPSPROBE ms=%d cgtime=%d fps=%.1f cmdrate=%.1f maxfps=%s perFrame=%s "
+			  "speed=%.1f vel=%.1f %.1f %.1f pos=%.1f %.1f %.1f view=%.1f %.1f "
+			  "pm=%d ground=%d health=%d\n",
+			  now, cg.time, (float)frames * 1000.0f / (float)elapsed, cmdRate, maxfps, perFrame,
+			  speed, ps->velocity[0], ps->velocity[1], ps->velocity[2],
+			  ps->origin[0], ps->origin[1], ps->origin[2],
+			  ps->viewangles[YAW], ps->viewangles[PITCH],
+			  ps->pm_type, ps->groundEntityNum, ps->stats[STAT_HEALTH]);
+
+	lastMs = now;
+	lastCmd = cmdNum;
+	frames = 0;
+}
+
+static void CG_DrawSlipgateHUD(void) {
+	vec4_t gold = {1.00f, 0.78f, 0.20f, 1.0f};
+	vec4_t white = {1.00f, 1.00f, 1.00f, 1.0f};
+	vec4_t dark = {0.00f, 0.00f, 0.00f, 0.65f};
+	vec4_t red = {1.00f, 0.30f, 0.25f, 1.0f};
+	vec4_t blue = {0.30f, 0.60f, 1.00f, 1.0f};
+	char timeBuf[24];
+	const char* role;
+	const char* stageText;
+	int team, remaining, sec, mins, prog;
+	float barX, barY, barW, barH;
+
+	if (cgs.gametype != GT_SLIPGATE || cg.warmup || !cg.snap) {
+		return;
+	}
+	if (cg.snap->ps.pm_type == PM_INTERMISSION || cg.scoreBoardShowing || cg_paused.integer ||
+	    cg.warmupState == 3) {
+		return;
+	}
+
+	team = cgs.clientinfo[cg.clientNum].team;
+	if (team != TEAM_RED && team != TEAM_BLUE) {
+		team = cg.snap->ps.persistant[PERS_TEAM];
+	}
+	if (team == cg.sgAttackerTeam) {
+		role = "ATTACK";
+	} else if (team == TEAM_RED || team == TEAM_BLUE) {
+		role = "DEFEND";
+	} else {
+		role = "SLIPGATE";
+	}
+
+	remaining = cg.sgEndTime > 0 ? (cg.sgEndTime - cg.time) : 0;
+	if (remaining < 0) {
+		remaining = 0;
+	}
+	sec = remaining / 1000;
+	mins = sec / 60;
+	sec %= 60;
+	if (cg.sgEndTime > 0) {
+		Com_sprintf(timeBuf, sizeof(timeBuf), "%d:%02d", mins, sec);
+	} else {
+		Com_sprintf(timeBuf, sizeof(timeBuf), "2:00");
+	}
+
+	if (cg.sgStage >= 3) {
+		stageText = "CRITICAL";
+	} else if (cg.sgStage == 2) {
+		stageText = "DESTABILISING";
+	} else {
+		stageText = "STAGE 1";
+	}
+
+	barW = 160.0f;
+	barH = 8.0f;
+	barX = (640.0f - barW) * 0.5f;
+	barY = 68.0f;
+	prog = cg.sgClosed ? 100 : cg.sgProgress;
+	if (prog < 0) prog = 0;
+	if (prog > 100) prog = 100;
+
+	CG_FillRect(barX - 60.0f, 34.0f, barW + 120.0f, 58.0f, dark);
+	CG_DrawBigStringColor((int)(barX - 52.0f), 36, timeBuf, (cg.sgStage >= 3) ? red : white);
+	CG_DrawSmallStringColor((int)(barX - 46.0f), 56, role, gold);
+	CG_DrawSmallStringColor((int)(barX + 10.0f), 56, stageText,
+	                        (cg.sgStage >= 3) ? red : ((cg.sgStage == 2) ? gold : white));
+	CG_FillRect(barX, barY, barW, barH, dark);
+	CG_FillRect(barX + 1.0f, barY + 1.0f, (barW - 2.0f) * (float)prog / 100.0f, barH - 2.0f,
+	            cg.sgClosed ? gold : ((team == TEAM_RED) ? red : blue));
+	CG_FillRect(barX, barY, barW, 1.0f, white);
+	CG_FillRect(barX, barY + barH - 1.0f, barW, 1.0f, white);
+	CG_FillRect(barX, barY, 1.0f, barH, white);
+	CG_FillRect(barX + barW - 1.0f, barY, 1.0f, barH, white);
+
+	CG_DrawSmallStringColor((int)(barX + barW * 0.5f - 20.0f), 74,
+	                        va("%d%%", prog), white);
+
+	if (cg.sgObjectiveValid) {
+		vec3_t base, delta;
+		float sx, sy, dist;
+
+		VectorCopy(cg.sgObjective, base);
+		base[2] += 48.0f;
+		VectorSubtract(base, cg.refdef.vieworg, delta);
+		dist = VectorLength(delta);
+		if (CG_ProjectFloatingEffect(base, &sx, &sy) && sx > 4.0f && sx < 636.0f && sy > 4.0f && sy < 476.0f) {
+			CG_FillRect(sx - 8.0f, sy - 2.0f, 16.0f, 4.0f, gold);
+			CG_FillRect(sx - 2.0f, sy - 8.0f, 4.0f, 16.0f, gold);
+			CG_FillRect(sx - 1.0f, sy - 1.0f, 2.0f, 2.0f, dark);
+			CG_DrawSmallStringColor((int)(sx + 10.0f), (int)(sy - 6.0f),
+			                        va("SLIPGATE %iu", (int)dist), gold);
+		}
+	}
+}
+
 static void CG_Draw2D(stereoFrame_t stereoFrame) {
 	static qboolean tutorialStarted;
+
+	CG_FPSProbeLog();
+
+	if (cg.showJoinMenu) {
+		trap_Key_SetCatcher(KEYCATCH_CGAME);
+	}
 
 	if (cgs.orderPending && cg.time > cgs.orderTime) {
 		CG_CheckOrderPending();
@@ -4354,6 +4624,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 	CG_SetWidescreen(WIDESCREEN_STRETCH);
 	if (!CG_SplitActive()) {
 		if (!cg.demoPlayback || !(int)trap_Cvar_VariableValue("cl_freezeDemo")) {
+			CG_ChampionSightOverlay();
 			CG_DrawFloatingEffects();
 		}
 		CG_DrawTeammateNames();
@@ -4402,7 +4673,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 		CG_DrawSpectatorHud();
 
 		if (cg.snap->ps.pm_flags & PMF_FOLLOW) {
-			if (stereoFrame == STEREO_CENTER)
+			if (stereoFrame == STEREO_CENTER && !CG_RocketCamActive())
 				CG_DrawCrosshair();
 
 			CG_DrawCgaz();
@@ -4410,7 +4681,9 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 			CG_SetWidescreen(WIDESCREEN_CENTER);
 			CG_DrawCrosshairNames();
 			CG_SetWidescreen(WIDESCREEN_STRETCH);
-			CG_DrawWeaponBar();
+			if (!CG_IronSpectatorHudActive()) {
+				CG_DrawWeaponBar();
+			}
 			CG_SetWidescreen(WIDESCREEN_CENTER);
 			CG_DrawReward();
 			CG_SetWidescreen(WIDESCREEN_STRETCH);
@@ -4421,8 +4694,16 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 		CG_DrawSpecTeamVitals();
 	} else {
 		if (!cg.showScores && cg.predictedPlayerState.pm_type != PM_DEAD && cg_drawStatus.integer) {
-			CG_PaintHudMenus();
-			cg_hudPainted = qtrue;
+			if (CG_HudEdit_Active()) {
+				CG_PaintHudMenus();
+				cg_hudPainted = qtrue;
+			} else if (CG_IronHud_Active()) {
+				CG_DrawIronHud();
+				cg_hudPainted = qfalse;
+			} else {
+				CG_PaintHudMenus();
+				cg_hudPainted = qtrue;
+			}
 			CG_DrawTimedMenus();
 		}
 		if (!cg.showScores && cg.snap->ps.stats[STAT_HEALTH] > 0) {
@@ -4431,7 +4712,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 			CG_DrawProxWarning();
 			CG_SetWidescreen(WIDESCREEN_STRETCH);
 
-			if (stereoFrame == STEREO_CENTER)
+			if (stereoFrame == STEREO_CENTER && !CG_RocketCamActive())
 				CG_DrawCrosshair();
 
 			CG_DrawCgaz();
@@ -4467,6 +4748,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 	}
 
 	CG_SetWidescreen(WIDESCREEN_CENTER);
+	CG_DrawSlipgateHUD();
 	CG_DrawWarmup();
 	if (cgs.freezeEnd || cgs.pauseEnd) {
 		CG_DrawTimeout();
@@ -4474,6 +4756,7 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 	CG_SetWidescreen(WIDESCREEN_STRETCH);
 
 	cg.scoreBoardShowing = CG_DrawScoreboard();
+	CG_DrawScoreboardChat();
 	if (!cg.scoreBoardShowing) {
 		CG_DrawAccuracyPanel();
 	}
@@ -4487,11 +4770,18 @@ static void CG_Draw2D(stereoFrame_t stereoFrame) {
 		CG_DrawDemoHUD();
 	}
 
+	CG_DrawRocketCamOverlay();
+
 	if (cg_drawVersion.integer) {
 		CG_DrawVersion();
 	}
 
+	CG_SetWidescreen(WIDESCREEN_STRETCH);
+	if (!cg.showJoinMenu) {
+		CG_ChampionAbilityHUD_Draw();
+	}
 	CG_HudEdit_Draw();
+	CG_ChampionMenu_Draw();
 }
 
 static void CG_DrawFullScreenColor(void) {
@@ -4535,4 +4825,5 @@ void CG_DrawActive(stereoFrame_t stereoView) {
 	if (!cg.renderingThirdPerson) {
 		CG_DrawFullScreenColor();
 	}
+	CG_SpawnPeekDraw2D();
 }

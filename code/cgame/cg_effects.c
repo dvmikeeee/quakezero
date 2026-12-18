@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "cg_local.h"
+#include "../ui/ui_shared.h"
 
 void CG_BubbleTrail(vec3_t start, vec3_t end, float spacing) {
     vec3_t move;
@@ -290,6 +291,7 @@ void CG_LightningBoltBeam(vec3_t start, vec3_t end) {
 
     beam->reType = RT_LIGHTNING;
     beam->customShader = cgs.media.lightningShader[0];
+    CG_LightningBeamColor(beam->shaderRGBA, 1.0f);
 }
 
 void CG_LightningDischargeEffect(int intensity) {
@@ -1429,4 +1431,655 @@ void CG_BigExplode(vec3_t playerOrigin) {
     velocity[1] = crandom() * EXP_VELOCITY * 2.5;
     velocity[2] = EXP_JUMP + crandom() * EXP_VELOCITY;
     CG_LaunchExplode(origin, velocity, cgs.media.smoke2);
+}
+
+/* -------------------------------------------------------------------------
+ * Direct rocket spectator camera
+ * ------------------------------------------------------------------------- */
+
+#define RC_MAX_TRACKS 32
+#define RC_OFFER_MS 8000
+#define RC_TRACK_MS 7000
+#define RC_HOLD_MS 220
+#define RC_MIN_FLIGHT_MS 80
+#define RC_MAX_FLIGHT_MS 8000
+#define RC_FALLBACK_SPEED 1000.0f
+
+typedef struct {
+    qboolean active;
+    int entNum;
+    int owner;
+    int victim;
+    vec3_t start;
+    vec3_t hit;
+    vec3_t victimOrigin;
+    int startTime;
+    int hitTime;
+    int flightMs;
+    qboolean hasStart;
+    qboolean hitValid;
+    qboolean hasVictimOrigin;
+} rcTrack_t;
+
+static rcTrack_t rcTracks[RC_MAX_TRACKS];
+
+static struct {
+    qboolean offerValid;
+    int owner;
+    int victim;
+    vec3_t start;
+    vec3_t hit;
+    vec3_t victimOrigin;
+    qboolean hasVictimOrigin;
+    int offerTime;
+    int expireTime;
+    int flightMs;
+} rcOffer;
+
+static struct {
+    qboolean active;
+    vec3_t start;
+    vec3_t hit;
+    vec3_t victimOrigin;
+    qboolean hasVictimOrigin;
+    int startTime;
+    int endTime;
+    int flightMs;
+    int owner;
+    int victim;
+} rcReplay;
+
+static struct {
+    qboolean valid;
+    int owner;
+    int victim;
+    int time;
+} rcPendingObituary;
+
+static qboolean CG_RocketCamSpectating(void)
+{
+    if (cg.demoPlayback) {
+        return qtrue;
+    }
+    if (!cg.snap) {
+        return qfalse;
+    }
+    return (cg.snap->ps.pm_type == PM_SPECTATOR ||
+            (cg.snap->ps.eFlags & EF_SPECTATOR) ||
+            (cg.snap->ps.persistant[PERS_TEAM] == TEAM_SPECTATOR)) ? qtrue : qfalse;
+}
+
+static rcTrack_t* CG_RocketCamFindTrack(int entNum, qboolean create)
+{
+    int i;
+    rcTrack_t* freeTrack = NULL;
+
+    for (i = 0; i < RC_MAX_TRACKS; i++) {
+        if (rcTracks[i].active && rcTracks[i].entNum == entNum) {
+            return &rcTracks[i];
+        }
+        if (!rcTracks[i].active && !freeTrack) {
+            freeTrack = &rcTracks[i];
+        }
+    }
+    if (!create || !freeTrack) {
+        return NULL;
+    }
+    memset(freeTrack, 0, sizeof(*freeTrack));
+    freeTrack->active = qtrue;
+    freeTrack->entNum = entNum;
+    freeTrack->owner = -1;
+    freeTrack->victim = -1;
+    return freeTrack;
+}
+
+static void CG_RocketCamClearOffer(void)
+{
+    rcOffer.offerValid = qfalse;
+    rcOffer.owner = -1;
+    rcOffer.victim = -1;
+}
+
+static void CG_RocketCamSetVictimOrigin(int victim, const vec3_t hitPos, vec3_t out, qboolean* have)
+{
+    vec3_t delta;
+    vec3_t origin;
+
+    if (victim < 0 || victim >= MAX_CLIENTS || !cgs.clientinfo[victim].infoValid) {
+        return;
+    }
+    VectorCopy(cg_entities[victim].lerpOrigin, origin);
+    VectorSubtract(origin, hitPos, delta);
+    if ((origin[0] != 0.0f || origin[1] != 0.0f || origin[2] != 0.0f) && VectorLength(delta) <= 128.0f) {
+        VectorCopy(origin, out);
+        *have = qtrue;
+        return;
+    }
+    if (!*have) {
+        VectorCopy(hitPos, out);
+        *have = qtrue;
+    }
+}
+
+static void CG_RocketCamOfferFromTrack(const rcTrack_t* track)
+{
+    vec3_t delta;
+    float dist;
+
+    if (!track || !track->hitValid || !CG_RocketCamSpectating()) {
+        return;
+    }
+    if (track->owner < 0 || track->owner >= MAX_CLIENTS || track->victim < 0 || track->victim >= MAX_CLIENTS) {
+        return;
+    }
+    if (track->owner == track->victim) {
+        return;
+    }
+    VectorSubtract(track->hit, track->start, delta);
+    dist = VectorLength(delta);
+    if (dist < cg_directRocketMinDist.value) {
+        return;
+    }
+    rcOffer.offerValid = qtrue;
+    rcOffer.owner = track->owner;
+    rcOffer.victim = track->victim;
+    VectorCopy(track->start, rcOffer.start);
+    VectorCopy(track->hit, rcOffer.hit);
+    rcOffer.flightMs = track->flightMs;
+    if (rcOffer.flightMs < RC_MIN_FLIGHT_MS || rcOffer.flightMs > RC_MAX_FLIGHT_MS) {
+        rcOffer.flightMs = (int)(dist / RC_FALLBACK_SPEED * 1000.0f + 0.5f);
+        if (rcOffer.flightMs < RC_MIN_FLIGHT_MS) {
+            rcOffer.flightMs = RC_MIN_FLIGHT_MS;
+        } else if (rcOffer.flightMs > RC_MAX_FLIGHT_MS) {
+            rcOffer.flightMs = RC_MAX_FLIGHT_MS;
+        }
+    }
+    rcOffer.hasVictimOrigin = track->hasVictimOrigin;
+    VectorCopy(track->victimOrigin, rcOffer.victimOrigin);
+    CG_RocketCamSetVictimOrigin(track->victim, track->hit, rcOffer.victimOrigin, &rcOffer.hasVictimOrigin);
+    rcOffer.offerTime = cg.time;
+    rcOffer.expireTime = cg.time + RC_OFFER_MS;
+    rcPendingObituary.valid = qfalse;
+}
+
+static void CG_RocketCamTryResolvePending(void)
+{
+    int i;
+
+    if (!rcPendingObituary.valid) {
+        return;
+    }
+    if (cg.time - rcPendingObituary.time > 4000) {
+        rcPendingObituary.valid = qfalse;
+        return;
+    }
+    for (i = 0; i < RC_MAX_TRACKS; i++) {
+        rcTrack_t* t = &rcTracks[i];
+        if (t->active && t->hitValid && t->owner == rcPendingObituary.owner &&
+            t->victim == rcPendingObituary.victim && cg.time - t->hitTime <= 4000) {
+            CG_RocketCamOfferFromTrack(t);
+            rcPendingObituary.valid = qfalse;
+            return;
+        }
+    }
+}
+
+void CG_RocketCamReset(void)
+{
+    memset(rcTracks, 0, sizeof(rcTracks));
+    memset(&rcOffer, 0, sizeof(rcOffer));
+    memset(&rcReplay, 0, sizeof(rcReplay));
+    memset(&rcPendingObituary, 0, sizeof(rcPendingObituary));
+    rcOffer.owner = -1;
+    rcOffer.victim = -1;
+    rcReplay.owner = -1;
+    rcReplay.victim = -1;
+    rcPendingObituary.owner = -1;
+    rcPendingObituary.victim = -1;
+}
+
+void CG_RocketCamTrackEntity(centity_t* cent)
+{
+    entityState_t* es;
+    rcTrack_t* t;
+    int owner;
+
+    if (!cent) {
+        return;
+    }
+    es = &cent->currentState;
+    if (es->eType != ET_MISSILE || es->weapon != WP_ROCKET_LAUNCHER) {
+        return;
+    }
+    t = CG_RocketCamFindTrack(es->number, qfalse);
+    owner = -1;
+    if (es->otherEntityNum2 >= 0 && es->otherEntityNum2 < MAX_CLIENTS) {
+        owner = es->otherEntityNum2;
+    } else if (!t && es->otherEntityNum >= 0 && es->otherEntityNum < MAX_CLIENTS) {
+        owner = es->otherEntityNum;
+    }
+    if (!t) {
+        t = CG_RocketCamFindTrack(es->number, qtrue);
+        if (!t) {
+            return;
+        }
+        t->owner = owner;
+        t->victim = -1;
+        VectorCopy(es->pos.trBase, t->start);
+        t->startTime = es->pos.trTime;
+        t->hasStart = qtrue;
+        t->hitValid = qfalse;
+    } else {
+        if (t->owner < 0 && owner >= 0) {
+            t->owner = owner;
+        }
+        if (t->hasStart) {
+            vec3_t baseDelta;
+            VectorSubtract(es->pos.trBase, t->start, baseDelta);
+            if (VectorLength(baseDelta) > 4.0f && cg.time - t->startTime > RC_TRACK_MS) {
+                VectorCopy(es->pos.trBase, t->start);
+                t->startTime = cg.time;
+            }
+        } else {
+            VectorCopy(es->pos.trBase, t->start);
+            t->startTime = es->pos.trTime;
+            t->hasStart = qtrue;
+        }
+    }
+    if (es->otherEntityNum2 < MAX_CLIENTS) {
+        t->owner = es->otherEntityNum2;
+    }
+}
+
+void CG_RocketCamNoteHit(int entNum, int owner, int victim, const vec3_t start, const vec3_t hitPos)
+{
+    rcTrack_t* t;
+
+    if (victim < 0 || victim >= MAX_CLIENTS) {
+        return;
+    }
+    t = CG_RocketCamFindTrack(entNum, qtrue);
+    if (!t) {
+        return;
+    }
+    if (owner < 0 || owner >= MAX_CLIENTS) {
+        owner = (t->owner >= 0) ? t->owner : -1;
+    }
+    if (t->owner < 0 && owner >= 0) {
+        t->owner = owner;
+    }
+    if (owner >= 0) {
+        t->owner = owner;
+    }
+    t->victim = victim;
+    if (!t->hasStart && start) {
+        VectorCopy(start, t->start);
+        t->startTime = cg.time;
+        t->hasStart = qtrue;
+    }
+    VectorCopy(hitPos, t->hit);
+    t->hitTime = cg.time;
+    t->hitValid = qtrue;
+    if (t->hasStart && t->startTime > 0 && t->hitTime > t->startTime) {
+        t->flightMs = t->hitTime - t->startTime;
+    } else {
+        vec3_t d;
+        VectorSubtract(t->hit, t->start, d);
+        t->flightMs = (int)(VectorLength(d) / RC_FALLBACK_SPEED * 1000.0f + 0.5f);
+    }
+    if (t->flightMs < RC_MIN_FLIGHT_MS || t->flightMs > RC_MAX_FLIGHT_MS) {
+        vec3_t d;
+        VectorSubtract(t->hit, t->start, d);
+        t->flightMs = (int)(VectorLength(d) / RC_FALLBACK_SPEED * 1000.0f + 0.5f);
+        if (t->flightMs < RC_MIN_FLIGHT_MS) {
+            t->flightMs = RC_MIN_FLIGHT_MS;
+        } else if (t->flightMs > RC_MAX_FLIGHT_MS) {
+            t->flightMs = RC_MAX_FLIGHT_MS;
+        }
+    }
+    CG_RocketCamSetVictimOrigin(victim, hitPos, t->victimOrigin, &t->hasVictimOrigin);
+
+    if (rcPendingObituary.valid && rcPendingObituary.owner == t->owner &&
+        rcPendingObituary.victim == t->victim && cg.time - rcPendingObituary.time <= 4000) {
+        rcPendingObituary.valid = qfalse;
+        CG_RocketCamOfferFromTrack(t);
+    }
+}
+
+void CG_RocketCamOffer(int attacker, int victim)
+{
+    int i;
+    int best = -1;
+    int bestDelta = 0x7fffffff;
+
+    if (!CG_RocketCamSpectating() || attacker < 0 || attacker >= MAX_CLIENTS ||
+        victim < 0 || victim >= MAX_CLIENTS || attacker == victim) {
+        return;
+    }
+    rcPendingObituary.valid = qtrue;
+    rcPendingObituary.owner = attacker;
+    rcPendingObituary.victim = victim;
+    rcPendingObituary.time = cg.time;
+
+    for (i = 0; i < RC_MAX_TRACKS; i++) {
+        rcTrack_t* t = &rcTracks[i];
+        int delta;
+
+        if (!t->active || !t->hitValid || t->owner != attacker || t->victim != victim) {
+            continue;
+        }
+        delta = cg.time - t->hitTime;
+        if (delta < 0 || delta > 4000) {
+            continue;
+        }
+        if (delta < bestDelta) {
+            bestDelta = delta;
+            best = i;
+        }
+    }
+    if (best >= 0) {
+        rcPendingObituary.valid = qfalse;
+        CG_RocketCamOfferFromTrack(&rcTracks[best]);
+    }
+}
+
+static void CG_RocketCamFinishReplay(void)
+{
+    int owner = rcReplay.owner;
+
+    rcReplay.active = qfalse;
+    if (!cg_followKiller.integer || owner < 0 || owner >= MAX_CLIENTS ||
+        !cgs.clientinfo[owner].infoValid || cgs.clientinfo[owner].team == TEAM_SPECTATOR ||
+        !CG_RocketCamSpectating()) {
+        return;
+    }
+    if (cg.snap && cg.snap->ps.clientNum == owner && (cg.snap->ps.pm_flags & PMF_FOLLOW)) {
+        cg.autoFollowClient = -1;
+        cg.autoFollowTime = 0;
+        return;
+    }
+    cg.autoFollowClient = owner;
+    cg.autoFollowTime = cg.time;
+}
+
+void CG_RocketCamThink(void)
+{
+    int i;
+
+    if (rcOffer.offerValid && cg.time > rcOffer.expireTime) {
+        CG_RocketCamClearOffer();
+    }
+    if (rcReplay.active && cg.time >= rcReplay.endTime) {
+        CG_RocketCamFinishReplay();
+    }
+    if ((rcOffer.offerValid || rcReplay.active) && !CG_RocketCamSpectating()) {
+        CG_RocketCamClearOffer();
+        rcReplay.active = qfalse;
+    }
+    if (rcPendingObituary.valid && cg.time - rcPendingObituary.time > 4000) {
+        rcPendingObituary.valid = qfalse;
+    }
+    for (i = 0; i < RC_MAX_TRACKS; i++) {
+        rcTrack_t* t = &rcTracks[i];
+        if (t->active && cg.time - t->startTime > RC_TRACK_MS && cg.time - t->hitTime > 4000) {
+            t->active = qfalse;
+        }
+    }
+}
+
+qboolean CG_RocketCamActive(void)
+{
+    return rcReplay.active;
+}
+
+static void CG_RocketCamRocketPos(vec3_t out)
+{
+    vec3_t delta;
+    float t;
+
+    if (!rcReplay.active) {
+        VectorCopy(rcReplay.hit, out);
+        return;
+    }
+    t = (float)(cg.time - rcReplay.startTime) / (float)(rcReplay.flightMs > 0 ? rcReplay.flightMs : RC_MIN_FLIGHT_MS);
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    VectorSubtract(rcReplay.hit, rcReplay.start, delta);
+    VectorMA(rcReplay.start, t, delta, out);
+}
+
+qboolean CG_RocketCamView(vec3_t vieworg, vec3_t viewangles)
+{
+    vec3_t pos, dir, right, up, worldUp, target, look;
+    float len;
+
+    if (!rcReplay.active) {
+        return qfalse;
+    }
+    CG_RocketCamRocketPos(pos);
+    VectorSubtract(rcReplay.hit, rcReplay.start, dir);
+    len = VectorNormalize(dir);
+    if (len < 1.0f) {
+        VectorSet(dir, 1, 0, 0);
+    }
+    VectorSet(worldUp, 0, 0, 1);
+    CrossProduct(dir, worldUp, right);
+    if (VectorNormalize(right) < 0.05f) {
+        VectorSet(right, 1, 0, 0);
+    }
+    CrossProduct(right, dir, up);
+    VectorNormalize(up);
+
+    VectorMA(pos, -42.0f, dir, vieworg);
+    VectorMA(vieworg, 3.0f, right, vieworg);
+    VectorMA(vieworg, 13.0f, up, vieworg);
+
+    VectorMA(pos, 24.0f, dir, target);
+    VectorSubtract(target, vieworg, look);
+    vectoangles(look, viewangles);
+    viewangles[ROLL] = 0.0f;
+    return qtrue;
+}
+
+static void CG_RocketCamAddVictim(void)
+{
+    clientInfo_t* ci;
+    refEntity_t legs, torso, head;
+    vec3_t angles, axis[3], dir, origin;
+    int victim;
+    float yaw;
+
+    if (!rcReplay.active || rcReplay.victim < 0 || rcReplay.victim >= MAX_CLIENTS) {
+        return;
+    }
+    victim = rcReplay.victim;
+    ci = &cgs.clientinfo[victim];
+    if (!ci->infoValid || !ci->legsModel || !ci->torsoModel || !ci->headModel) {
+        return;
+    }
+    if (rcReplay.hasVictimOrigin) {
+        VectorCopy(rcReplay.victimOrigin, origin);
+    } else {
+        VectorCopy(rcReplay.hit, origin);
+    }
+    VectorSubtract(rcReplay.start, origin, dir);
+    dir[2] = 0.0f;
+    if (VectorNormalize(dir) < 0.01f) {
+        VectorSet(dir, 1.0f, 0.0f, 0.0f);
+    }
+    yaw = atan2f(dir[1], dir[0]) * (180.0f / M_PI);
+    VectorSet(angles, 0.0f, yaw, 0.0f);
+    AnglesToAxis(angles, axis);
+
+    memset(&legs, 0, sizeof(legs));
+    memset(&torso, 0, sizeof(torso));
+    memset(&head, 0, sizeof(head));
+    legs.shaderRGBA[0] = legs.shaderRGBA[1] = legs.shaderRGBA[2] = legs.shaderRGBA[3] = 255;
+    memcpy(torso.shaderRGBA, legs.shaderRGBA, sizeof(legs.shaderRGBA));
+    memcpy(head.shaderRGBA, legs.shaderRGBA, sizeof(legs.shaderRGBA));
+
+    VectorCopy(axis[0], legs.axis[0]);
+    VectorCopy(axis[1], legs.axis[1]);
+    VectorCopy(axis[2], legs.axis[2]);
+    legs.hModel = ci->legsModel;
+    legs.customSkin = ci->legsSkin;
+    legs.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+    legs.frame = ci->animations[LEGS_IDLE].firstFrame;
+    legs.oldframe = legs.frame;
+    legs.backlerp = 0.0f;
+    VectorCopy(origin, legs.origin);
+    VectorCopy(origin, legs.lightingOrigin);
+    trap_R_AddRefEntityToScene(&legs);
+
+    AnglesToAxis(vec3_origin, torso.axis);
+    torso.hModel = ci->torsoModel;
+    torso.customSkin = ci->torsoSkin;
+    torso.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+    torso.frame = ci->animations[TORSO_STAND].firstFrame;
+    torso.oldframe = torso.frame;
+    torso.backlerp = 0.0f;
+    VectorCopy(origin, torso.lightingOrigin);
+    CG_PositionRotatedEntityOnTag(&torso, &legs, ci->legsModel, "tag_torso");
+    trap_R_AddRefEntityToScene(&torso);
+
+    AnglesToAxis(vec3_origin, head.axis);
+    head.hModel = ci->headModel;
+    head.customSkin = ci->headSkin;
+    head.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+    head.frame = 0;
+    head.oldframe = 0;
+    head.backlerp = 0.0f;
+    VectorCopy(origin, head.lightingOrigin);
+    CG_PositionRotatedEntityOnTag(&head, &torso, ci->torsoModel, "tag_head");
+    trap_R_AddRefEntityToScene(&head);
+}
+
+void CG_RocketCamAddRocket(void)
+{
+    refEntity_t re;
+    vec3_t pos, dir, right, up, worldUp;
+
+    if (!rcReplay.active) {
+        return;
+    }
+    CG_RegisterWeapon(WP_ROCKET_LAUNCHER);
+    if (!cg_weapons[WP_ROCKET_LAUNCHER].missileModel) {
+        return;
+    }
+    CG_RocketCamRocketPos(pos);
+    VectorSubtract(rcReplay.hit, rcReplay.start, dir);
+    if (VectorNormalize(dir) < 1.0f) {
+        VectorSet(dir, 1, 0, 0);
+    }
+    VectorSet(worldUp, 0, 0, 1);
+    CrossProduct(dir, worldUp, right);
+    if (VectorNormalize(right) < 0.05f) {
+        VectorSet(right, 1, 0, 0);
+    }
+    CrossProduct(right, dir, up);
+    VectorNormalize(up);
+
+    memset(&re, 0, sizeof(re));
+    re.reType = RT_MODEL;
+    re.hModel = cg_weapons[WP_ROCKET_LAUNCHER].missileModel;
+    re.renderfx = RF_NOSHADOW;
+    VectorCopy(pos, re.origin);
+    VectorCopy(dir, re.axis[0]);
+    VectorCopy(right, re.axis[1]);
+    VectorCopy(up, re.axis[2]);
+    trap_R_AddRefEntityToScene(&re);
+    CG_RocketCamAddVictim();
+}
+
+void CG_RocketCam_f(void)
+{
+    int key;
+    int flightMs;
+
+    if (rcReplay.active) {
+        CG_RocketCamFinishReplay();
+        CG_Printf("Direct rocket camera closed.\n");
+        return;
+    }
+    if (!rcOffer.offerValid || cg.time > rcOffer.expireTime) {
+        CG_Printf("No direct rocket hit to review.\n");
+        return;
+    }
+    if (!CG_RocketCamSpectating()) {
+        CG_Printf("Direct rocket camera is available while spectating.\n");
+        return;
+    }
+    flightMs = rcOffer.flightMs;
+    if (flightMs < RC_MIN_FLIGHT_MS || flightMs > RC_MAX_FLIGHT_MS) {
+        flightMs = RC_MIN_FLIGHT_MS;
+    }
+    rcReplay.active = qtrue;
+    rcReplay.startTime = cg.time;
+    rcReplay.flightMs = flightMs;
+    rcReplay.endTime = cg.time + flightMs + RC_HOLD_MS;
+    rcReplay.owner = rcOffer.owner;
+    rcReplay.victim = rcOffer.victim;
+    VectorCopy(rcOffer.start, rcReplay.start);
+    VectorCopy(rcOffer.hit, rcReplay.hit);
+    rcReplay.hasVictimOrigin = rcOffer.hasVictimOrigin;
+    VectorCopy(rcOffer.victimOrigin, rcReplay.victimOrigin);
+    rcOffer.offerValid = qfalse;
+    key = trap_Key_GetKey("rocketcam");
+    if (key >= 0) {
+        char kb[32];
+        trap_Key_KeynumToStringBuf(key, kb, sizeof(kb));
+        CG_Printf("Replaying direct rocket hit (%s, %d ms).\n", kb, flightMs);
+    } else {
+        CG_Printf("Replaying direct rocket hit (%d ms).\n", flightMs);
+    }
+}
+
+void CG_DrawRocketCamOverlay(void)
+{
+    vec4_t white = {1.0f, 1.0f, 1.0f, 1.0f};
+    vec4_t panel = {0.02f, 0.026f, 0.038f, 0.88f};
+    vec4_t border = {0.49f, 0.75f, 1.0f, 0.9f};
+
+    if (rcReplay.active) {
+        return;
+    }
+    if (!rcOffer.offerValid || cg.time > rcOffer.expireTime || cg.scoreBoardShowing) {
+        return;
+    }
+    if (rcOffer.owner >= 0 && rcOffer.owner < MAX_CLIENTS && rcOffer.victim >= 0 && rcOffer.victim < MAX_CLIENTS) {
+        char key[32], text[128];
+        float w, x, y, h;
+        int keyNum = trap_Key_GetKey("rocketcam");
+
+        if (keyNum >= 0) {
+            trap_Key_KeynumToStringBuf(keyNum, key, sizeof(key));
+            Com_sprintf(text, sizeof(text), "Press %s for a direct rocket", key);
+        } else {
+            Q_strncpyz(text, "Press a bound key for a direct rocket", sizeof(text));
+        }
+        w = CG_DrawTextWidth(text, 0.18f, 0, 0);
+        if (w < 190.0f) {
+            w = 190.0f;
+        }
+        if (w > 440.0f) {
+            w = 440.0f;
+        }
+        h = 24.0f;
+        x = 320.0f - w * 0.5f - 8.0f;
+        y = CG_IronSpectatorHudActive() ? 392.0f : 438.0f;
+        w += 16.0f;
+        CG_SetWidescreen(WIDESCREEN_STRETCH);
+        CG_FillRect(x, y, w, h, panel);
+        CG_FillRect(x, y, w, 1.0f, border);
+        CG_FillRect(x, y + h - 1.0f, w, 1.0f, border);
+        CG_FillRect(x, y, 1.0f, h, border);
+        CG_FillRect(x + w - 1.0f, y, 1.0f, h, border);
+        {
+            float tw = CG_DrawTextWidth(text, 0.18f, 0, 0);
+            CG_DrawText(x + (w - tw) * 0.5f, y + 15.0f, 0, 0.18f, white, text, 0, 0, ITEM_TEXTSTYLE_SHADOWED);
+        }
+    }
 }

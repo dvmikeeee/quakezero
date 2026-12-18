@@ -157,8 +157,6 @@ static int noGameRestart = qfalse;
 
 static qboolean cl_workshopActive;
 static qboolean cl_workshopRestart;
-static int cl_workshopTotal;
-static uint64_t cl_workshopShown;
 
 static int cl_steamServersTaken;
 static qboolean cl_steamServersPending;
@@ -781,8 +779,6 @@ static int		demoStretchAt[MAX_DEMO_STRETCHES];
 static int		demoStretches;
 static int		demoStretch;
 static int		demoLastSnap = -1;
-#define DEMO_SEEK_STEP 1000
-
 static int		demoSeekTarget = -1;
 static int		demoSeekStretch;
 static qboolean	demoSeekRestart;
@@ -1305,22 +1301,13 @@ void CL_DemoSeekApply(void) {
 		}
 	}
 	if (demoSeekTarget >= 0) {
-		qboolean last = qfalse;
-
 		if (demoStretch < demoSeekStretch && demoStretch < demoStretches) {
 			target = demoStretchStart[demoStretch] + demoStretchLength[demoStretch] + 1000;
 		} else {
 			target = demoStretch == demoSeekStretch ? demoSeekTarget : cl.serverTime;
-			last = qtrue;
-		}
-		ahead = target - cl.serverTime;
-		if (ahead > DEMO_SEEK_STEP) {
-			ahead = DEMO_SEEK_STEP;
-			last = qfalse;
-		}
-		if (last) {
 			demoSeekTarget = -1;
 		}
+		ahead = target - cl.serverTime;
 		if (ahead > 0) {
 			cl.serverTimeDelta += ahead;
 			cl.serverTime += ahead;
@@ -1622,7 +1609,6 @@ void CL_Disconnect(qboolean showMainMenu) {
     }
     *clc.downloadTempName = *clc.downloadName = 0;
     Cvar_Set("cl_downloadName", "");
-    Cvar_Set("cl_downloadItem", "");
 
     if (clc.demofile) {
         FS_FCloseFile(clc.demofile);
@@ -2010,12 +1996,6 @@ void CL_ResolutionChanged(void) {
     }
 }
 
-static qboolean cl_keepWindow;
-
-static qboolean CL_KeepWindow(void) {
-    return cl_keepWindow;
-}
-
 void CL_Vid_Restart_f(void) {
     if (Cmd_Argc() > 1 && !Q_stricmp(Cmd_Argv(1), "fast") && cls.rendererStarted &&
         !Cvar_VariableIntegerValue("r_noFastRestart") && re.ApplyVideoMode &&
@@ -2043,7 +2023,6 @@ void CL_Vid_Restart_f(void) {
 
         CL_ShutdownUI();
         CL_ShutdownCGame();
-        cl_keepWindow = qtrue;
         CL_ShutdownRef();
         CL_ResetPureClientAtServer();
         FS_ClearPakReferences(FS_UI_REF | FS_CGAME_REF);
@@ -2058,7 +2037,6 @@ void CL_Vid_Restart_f(void) {
         CL_InitRef();
 
         CL_StartHunkUsers(qfalse);
-        cl_keepWindow = qfalse;
 
         if (clc.state > CA_CONNECTED && clc.state != CA_CINEMATIC) {
             cls.cgameStarted = qtrue;
@@ -2358,23 +2336,12 @@ qboolean CL_Connected(void) {
     return (qboolean)(clc.state >= CA_CONNECTED);
 }
 
-static void CL_WorkshopTrack(void) {
-    uint64_t item = Steam_WorkshopCurrent();
-
-    if (!cl_workshopTotal || !item || item == cl_workshopShown) {
-        return;
-    }
-    cl_workshopShown = item;
-    Cvar_Set("cl_downloadItem", va("%llu", (unsigned long long)item));
-    Cvar_Set("cl_downloadName", va("Workshop item %i of %i", cl_workshopTotal - Steam_WorkshopPending() + 1, cl_workshopTotal));
-    Cvar_SetValue("cl_downloadTime", cls.realtime);
-}
-
 qboolean CL_InitDownloads(void) {
     char copy[BIG_INFO_STRING];
     const char* list;
     char* token;
     unsigned long long item;
+    int total = 0;
     int index = 0;
 
     list = cl.gameState.stringData + cl.gameState.stringOffsets[CS_STEAM_WORKSHOP_IDS];
@@ -2390,16 +2357,20 @@ qboolean CL_InitDownloads(void) {
     Com_Printf("Server requires the following workshop items: %s\n", list);
     Q_strncpyz(copy, list, sizeof(copy));
     for (token = strtok(copy, " "); token; token = strtok(NULL, " ")) {
+        total++;
+    }
+    Q_strncpyz(copy, list, sizeof(copy));
+    for (token = strtok(copy, " "); token; token = strtok(NULL, " ")) {
         item = 0;
         sscanf(token, "%llu", &item);
         if (Steam_WorkshopQueue((uint64_t)item, qtrue)) {
             cl_workshopRestart = qtrue;
             index++;
+            Cvar_Set("cl_downloadItem", token);
+            Cvar_Set("cl_downloadName", va("Workshop item %i of %i", index, total));
+            Cvar_SetValue("cl_downloadTime", cls.realtime);
         }
     }
-    cl_workshopTotal = index;
-    cl_workshopShown = 0;
-    CL_WorkshopTrack();
     clc.state = CA_CONNECTED;
     cl_workshopActive = qtrue;
     return qtrue;
@@ -2408,9 +2379,6 @@ qboolean CL_InitDownloads(void) {
 void CL_WorkshopFrame(void) {
     char missing[2048];
 
-    if (cl_workshopActive) {
-        CL_WorkshopTrack();
-    }
     if (!cl_workshopActive || !Steam_WorkshopDone()) {
         return;
     }
@@ -2427,9 +2395,6 @@ void CL_WorkshopFrame(void) {
                    missing);
     }
     cl_workshopActive = qfalse;
-    cl_workshopTotal = 0;
-    cl_workshopShown = 0;
-    Cvar_Set("cl_downloadItem", "");
     if (clc.state == CA_CONNECTED) {
         CL_DownloadsComplete();
     }
@@ -3327,6 +3292,7 @@ void CL_Frame(int msec) {
 
         CL_WebImage_Frame();
         CL_Discord_Frame();
+        CL_CentralFrame();
     }
 
     SCR_UpdateScreen();
@@ -3466,7 +3432,7 @@ void CL_InitRef(void) {
     Com_Printf("----- Initializing Renderer ----\n");
 
 #ifdef USE_RENDERER_DLOPEN
-    cl_renderer = Cvar_Get("cl_renderer", "opengl1", CVAR_ARCHIVE | CVAR_LATCH);
+    cl_renderer = Cvar_Get("cl_renderer", "opengl2", CVAR_ARCHIVE | CVAR_LATCH);
 
     {
         cvar_t* seen = Cvar_Get("cl_rendererDefault", "opengl2", CVAR_ARCHIVE);
@@ -3481,7 +3447,7 @@ void CL_InitRef(void) {
 
     rendererLib = NULL;
 
-    if (Q_stristr(Sys_BinaryName(), "-vulkan") || getenv("QUAKEZERO_VULKAN")) {
+    if (Q_stristr(Sys_BinaryName(), "-vulkan")) {
         Com_sprintf(dllName, sizeof(dllName), "vulkan" ARCH_STRING DLL_EXT);
         rendererLib = Sys_LoadDll(dllName, qfalse);
         if (!rendererLib)
@@ -3579,7 +3545,6 @@ void CL_InitRef(void) {
     ri.Sys_GLimpSafeInit = Sys_GLimpSafeInit;
     ri.Sys_GLimpInit = Sys_GLimpInit;
     ri.Sys_LowPhysicalMemory = Sys_LowPhysicalMemory;
-    ri.KeepWindow = CL_KeepWindow;
 
     ret = GetRefAPI(REF_API_VERSION, &ri);
 
@@ -3908,6 +3873,9 @@ void CL_Init(void) {
     CL_InitInput();
 
     cl_noprint = Cvar_Get("cl_noprint", "0", 0);
+    Cvar_Get("r_videoPreset", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_GetRange("cl_skipIntro", "0", "0", "1", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_Get("cl_introSkipped", "0", CVAR_TEMP);
 #ifdef UPDATE_SERVER_NAME
     cl_motd = Cvar_Get("cl_motd", "1", 0);
 #endif
@@ -4012,6 +3980,7 @@ void CL_Init(void) {
     cl_lanForcePackets = Cvar_Get("cl_lanForcePackets", "1", CVAR_ARCHIVE);
 
     cl_steamId = Cvar_Get("cl_steamId", "0", CVAR_ARCHIVE);
+    CL_CentralInit();
     Cvar_Get("cl_quitOnDemoCompleted", "0", 0);
 
     steamName = Steam_PlayerName();
@@ -4023,6 +3992,7 @@ void CL_Init(void) {
     Cvar_CheckRange(cl_rate, 8000, 25000, qtrue);
     Cvar_Get("model", "sarge", CVAR_USERINFO | CVAR_ARCHIVE);
     Cvar_Get("headmodel", "sarge", CVAR_USERINFO | CVAR_ARCHIVE);
+    Cvar_Get("champion", "0", CVAR_USERINFO | CVAR_ARCHIVE);
 
     Cvar_Get("color1", "4", CVAR_USERINFO | CVAR_ARCHIVE);
     Cvar_Get("color2", "5", CVAR_USERINFO | CVAR_ARCHIVE);
@@ -4137,6 +4107,7 @@ void CL_Shutdown(char* finalmsg, qboolean disconnect, qboolean quit) {
     noGameRestart = quit;
 
     CL_Discord_Shutdown();
+    CL_CentralShutdown();
     CL_VoiceVolumesSave();
 
     if (disconnect)
@@ -4879,7 +4850,7 @@ static void CL_FriendsList(void) {
         if (fr.connect[0]) {
             Com_sprintf(where, sizeof(where), "^2%s", fr.connect);
         } else if (fr.sameGame) {
-            Q_strncpyz(where, "^2in Quake Live", sizeof(where));
+            Q_strncpyz(where, "^2in IRON VEIL", sizeof(where));
         } else if (fr.playing) {
             Q_strncpyz(where, "^3in another game", sizeof(where));
         }
@@ -4895,7 +4866,7 @@ void CL_FriendDo(const steamFriend_t* fr, int action) {
     switch (action) {
         case UI_FRIEND_JOIN:
             if (!fr->connect[0]) {
-                Com_Printf("%s is not on a Quake Live server.\n", fr->name);
+                Com_Printf("%s is not on a IRON VEIL server.\n", fr->name);
                 return;
             }
             Com_Printf("Joining %s's server...\n", fr->name);

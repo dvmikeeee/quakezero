@@ -337,7 +337,7 @@ static void CL_ParseServerInfo(void) {
 }
 
 static void CL_ExecGametypeConfig(void) {
-    static const char* const names[] = {"ffa", "duel", "race", "tdm", "ca", "ctf", "1f", "ob", "har", "ft", "dom", "ad", "rr"};
+    static const char* const names[] = {"ffa", "duel", "race", "tdm", "ca", "ctf", "1f", "ob", "har", "ft", "dom", "ad", "rr", "wipeout", "slipgate"};
     const char* info;
     char name[MAX_QPATH];
     int gametype;

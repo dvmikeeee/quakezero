@@ -1,0 +1,10 @@
+# IRON VEIL central backend + sidecar agent -- MVP runtime dependencies
+#
+# ZERO third-party packages are required: backend/server.py, backend/store.py and
+# tools/central/agent.py use only the Python 3.10+ standard library
+# (sqlite3, http.server, hmac, hashlib, json, threading, urllib, zipfile).
+#
+# Optional dependencies for the documented production upgrade path (not imported by the MVP):
+# cryptography>=42.0     # Ed25519 signatures for session/attestation/match tickets, report signing and plugin signing
+# psycopg[binary]>=3.1   # PostgreSQL store adapter (replace SQLite when scaling horizontally)
+# redis>=5.0             # distributed queue locks / rate limits when running multiple app replicas

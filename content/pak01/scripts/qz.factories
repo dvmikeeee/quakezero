@@ -2,7 +2,7 @@
 	{
 		"id": "_lgtrack",
 		"title": "LG Tracking",
-		"author": "Quake Zero",
+		"author": "IRON VEIL",
 		"description": "Lightning gun tracking against a bot that only dodges.",
 		"basegt": "ffa",
 		"cvars": {
@@ -20,6 +20,74 @@
 			"g_advancedTraining": "1",
 			"g_trainingSpawn": "808 664 -128 225",
 			"g_trainingTarget": "600 400 -190"
+		}
+	},
+	{
+		"id": "wipeout",
+		"title": "Wipeout",
+		"author": "IRON VEIL",
+		"description": "3v3 round-based team wipe. First to 4 rounds. Full loadouts, auto-respawn with growing delay, last-player lifesteal.",
+		"basegt": "wipeout",
+		"cvars": {
+			"timelimit": "0",
+			"roundlimit": "4",
+			"roundtimelimit": "0",
+			"teamsize": "3",
+			"g_roundWarmupDelay": "5000",
+			"g_spawnItemWeapons": "0",
+			"g_spawnItemAmmo": "0",
+			"g_spawnItemArmor": "0",
+			"g_spawnItemHealth": "0",
+			"g_spawnItemPowerup": "0",
+			"g_spawnItemHoldable": "0",
+			"g_infiniteAmmo": "1",
+			"g_instaGib": "0",
+			"g_loadout": "0",
+			"g_startingWeapons": "16384",
+			"g_champions": "1",
+			"g_characterAbilities": "1",
+			"g_runes": "0",
+			"g_dropDamagedHealth": "0",
+			"g_wipeoutRespawnBase": "3000",
+			"g_wipeoutRespawnIncrement": "4000",
+			"g_wipeoutRespawnMax": "80000",
+			"g_wipeoutLifesteal": "0.5"
+		}
+	},
+	{
+		"id": "slipgate",
+		"title": "Slipgate",
+		"author": "IRON VEIL",
+		"description": "4v4 attack and defend. One life per round. Attackers hold USE at the Slipgate to seal it before the 2:00 deadline.",
+		"basegt": "slipgate",
+		"cvars": {
+			"timelimit": "0",
+			"roundlimit": "5",
+			"roundtimelimit": "120",
+			"teamsize": "4",
+			"g_roundWarmupDelay": "8000",
+			"g_spawnItemWeapons": "0",
+			"g_spawnItemAmmo": "0",
+			"g_spawnItemArmor": "0",
+			"g_spawnItemHealth": "0",
+			"g_spawnItemPowerup": "0",
+			"g_spawnItemHoldable": "0",
+			"g_infiniteAmmo": "1",
+			"g_instaGib": "0",
+			"g_loadout": "0",
+			"g_startingWeapons": "16384",
+			"g_champions": "1",
+			"g_characterAbilities": "1",
+			"g_runes": "0",
+			"g_dropDamagedHealth": "0",
+			"slipgate_roundsPerSide": "4",
+			"slipgate_winLimit": "5",
+			"slipgate_roundTime": "120",
+			"slipgate_stage1Time": "60",
+			"slipgate_stage2Time": "90",
+			"slipgate_closeTime": "5000",
+			"slipgate_closeRadius": "128",
+			"slipgate_progressDecay": "0.5"
 		}
 	}
 ]

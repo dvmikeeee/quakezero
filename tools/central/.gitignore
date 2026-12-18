@@ -1,0 +1,6 @@
+state/
+spool/
+plugins/
+__pycache__/
+*.pyc
+agent_state.json

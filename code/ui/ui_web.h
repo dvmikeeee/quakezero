@@ -101,6 +101,10 @@ typedef struct {
     float x, y, w, h;
 } smRect_t;
 
+void UI_Theme_Backdrop(qboolean inMatch);
+void UI_Theme_Vignette(void);
+void UI_Theme_Panel(float x, float y, float w, float h, const smRect_t* clip);
+
 extern float smScale;
 extern float smTop;
 extern float smVW;
@@ -135,9 +139,9 @@ smRect_t SM_R(float x, float y, float w, float h);
 qboolean SM_In(const smRect_t* r, float x, float y);
 qboolean SM_Clip(smRect_t* r, const smRect_t* clip);
 
-#define SM_RADIUS_SM 6.0f
-#define SM_RADIUS_MD 10.0f
-#define SM_RADIUS_LG 14.0f
+#define SM_RADIUS_SM 1.0f
+#define SM_RADIUS_MD 2.0f
+#define SM_RADIUS_LG 3.0f
 
 void SM_Fill(float x, float y, float w, float h, const float* color, const smRect_t* clip);
 void SM_Round(float x, float y, float w, float h, float r, const float* color, const smRect_t* clip);
@@ -243,6 +247,12 @@ extern qboolean smHasUnder;
 void SM_Hit(float x, float y, float w, float h, int type, int index, const smRect_t* clip);
 const smHit_t* SM_HitAt(float x, float y);
 qboolean SM_Over(int type, int index);
+float SM_AnimTime(void);
+float SM_AnimDt(void);
+float SM_Ease(float t);
+float SM_Approach(float cur, float target, float rate);
+float SM_Hover(int type, int index);
+void SM_AnimPageChanged(void);
 void SM_BeginFrame(void);
 void SM_BeginFrameView(float viewH);
 void SM_EndFrame(void);
@@ -250,6 +260,8 @@ void SM_EndFrame(void);
 typedef enum {
     HM_NAV_HOME,
     HM_NAV_PLAY,
+    HM_NAV_RANKED,
+    HM_NAV_CHAMPIONS,
     HM_NAV_BROWSER,
     HM_NAV_TRAINING,
     HM_NAV_REPLAYS,
@@ -271,12 +283,28 @@ void UI_Home_Backdrop(void);
 void UI_Home_PageTop(int active);
 void UI_Home_Banner(void);
 qboolean UI_Home_NavClick(void);
+qboolean UI_Home_PartyReady(void);
 void UI_Home_Go(int nav);
 float UI_Home_Header(float y, const char* eyebrow, const char* title);
 float UI_Home_BlockTop(float blockHeight);
 float UI_Home_FrameBottom(void);
 qhandle_t UI_Home_Face(void);
 qhandle_t SM_Avatar(const char* steamId);
+
+void UI_Ranked_Open(void);
+void UI_Ranked_Paint(void);
+qboolean UI_Ranked_HandleKey(int key);
+const char* UI_Ranked_PlayerTier(void);
+int UI_Ranked_PlayerRating(void);
+
+void UI_Ingame_Open(void);
+void UI_Ingame_Paint(void);
+qboolean UI_Ingame_HandleKey(int key);
+
+void UI_Champion_Open(void);
+void UI_Champion_Paint(void);
+qboolean UI_Champion_HandleKey(int key);
+const char* UI_Champion_CurrentName(void);
 
 void UI_Stats_Show(const char* steamId);
 void UI_Matches_ShowMatch(const char* guid);

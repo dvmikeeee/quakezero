@@ -91,17 +91,30 @@ static const char* const rpMonths[12] = {"January", "February", "March",     "Ap
 static const char* const rpSorts[RP_NUM_SORTS] = {"Newest", "Oldest", "Map", "Game Type", "File Name"};
 static const char* const rpGametypes[] = {"Free For All", "Duel",       "Race",      "Team Deathmatch", "Clan Arena",
                                           "Capture The Flag", "One Flag CTF", "Overload", "Harvester", "Freeze Tag",
-                                          "Domination",   "Attack & Defend", "Red Rover"};
+                                          "Domination",   "Attack & Defend", "Red Rover", "Wipeout", "Slipgate"};
 
-static const vec4_t rpBlack80 = {0.0f, 0.0f, 0.0f, 0.8f};
-static const vec4_t rpOdd = SM_RGB(36, 33, 33);
-static const vec4_t rpEven = SM_RGB(28, 25, 25);
-static const vec4_t rpHover = SM_RGB(60, 57, 57);
-static const vec4_t rpYellow = SM_RGB(247, 209, 0);
-static const vec4_t rpGrey = SM_RGB(153, 153, 153);
-static const vec4_t rpField = SM_RGB(15, 15, 15);
-static const vec4_t rpFieldBorder = SM_RGB(51, 51, 51);
-static const vec4_t rpPlaceholder = SM_RGB(119, 119, 119);
+static const vec4_t rpBlack80 = {0.008f, 0.012f, 0.018f, 0.22f};
+static const vec4_t rpOdd = {0.50f, 0.62f, 0.80f, 0.015f};
+static const vec4_t rpEven = {0.50f, 0.62f, 0.80f, 0.040f};
+static const vec4_t rpHover = {0.42f, 0.58f, 0.78f, 0.10f};
+static const vec4_t rpYellow = SM_RGB(124, 190, 255);
+static const vec4_t rpGrey = {0.55f, 0.61f, 0.69f, 1.0f};
+static const vec4_t rpField = {0.025f, 0.034f, 0.048f, 0.84f};
+static const vec4_t rpFieldBorder = {0.22f, 0.28f, 0.38f, 0.68f};
+static const vec4_t rpPlaceholder = {0.50f, 0.56f, 0.65f, 1.0f};
+
+static void RP_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 static int RP_CompareText(const char* a, const char* b, const rpDemo_t* x, const rpDemo_t* y) {
     int c = Q_stricmp(a, b);
@@ -277,12 +290,75 @@ static int RP_ReadFile(const char* name, char* buf, int size) {
     return trap_MatchFile(name, buf, size);
 }
 
+static int RP_Utf8Len(const char* s) {
+    unsigned char c = (unsigned char)*s;
+    int n, i;
+
+    if (c < 0x80) {
+        return 1;
+    }
+    if ((c & 0xe0) == 0xc0) {
+        n = 2;
+    } else if ((c & 0xf0) == 0xe0) {
+        n = 3;
+    } else if ((c & 0xf8) == 0xf0) {
+        n = 4;
+    } else {
+        return 0;
+    }
+    for (i = 1; i < n; i++) {
+        unsigned char cc = (unsigned char)s[i];
+
+        if (cc == 0 || (cc & 0xc0) != 0x80) {
+            return 0;
+        }
+    }
+    return n;
+}
+
+static void RP_SafeCopy(const char* in, char* out, int size) {
+    int n = 0;
+
+    if (!out || size <= 0) {
+        return;
+    }
+    while (in && *in) {
+        int len;
+
+        if (Q_IsColorString(in)) {
+            if (n + 2 >= size) {
+                break;
+            }
+            out[n++] = in[0];
+            out[n++] = in[1];
+            in += 2;
+            continue;
+        }
+        len = RP_Utf8Len(in);
+        if (len <= 0) {
+            break;
+        }
+        if (n + len >= size) {
+            break;
+        }
+        memcpy(out + n, in, len);
+        n += len;
+        in += len;
+    }
+    out[n] = '\0';
+}
+
 static void RP_String(const char* obj, const char* end, const char* name, char* out, int size) {
     const char* v = obj ? JSON_ObjectGetNamedValue(obj, end, name) : NULL;
+    char temp[1024];
 
+    if (!out || size <= 0) {
+        return;
+    }
     out[0] = '\0';
     if (v && JSON_ValueGetType(v, end) == JSONTYPE_STRING) {
-        JSON_ValueGetString(v, end, out, (unsigned int)size);
+        JSON_ValueGetString(v, end, temp, sizeof(temp));
+        RP_SafeCopy(temp, out, size);
     }
 }
 
@@ -332,9 +408,9 @@ static void RP_ReadDemo(rpDemo_t* d) {
     } else if (Info_ValueForKey(info, "gametype")[0] && gametype >= 0 && gametype < (int)ARRAY_LEN(rpGametypes)) {
         Q_strncpyz(d->mode, rpGametypes[gametype], sizeof(d->mode));
     }
-    Q_strncpyz(host, Info_ValueForKey(info, "host"), sizeof(host));
+    RP_SafeCopy(Info_ValueForKey(info, "host"), host, sizeof(host));
     Q_CleanStr(host);
-    Q_strncpyz(players, Info_ValueForKey(info, "players"), sizeof(players));
+    RP_SafeCopy(Info_ValueForKey(info, "players"), players, sizeof(players));
     Q_CleanStr(players);
     if (d->map[0]) {
         Com_sprintf(d->label, sizeof(d->label), " %s on %s: %s", d->mode[0] ? d->mode : "Match", d->map, host);
@@ -547,6 +623,10 @@ void UI_Replays_Paint(void) {
         const char* when = RP_When(d);
         float baseline;
         qboolean over = SM_Over(RP_HIT_ROW, i) || SM_Over(RP_HIT_INFO, i);
+        float hfRow = SM_Hover(RP_HIT_ROW, i);
+        float hfInfo = SM_Hover(RP_HIT_INFO, i);
+        float hf = hfInfo > hfRow ? hfInfo : hfRow;
+        vec4_t rowFill;
 
         if (rp.head[i]) {
             y += i ? SM_Len(10.0f) : 0.0f;
@@ -558,7 +638,14 @@ void UI_Replays_Paint(void) {
         }
         baseline = SM_Baseline(FONT_SANS, 15, y + RP_PAD, RP_LINE);
         if (y + RP_ROW_H >= clip.y && y <= clip.y + clip.h) {
-            SM_Fill(x0, y, w0, RP_ROW_H, over ? rpHover : (i & 1) ? rpEven : rpOdd, &clip);
+            (void)over;
+            RP_MixColor(rowFill, (i & 1) ? rpEven : rpOdd, rpHover, hf);
+            SM_Fill(x0, y, w0, RP_ROW_H, rowFill, &clip);
+            if (hf > 0.01f) {
+                vec4_t glow = {rpYellow[0], rpYellow[1], rpYellow[2], 0.45f * hf};
+
+                SM_Fill(x0, y, SM_Len(2.0f), RP_ROW_H, glow, &clip);
+            }
             SM_Hit(x0 + infoW, y, w0 - infoW, RP_ROW_H, RP_HIT_ROW, i, &clip);
             if (SM_TextInside(baseline, 15, &clip)) {
                 float nx = x0 + infoW;

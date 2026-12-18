@@ -342,7 +342,9 @@ qboolean ClientInactivityTimer(gclient_t* client, int msec) {
         qboolean isRoundBased = (g_gametype.integer == GT_CA ||
                                  g_gametype.integer == GT_FREEZE ||
                                  g_gametype.integer == GT_AD ||
-                                 g_gametype.integer == GT_RR);
+                                 g_gametype.integer == GT_RR ||
+                                 g_gametype.integer == GT_WIPEOUT ||
+                                 g_gametype.integer == GT_SLIPGATE);
         if ((!isRoundBased || client->ps.pm_type == PM_NORMAL) && !level.restarted) {
             client->pers.inactivityTime += msec;
 
@@ -398,15 +400,36 @@ void G_PointOfInterest(gentity_t* ent, int duration, int payload) {
 void ClientTimerActions(gentity_t* ent, int msec) {
     gclient_t* client;
     int maxHealth;
+    const championDef_t* champ;
+    int healthDelay, healthRate, armorDelay, armorRate;
 
     client = ent->client;
     client->timeResidual += msec;
     client->pers.teamState.flagsince += msec;
 
+    G_ChampionTick(ent);
+    champ = G_ClientChampion(client);
+    healthDelay = g_regenHealth.integer;
+    healthRate = g_regenHealthRate.integer;
+    armorDelay = g_regenArmor.integer;
+    armorRate = g_regenArmorRate.integer;
+
+    if (champ->healthRegenDelay > 0 &&
+        (healthDelay <= 0 || champ->healthRegenDelay < healthDelay)) {
+        healthDelay = champ->healthRegenDelay;
+        healthRate = champ->healthRegenRate;
+    }
+    if (champ->armorRegenDelay > 0 &&
+        (armorDelay <= 0 || champ->armorRegenDelay < armorDelay)) {
+        armorDelay = champ->armorRegenDelay;
+        armorRate = champ->armorRegenRate;
+    }
+
     while (client->timeResidual >= 1000) {
         client->timeResidual -= 1000;
 
-        if (g_gametype.integer > GT_RACE && g_gametype.integer != GT_CA) {
+        if (g_gametype.integer > GT_RACE && g_gametype.integer != GT_CA &&
+        g_gametype.integer != GT_WIPEOUT && g_gametype.integer != GT_SLIPGATE) {
             int team = client->sess.sessionTeam;
 
             if (client->ps.powerups[PW_QUAD]) {
@@ -461,6 +484,12 @@ void ClientTimerActions(gentity_t* ent, int msec) {
                 case GT_RR:
                     roundState = RR_GetRoundState();
                     break;
+                case GT_WIPEOUT:
+                    roundState = WI_GetRoundState();
+                    break;
+                case GT_SLIPGATE:
+                    roundState = SG_GetRoundState();
+                    break;
                 default:
                     break;
             }
@@ -483,6 +512,8 @@ void ClientTimerActions(gentity_t* ent, int msec) {
 
             if (g_gametype.integer == GT_CA) {
                 countDown = armor_tiered.integer != 0;
+            } else if (g_gametype.integer == GT_SLIPGATE || g_gametype.integer == GT_WIPEOUT) {
+                countDown = qtrue;
             } else {
                 countDown = !armor_tiered.integer && client->ps.stats[STAT_RUNE] != 1;
             }
@@ -508,7 +539,8 @@ void ClientTimerActions(gentity_t* ent, int msec) {
         }
     }
 
-    if (g_gametype.integer != GT_CA && client->ps.stats[STAT_RUNE] == 1) {
+    if (g_gametype.integer != GT_CA && g_gametype.integer != GT_WIPEOUT &&
+        g_gametype.integer != GT_SLIPGATE && client->ps.stats[STAT_RUNE] == 1) {
         client->timeResidualScout += msec;
         while (client->timeResidualScout >= 500) {
             client->timeResidualScout -= 500;
@@ -518,21 +550,21 @@ void ClientTimerActions(gentity_t* ent, int msec) {
         }
     }
 
-    if (g_regenHealth.integer) {
+    if (healthDelay > 0 && healthRate > 0) {
         if (ent->health >= client->ps.stats[STAT_MAX_HEALTH]) {
             client->healthRegenActive = qfalse;
         }
         if (client->healthRegenActive && client->lasthurt_time[0] &&
-            g_regenHealth.integer < level.time - client->lasthurt_time[0]) {
+            healthDelay < level.time - client->lasthurt_time[0]) {
             client->timeResidualHealth += msec;
         }
-        while (client->timeResidualHealth >= g_regenHealthRate.integer) {
+        while (client->timeResidualHealth >= healthRate) {
             ent->health += 1;
-            client->timeResidualHealth -= g_regenHealthRate.integer;
+            client->timeResidualHealth -= healthRate;
         }
     }
 
-    if (g_regenArmor.integer) {
+    if (armorDelay > 0 && armorRate > 0) {
         qboolean atCap;
         if (armor_tiered.integer) {
             int tier = client->ps.stats[STAT_ARMORTYPE];
@@ -546,15 +578,32 @@ void ClientTimerActions(gentity_t* ent, int msec) {
             client->armorRegenActive = qfalse;
         }
         if (client->armorRegenActive &&
-            g_regenArmor.integer < level.time - client->lasthurt_time[0] &&
+            armorDelay < level.time - client->lasthurt_time[0] &&
             (!g_regenArmorAfterHealth.integer ||
              ent->health >= client->ps.stats[STAT_MAX_HEALTH])) {
             client->timeResidualArmor += msec;
         }
-        while (client->timeResidualArmor >= g_regenArmorRate.integer) {
+        while (client->timeResidualArmor >= armorRate) {
             client->ps.stats[STAT_ARMOR] += 1;
             ent->s.armor = client->ps.stats[STAT_ARMOR];
-            client->timeResidualArmor -= g_regenArmorRate.integer;
+            client->timeResidualArmor -= armorRate;
+        }
+    }
+
+    if (champ->ammoRegen > 0) {
+        int weapon = client->ps.weapon;
+
+        client->timeResidualAmmo += msec;
+        while (client->timeResidualAmmo >= 1000) {
+            client->timeResidualAmmo -= 1000;
+            if (weapon > WP_GAUNTLET && weapon < WP_NUM_WEAPONS &&
+                client->ps.ammo[weapon] >= 0 &&
+                client->ps.ammo[weapon] < maxAmmoStandard[weapon]) {
+                client->ps.ammo[weapon] += champ->ammoRegen;
+                if (client->ps.ammo[weapon] > maxAmmoStandard[weapon]) {
+                    client->ps.ammo[weapon] = maxAmmoStandard[weapon];
+                }
+            }
         }
     }
 }
@@ -600,6 +649,10 @@ void ClientEvents(gentity_t* ent, int oldEventSequence) {
                     damage = 10;
                 } else {
                     damage = 5;
+                }
+                damage = (int)((float)damage * G_ClientChampion(ent->client)->fallDamageScale);
+                if (damage < 1) {
+                    damage = 1;
                 }
                 ent->pain_debounce_time = level.time + 200;
                 G_Damage(ent, NULL, NULL, NULL, NULL, damage, 0, MOD_FALLING);
@@ -774,6 +827,10 @@ void ClientThink_real(gentity_t* ent) {
     int oldEventSequence;
     int msec;
     usercmd_t* ucmd;
+    usercmd_t droneCmd;
+    usercmd_t ownerCmd;
+    qboolean piloting = qfalse;
+    int i;
 
     client = ent->client;
 
@@ -817,6 +874,8 @@ void ClientThink_real(gentity_t* ent) {
         switch (g_gametype.integer) {
         case GT_CA:
         case GT_AD:
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
             ClientBegin_RoundBased(ent);
             break;
         case GT_FREEZE:
@@ -868,9 +927,39 @@ void ClientThink_real(gentity_t* ent) {
         client->ps.pm_type = PM_NORMAL;
     }
 
+    /* Strogg & Peeker: while the drone is piloted, feed the owner's usercmd to
+       the Peeker entity and keep the owner's own body locked/seated at anchor. */
+    piloting = G_ChampionDronePiloting(ent);
+    if (piloting) {
+        droneCmd = *ucmd;
+        G_ChampionDroneClientThink(ent, &droneCmd, msec);
+        piloting = G_ChampionDronePiloting(ent);
+        if (piloting) {
+            ownerCmd = *ucmd;
+            ownerCmd.forwardmove = 0;
+            ownerCmd.rightmove = 0;
+            ownerCmd.upmove = -127;
+            ownerCmd.buttons = 0;
+            ownerCmd.weapon = (byte)client->ps.weapon;
+            for (i = 0; i < 3; i++) {
+                ownerCmd.angles[i] = ANGLE2SHORT(client->droneAnchorAngles[i]) -
+                                     client->ps.delta_angles[i];
+            }
+            *ucmd = ownerCmd;
+            VectorClear(client->ps.velocity);
+        }
+    }
+
     client->ps.gravity = g_gravity.value;
 
     client->ps.speed = g_speed.value;
+
+    {
+        const championDef_t* champ = G_ClientChampion(client);
+
+        client->ps.gravity = (int)(client->ps.gravity * champ->gravityScale);
+        client->ps.speed = (int)(client->ps.speed * champ->speedScale);
+    }
 
     if (client->ps.powerups[PW_HASTE]) {
         client->ps.speed = (int)(client->ps.speed * 1.3);
@@ -887,6 +976,19 @@ void ClientThink_real(gentity_t* ent) {
         client->ps.speed = (int)((float)client->ps.speed * g_rrInfectedZombieSpeed.value);
     }
 
+    if (client->abilityBoostUntil > level.time) {
+        client->ps.speed = (int)(client->ps.speed * 1.25f);
+    }
+    if (client->rushUntil > level.time) {
+        client->ps.speed = 700;
+    } else if (client->berserkUntil > level.time) {
+        client->ps.speed = (int)(client->ps.speed * 1.30f);
+    }
+
+    if (!piloting) {
+        G_ChampionDash(ent, ucmd);
+    }
+
     if (client->ps.weapon == WP_GRAPPLING_HOOK &&
         client->hook && !(ucmd->buttons & BUTTON_ATTACK)) {
         Weapon_HookFree(client->hook);
@@ -901,7 +1003,7 @@ void ClientThink_real(gentity_t* ent) {
         pm.gauntletHit = CheckGauntletAttack(ent);
     }
 
-    if (ent->flags & FL_FORCE_GESTURE) {
+    if (!piloting && (ent->flags & FL_FORCE_GESTURE)) {
         ent->flags &= ~FL_FORCE_GESTURE;
         ent->client->pers.cmd.buttons |= BUTTON_GESTURE;
     }
@@ -939,11 +1041,20 @@ void ClientThink_real(gentity_t* ent) {
     pm.pointcontents = trap_PointContents;
     pm.debugLevel = g_debugMove.integer;
     pm.noFootsteps = (g_dmflags.integer & DF_NO_FOOTSTEPS) > 0;
+    if (g_champions.integer && client->champion == CHAMPION_ORBB) {
+        pm.noFootsteps = qtrue;
+    }
     pm.retailBobCycle = !client->pers.qzClient && !(ent->r.svFlags & SVF_BOT);
     pm.legacyBobCycle = client->pers.qzClient && g_qzVersion[ent->s.number] < QZ_STEPS_VERSION;
     pm.hookEnemy = (client->hook && client->hook->enemy && client->hook->enemy->client != NULL);
 
     Pmove(&pm);
+
+    if (piloting && G_ChampionDronePiloting(ent)) {
+        G_ChampionDroneLockOwner(ent);
+    } else {
+        piloting = qfalse;
+    }
 
     if (ent->client->ps.eventSequence != oldEventSequence) {
         ent->eventTime = level.time;
@@ -963,21 +1074,30 @@ void ClientThink_real(gentity_t* ent) {
     ent->waterlevel = pm.waterlevel;
     ent->watertype = pm.watertype;
 
+    if (!piloting) {
+        G_ChampionScalebearerTick(ent);
+    }
+
     ClientEvents(ent, oldEventSequence);
 
     trap_LinkEntity(ent);
-    if (!ent->client->noclip) {
-        G_TouchTriggers(ent);
+    if (!piloting) {
+        if (!ent->client->noclip) {
+            G_TouchTriggers(ent);
+        }
+
+        VectorCopy(ent->client->ps.origin, ent->r.currentOrigin);
+        if (ClientTouchesOtherBody(ent)) {
+            VectorCopy(ent->client->ps.origin, ent->s.pos.trBase);
+        }
+
+        BotTestAAS(ent->r.currentOrigin);
+
+        ClientImpacts(ent, &pm);
+    } else {
+        VectorCopy(client->droneAnchor, ent->r.currentOrigin);
+        ent->s.frame = CHAMPION_DRONE_SEATED_FRAME;
     }
-
-    VectorCopy(ent->client->ps.origin, ent->r.currentOrigin);
-    if (ClientTouchesOtherBody(ent)) {
-        VectorCopy(ent->client->ps.origin, ent->s.pos.trBase);
-    }
-
-    BotTestAAS(ent->r.currentOrigin);
-
-    ClientImpacts(ent, &pm);
 
     if (ent->client->ps.eventSequence != oldEventSequence) {
         ent->eventTime = level.time;

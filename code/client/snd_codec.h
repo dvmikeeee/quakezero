@@ -76,6 +76,7 @@ void* S_WAV_CodecLoad(const char* filename, snd_info_t* info);
 snd_stream_t* S_WAV_CodecOpenStream(const char* filename);
 void S_WAV_CodecCloseStream(snd_stream_t* stream);
 int S_WAV_CodecReadStream(snd_stream_t* stream, int bytes, void* buffer);
+byte* S_WAV_DecodeMemory(const byte* data, int length, snd_info_t* info);
 
 #ifdef USE_CODEC_VORBIS
 extern snd_codec_t ogg_codec;

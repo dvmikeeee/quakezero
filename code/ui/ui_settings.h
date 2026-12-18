@@ -29,6 +29,7 @@ typedef enum {
     ST_TAB_GAME,
     ST_TAB_CROSSHAIR,
     ST_TAB_HUD,
+    ST_TAB_SCOREBOARD,
     ST_TAB_TEAM,
     ST_TAB_WEAPONS,
     ST_TAB_VIDEO,
@@ -53,7 +54,8 @@ typedef enum {
     ST_CROSSHAIR,
     ST_CROSSHAIRPREVIEW,
     ST_BIND,
-    ST_CODE
+    ST_CODE,
+    ST_AUDIODEVICE
 } stWidget_t;
 
 typedef struct {

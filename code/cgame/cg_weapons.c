@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 
@@ -723,7 +723,7 @@ static void CG_PlasmaTrail(centity_t* cent, const weaponInfo_t* wi) {
 void CG_GrappleTrail(centity_t* owner, const centity_t* hook, const vec3_t start) {
     refEntity_t beam;
 
-    if (owner->currentState.weapon != WP_GRAPPLING_HOOK) {
+    if (!owner || !hook) {
         return;
     }
 
@@ -860,13 +860,11 @@ static void CG_LoadWeapon(int weaponNum) {
             }
             for (i = 0; i < NUM_LIGHTNING_STYLES; i++) {
                 cgs.media.lightningFadedShader[i] = trap_R_RegisterShader(va("lightningBolt%iFaded", i + 1));
-                cgs.media.lightningTintedShader[i] = trap_R_RegisterShader(va("lightningBolt%iTinted", i + 1));
             }
             for (i = 0; i < NUM_OSP_LIGHTNING_STYLES; i++) {
                 cgs.media.lightningShader[NUM_LIGHTNING_STYLES + i] =
                     trap_R_RegisterShader(cg_ospLightningShaders[i]);
-                cgs.media.lightningFadedShader[NUM_LIGHTNING_STYLES + i] =
-                    trap_R_RegisterShader(va("%sFaded", cg_ospLightningShaders[i]));
+                cgs.media.lightningFadedShader[NUM_LIGHTNING_STYLES + i] = 0;
                 if (!cgs.media.lightningShader[NUM_LIGHTNING_STYLES + i] &&
                     trap_Cvar_VariableValue("developer") > 0.0f) {
                     CG_Printf("OSP lightning shader %s not found, style %i will use the default beam\n",
@@ -1081,14 +1079,14 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles) {
     }
 
     if (cg.bobcycle & 1) {
-        scale = -cg.xyspeed;
+        scale = -cg.xyspeed * 0.5f;
     } else {
-        scale = cg.xyspeed;
+        scale = cg.xyspeed * 0.5f;
     }
 
-    angles[ROLL] += scale * cg.bobfracsin * 0.005;
-    angles[YAW] += scale * cg.bobfracsin * 0.01;
-    angles[PITCH] += cg.xyspeed * cg.bobfracsin * 0.005;
+    angles[ROLL] += scale * cg.bobfracsin * 0.0035;
+    angles[YAW] += scale * cg.bobfracsin * 0.007;
+    angles[PITCH] += cg.xyspeed * cg.bobfracsin * 0.0035;
 
     delta = cg.time - cg.landTime;
     if (delta < LAND_DEFLECT_TIME) {
@@ -1107,11 +1105,11 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles) {
 	}
 #endif
 
-    scale = cg.xyspeed + 40;
+    scale = cg.xyspeed * 0.35f;
     fracsin = sin(cg.time * 0.001);
-    angles[ROLL] += scale * fracsin * 0.01;
-    angles[YAW] += scale * fracsin * 0.01;
-    angles[PITCH] += scale * fracsin * 0.01;
+    angles[ROLL] += scale * fracsin * 0.006;
+    angles[YAW] += scale * fracsin * 0.006;
+    angles[PITCH] += scale * fracsin * 0.006;
 
     if (cg.snap->ps.weapon == WP_CHAINGUN && cg.snap->ps.weaponstate == WEAPON_FIRING) {
         float fireScale = 1.0 - (1000.0 - (float)cg.snap->ps.weaponTime) / 1000.0;
@@ -1122,17 +1120,52 @@ static void CG_CalculateWeaponPosition(vec3_t origin, vec3_t angles) {
     }
 }
 
-static float CG_LightningOpacity(int clientNum) {
-    float opacity;
+#define LIGHTNING_OPACITY_MIN_ENEMY 0.1f
 
-    if (clientNum < 0 || clientNum >= MAX_CLIENTS || clientNum != cg.predictedPlayerState.clientNum) {
+static float CG_LightningOpacity(int clientNum) {
+    int viewer = cg.predictedPlayerState.clientNum;
+    float opacity, least = 0.0f;
+
+    if (clientNum < 0 || clientNum >= MAX_CLIENTS) {
         return 1.0f;
     }
-    opacity = (cg_lightningStyle.integer == 6) ? 0.0f : cg_lightningOpacity.value;
-    if (opacity < 0.0f) {
-        return 0.0f;
+    if (clientNum == viewer) {
+        opacity = (cg_lightningStyle.integer == 6) ? 0.0f : cg_lightningOpacity.value;
+    } else if (cgs.gametype < GT_TEAM || cgs.clientinfo[clientNum].team != cgs.clientinfo[viewer].team ||
+               cg.predictedPlayerState.persistant[PERS_TEAM] == TEAM_SPECTATOR) {
+        opacity = cg_enemyLightningOpacity.value;
+        least = LIGHTNING_OPACITY_MIN_ENEMY;
+    } else {
+        return 1.0f;
+    }
+    if (opacity < least) {
+        return least;
     }
     return opacity > 1.0f ? 1.0f : opacity;
+}
+
+void CG_LightningBeamColor(byte* rgba, float alpha) {
+    float rgb[3];
+    int i;
+
+    if (!rgba) {
+        return;
+    }
+    CG_ParseHexRGB(cg_lightningColor.string, rgb);
+    for (i = 0; i < 3; i++) {
+        if (rgb[i] < 0.0f) {
+            rgb[i] = 0.0f;
+        } else if (rgb[i] > 1.0f) {
+            rgb[i] = 1.0f;
+        }
+        rgba[i] = (byte)(rgb[i] * 255.0f + 0.5f);
+    }
+    if (alpha < 0.0f) {
+        alpha = 0.0f;
+    } else if (alpha > 1.0f) {
+        alpha = 1.0f;
+    }
+    rgba[3] = (byte)(alpha * 255.0f + 0.5f);
 }
 
 static void CG_LightningBolt(centity_t* cent, vec3_t origin) {
@@ -1225,29 +1258,9 @@ static void CG_LightningBolt(centity_t* cent, vec3_t origin) {
     beam.customShader = cgs.media.lightningShader[style];
 
     opacity = CG_LightningOpacity(cent->currentState.number);
-    if (cg_lightningColor.integer && cent->currentState.number == cg.predictedPlayerState.clientNum &&
-        style < NUM_LIGHTNING_STYLES && cgs.media.lightningTintedShader[style]) {
-        unsigned int color = (unsigned int)cg_lightningColor.integer;
-        float wave = 1.0f;
-        int c, k;
-
-        if (style == 0 || style == 2) {
-            wave = 1.0f + 0.5f * sin(cg.time * 0.001f * 7.1f * 2.0f * M_PI);
-        } else if (style == 4) {
-            wave = 1.0f + 0.1f * sin(cg.time * 0.001f * 3.0f * 2.0f * M_PI);
-        }
-        beam.customShader = cgs.media.lightningTintedShader[style];
-        for (k = 0; k < 3; k++) {
-            c = (int)(((color >> (24 - k * 8)) & 0xff) * wave);
-            beam.shaderRGBA[k] = (byte)(c > 255 ? 255 : c < 0 ? 0 : c);
-        }
-        beam.shaderRGBA[3] = (byte)((color & 0xff) * opacity);
-    } else if (opacity < 1.0f && cgs.media.lightningFadedShader[style]) {
+    CG_LightningBeamColor(beam.shaderRGBA, opacity);
+    if (opacity < 1.0f && cgs.media.lightningFadedShader[style]) {
         beam.customShader = cgs.media.lightningFadedShader[style];
-        beam.shaderRGBA[0] = 255;
-        beam.shaderRGBA[1] = 255;
-        beam.shaderRGBA[2] = 255;
-        beam.shaderRGBA[3] = (byte)(opacity * 255.0f);
     }
 
     if (opacity > 0.0f) {
@@ -1465,10 +1478,18 @@ void CG_AddPlayerWeapon(refEntity_t* parent, playerState_t* ps, centity_t* cent,
     weaponInfo_t* weapon;
     centity_t* nonPredictedCent;
     orientation_t lerped;
-    qboolean own = (cent->currentState.clientNum == cg.snap->ps.clientNum);
+    qboolean cloneEntity;
     qboolean outlined;
+    qboolean own;
 
     weaponNum = cent->currentState.weapon;
+    cloneEntity = (qboolean)(cent->currentState.number >= MAX_CLIENTS &&
+                             cent->currentState.eType == ET_PLAYER);
+    own = (qboolean)(!cloneEntity && cent->currentState.clientNum == cg.snap->ps.clientNum);
+    if (cloneEntity && (cent->currentState.eFlags & EF_FIRING)) {
+        /* Mirror Clone has no separate fire events; keep its muzzle flash in sync. */
+        cent->muzzleFlashTime = cg.time;
+    }
 
     CG_RegisterWeapon(weaponNum);
     weapon = &cg_weapons[weaponNum];
@@ -1692,6 +1713,12 @@ void CG_AddViewWeapon(playerState_t* ps) {
         return;
     }
 
+    if (CG_ChampionDroneControlling(ps)) {
+        return;
+    }
+
+    CG_ChampionViewWeapon(ps);
+
     if (!cg_drawGun.integer) {
         vec3_t origin;
         sfxHandle_t sfx;
@@ -1848,6 +1875,70 @@ void CG_DrawWeaponSelect(void) {
     trap_R_SetColor(NULL);
 }
 
+static int wbFontRegular;
+static int wbFontBold;
+
+static void WB_EnsureFonts(void) {
+    if (wbFontRegular <= 0) {
+        wbFontRegular = trap_R_Font_Register("fonts/Barlow-Regular.ttf");
+    }
+    if (wbFontBold <= 0) {
+        wbFontBold = trap_R_Font_Register("fonts/Barlow-Bold.ttf");
+    }
+}
+
+static float WB_TextWidth(const char* text, float size, qboolean bold) {
+    float w = 0.0f;
+
+    if (!text || !text[0]) {
+        return 0.0f;
+    }
+    WB_EnsureFonts();
+    CG_MeasureTextInFont(text, bold ? wbFontBold : wbFontRegular, size / 60.0f, &w, NULL);
+    return w;
+}
+
+static void WB_Text(float x, float baseline, float size, const vec4_t color, const char* text,
+                    int align, qboolean bold) {
+    float px = x;
+
+    if (!text || !text[0]) {
+        return;
+    }
+    WB_EnsureFonts();
+    if (align == 1) {
+        px -= WB_TextWidth(text, size, bold) * 0.5f;
+    } else if (align == 2) {
+        px -= WB_TextWidth(text, size, bold);
+    }
+    CG_DrawTextInFont(px, baseline, bold ? wbFontBold : wbFontRegular, size / 60.0f, color, text,
+                      ITEM_TEXTSTYLE_SHADOWED);
+}
+
+static void WB_Rect(float x, float y, float w, float h, const vec4_t color) {
+    CG_FillRect(x, y, w, h, color);
+}
+
+static void WB_Tile(float x, float y, float w, float h, qboolean selected, qboolean hasWeapon) {
+    static const vec4_t bg = {0.020f, 0.026f, 0.036f, 0.74f};
+    static const vec4_t bgSel = {0.085f, 0.145f, 0.215f, 0.92f};
+    static const vec4_t bgMissing = {0.025f, 0.028f, 0.034f, 0.45f};
+    static const vec4_t border = {0.20f, 0.25f, 0.32f, 0.78f};
+    static const vec4_t borderSel = {0.49f, 0.75f, 1.0f, 0.98f};
+    static const vec4_t accent = {0.49f, 0.75f, 1.0f, 0.98f};
+    const vec4_t* fill = selected ? &bgSel : (hasWeapon ? &bg : &bgMissing);
+    const vec4_t* edge = selected ? &borderSel : &border;
+
+    WB_Rect(x, y, w, h, *fill);
+    WB_Rect(x, y, w, 1.0f, *edge);
+    WB_Rect(x, y + h - 1.0f, w, 1.0f, *edge);
+    WB_Rect(x, y, 1.0f, h, *edge);
+    WB_Rect(x + w - 1.0f, y, 1.0f, h, *edge);
+    if (selected) {
+        WB_Rect(x + 1.0f, y + 1.0f, 2.0f, h - 2.0f, accent);
+    }
+}
+
 void CG_DrawWeaponBar(void) {
     int i;
     int bits;
@@ -1859,9 +1950,13 @@ void CG_DrawWeaponBar(void) {
     int selectedWeapon;
     int isSpectating;
     int lowAmmoThreshold;
-    vec4_t colorNormal = { 1.0f, 1.0f, 1.0f, 1.0f };
-    vec4_t colorLow    = { 1.0f, 0.8f, 0.2f, 0.8f };
-    vec4_t colorEmpty   = { 1.0f, 0.0f, 0.0f, 0.8f };
+    int vertical;
+    vec4_t colorNormal = {0.95f, 0.96f, 0.98f, 1.0f};
+    vec4_t colorLow    = {1.0f, 0.72f, 0.28f, 1.0f};
+    vec4_t colorEmpty  = {1.0f, 0.34f, 0.36f, 1.0f};
+    vec4_t colorMuted  = {0.62f, 0.67f, 0.74f, 1.0f};
+    vec4_t tintOwned   = {1.0f, 1.0f, 1.0f, 1.0f};
+    vec4_t tintMissing = {0.48f, 0.52f, 0.60f, 0.58f};
 
     if (cg.predictedPlayerState.stats[STAT_HEALTH] <= 0) {
         return;
@@ -1897,7 +1992,8 @@ void CG_DrawWeaponBar(void) {
         return;
     }
 
-    if (!isSpectating && cg_weaponBar.integer != 3) {
+    vertical = (qboolean)(!isSpectating && cg_weaponBar.integer != 3);
+    if (vertical) {
         if (cg_weaponBar.integer == 2) {
             x = 623.0f;
             ammoOffset = -3;
@@ -1909,7 +2005,7 @@ void CG_DrawWeaponBar(void) {
         }
         y = 94.0f;
         xStep = 0.0f;
-        yStep = 22.0f;
+        yStep = 18.0f;
     } else {
         x = 320.0f - (float)count * 55.0f * 0.5f;
         y = isSpectating ? 452.0f : 413.0f;
@@ -1920,7 +2016,6 @@ void CG_DrawWeaponBar(void) {
     }
 
     trap_R_SetColor(NULL);
-
     if (!isSpectating && cg_weaponBar.integer != 3) {
         CG_SetWidescreen(cg_weaponBar.integer == 2 ? WIDESCREEN_RIGHT : WIDESCREEN_LEFT);
     } else {
@@ -1933,6 +2028,8 @@ void CG_DrawWeaponBar(void) {
         qboolean hasWeapon;
         qhandle_t icon;
         int ammo;
+        qboolean selected;
+        float tileX, tileY, tileW, tileH;
 
         hasWeapon = (bits & (1 << i)) != 0;
 
@@ -1952,32 +2049,48 @@ void CG_DrawWeaponBar(void) {
             }
         }
 
-        if (i == selectedWeapon) {
-            if (cg_weaponBar.integer == 2) {
-                CG_DrawPic(x - 33.0f, y - 2.0f, 52.0f, 20.0f,
-                           cgs.media.weaponBarHighlightShader);
-            } else {
-                CG_DrawPic(x - 4.0f, y - 2.0f, 52.0f, 20.0f,
-                           cgs.media.weaponBarHighlightShader);
-            }
+        selected = (qboolean)(i == selectedWeapon);
+        if (vertical) {
+            tileW = 46.0f;
+            tileH = 16.0f;
+            tileX = (cg_weaponBar.integer == 2) ? (x - 27.0f) : (x - 4.0f);
+            tileY = y - 1.0f;
+        } else {
+            tileW = 50.0f;
+            tileH = 18.0f;
+            tileX = x - 4.0f;
+            tileY = y - 2.0f;
         }
+        WB_Tile(tileX, tileY, tileW, tileH, selected, hasWeapon);
 
-        if (hasWeapon || cg_drawFullWeaponBar.integer) {
-            CG_DrawPic(x, y, 16.0f, 16.0f, icon);
+        if (!hasWeapon) {
+            trap_R_SetColor(tintMissing);
+            CG_DrawPic(x, y + 1.0f, 10.0f, 10.0f, icon);
+            trap_R_SetColor(NULL);
+        } else {
+            trap_R_SetColor(tintOwned);
+            CG_DrawPic(x, y + 1.0f, 10.0f, 10.0f, icon);
+            trap_R_SetColor(NULL);
         }
 
         if (hasWeapon) {
             ammo = cg.snap->ps.ammo[i];
             if (ammo < 0) {
-                CG_DrawPic(x + (float)ammoOffset - (float)textAlign, y, 16.0f, 16.0f,
-                           cgs.media.infiniteAmmoShader);
+                float iconLeft;
+                if (!vertical) {
+                    iconLeft = x + (float)ammoOffset;
+                } else if (cg_weaponBar.integer == 2) {
+                    iconLeft = x + (float)ammoOffset - 10.0f;
+                } else {
+                    iconLeft = x + (float)ammoOffset;
+                }
+                CG_DrawPic(iconLeft, y + 1.0f, 10.0f, 10.0f, cgs.media.infiniteAmmoShader);
             } else {
                 char ammoStr[8];
-                vec4_t *ammoColor;
+                vec4_t* ammoColor;
                 float textX;
 
                 Com_sprintf(ammoStr, sizeof(ammoStr), "%i", ammo);
-
                 if (ammo == 0) {
                     ammoColor = &colorEmpty;
                 } else if (lowAmmoThreshold > 0 && ammo < lowAmmoThreshold) {
@@ -1987,17 +2100,19 @@ void CG_DrawWeaponBar(void) {
                 }
 
                 textX = x + (float)ammoOffset;
-                if (cg_weaponBar.integer == 2) {
-                    float tw = CG_Text_Width(ammoStr, 0.24f, 0);
-                    textX = x + (float)ammoOffset - tw;
+                if (vertical) {
+                    WB_Text(textX, y + 11.5f, 10.0f, *ammoColor, ammoStr,
+                            cg_weaponBar.integer == 2 ? 2 : 0, qtrue);
+                } else {
+                    WB_Text(textX, y + 11.5f, 10.5f, *ammoColor, ammoStr, 0, qtrue);
                 }
-
-                CG_Text_Paint(textX, y + 13.0f, 0.24f, *ammoColor, ammoStr, 0, 0, 0);
             }
 
             if (ammo == 0) {
-                CG_DrawPic(x, y, 16.0f, 16.0f, cgs.media.noammoShader);
+                CG_DrawPic(x, y + 1.0f, 10.0f, 10.0f, cgs.media.noammoShader);
             }
+        } else if (!vertical) {
+            WB_Text(x + 21.0f, y + 11.5f, 8.5f, colorMuted, "--", 0, qfalse);
         }
 
         x += xStep;

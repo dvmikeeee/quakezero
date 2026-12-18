@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 
@@ -24,6 +24,222 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MISSILE_PRESTEP_TIME (1000 / sv_fps.integer)
 
 #define SURF_QL_DMGTHROUGH 0x200000
+
+// ---------------------------------------------------------------------------
+// Character special abilities
+//
+// Ranger: launches a plasma orb that anchors to the first surface it hits.
+// Using the ability again teleports the player to the anchored orb.
+// ---------------------------------------------------------------------------
+
+#define RANGER_ORB_CLASSNAME    "qz_ranger_orb"
+#define RANGER_ORB_SPEED        1600.0f
+#define RANGER_ORB_MAX_FLIGHT   4000
+#define RANGER_ORB_LIFETIME     20000
+#define RANGER_ORB_SURFACE_GAP  8.0f
+#define RANGER_ORB_CLEARANCE    18.0f
+
+static gentity_t* G_RangerOrbFind(int clientNum);
+
+qboolean G_RangerOrbActive(gentity_t* ent) {
+    return (qboolean)(ent && ent->client && G_RangerOrbFind(ent->s.number) != NULL);
+}
+
+static gentity_t* G_RangerOrbFind(int clientNum) {
+    int i;
+    gentity_t* ent;
+
+    for (i = MAX_CLIENTS; i < level.num_entities; i++) {
+        ent = &g_entities[i];
+        if (!ent->inuse || !ent->classname) {
+            continue;
+        }
+        if (Q_stricmp(ent->classname, RANGER_ORB_CLASSNAME) != 0) {
+            continue;
+        }
+        if (ent->r.ownerNum == clientNum) {
+            return ent;
+        }
+    }
+
+    return NULL;
+}
+
+void G_RangerOrbClear(int clientNum) {
+    gentity_t* orb;
+
+    while ((orb = G_RangerOrbFind(clientNum)) != NULL) {
+        G_FreeEntity(orb);
+    }
+}
+
+static qboolean G_RangerOrbTeleportSpot(vec3_t orbOrigin, vec3_t normal, vec3_t out) {
+    static const float drops[] = { 0.0f, -8.0f, -16.0f, -24.0f, -32.0f, -40.0f, -48.0f, -56.0f };
+    vec3_t base, candidate, end;
+    vec3_t mins = { -15.0f, -15.0f, -24.0f };
+    vec3_t maxs = { 15.0f, 15.0f, 32.0f };
+    trace_t tr;
+    int mask;
+    int i;
+
+    mask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
+
+    VectorCopy(orbOrigin, base);
+    VectorMA(base, RANGER_ORB_CLEARANCE, normal, base);
+
+    for (i = 0; i < (int)ARRAY_LEN(drops); i++) {
+        VectorCopy(base, candidate);
+        candidate[2] += drops[i];
+
+        trap_Trace(&tr, candidate, mins, maxs, candidate, ENTITYNUM_NONE, mask);
+        if (tr.startsolid || tr.allsolid) {
+            continue;
+        }
+
+        VectorCopy(candidate, end);
+        end[2] -= 80.0f;
+        trap_Trace(&tr, candidate, mins, maxs, end, ENTITYNUM_NONE, mask);
+        if (tr.fraction < 1.0f && !tr.startsolid && !tr.allsolid) {
+            VectorCopy(tr.endpos, candidate);
+            candidate[2] += 1.0f;
+            trap_Trace(&tr, candidate, mins, maxs, candidate, ENTITYNUM_NONE, mask);
+            if (tr.startsolid || tr.allsolid) {
+                continue;
+            }
+        }
+
+        VectorCopy(candidate, out);
+        return qtrue;
+    }
+
+    return qfalse;
+}
+
+static void G_RangerOrbTeleport(gentity_t* player, vec3_t dest) {
+    vec3_t angles;
+
+    VectorCopy(player->client->ps.viewangles, angles);
+    TeleportPlayer(player, dest, angles);
+    VectorClear(player->client->ps.velocity);
+    player->client->ps.pm_time = 0;
+    player->client->ps.pm_flags &= ~PMF_TIME_KNOCKBACK;
+}
+
+static void G_RangerOrbExpire(gentity_t* orb) {
+    gentity_t* owner;
+
+    if (!orb->count) {
+        owner = orb->parent;
+        G_FreeEntity(orb);
+        if (owner && owner->inuse && owner->client) {
+            trap_SendServerCommand(owner->s.number, "print \"^3Ranger orb: ^7lost in flight.\n\"");
+        }
+        return;
+    }
+
+    G_FreeEntity(orb);
+}
+
+static void G_RangerOrbAnchor(gentity_t* orb, trace_t* trace) {
+    vec3_t origin;
+
+    VectorCopy(trace->plane.normal, orb->movedir);
+    VectorMA(trace->endpos, RANGER_ORB_SURFACE_GAP, trace->plane.normal, origin);
+    G_SetOrigin(orb, origin);
+    orb->s.pos.trType = TR_STATIONARY;
+    VectorClear(orb->s.pos.trDelta);
+    orb->s.pos.trTime = level.time;
+    orb->count = 1;
+    orb->think = G_RangerOrbExpire;
+    orb->nextthink = level.time + RANGER_ORB_LIFETIME;
+    VectorClear(orb->s.angles);
+
+    G_AddEvent(orb, EV_PROXIMITY_MINE_STICK, trace->surfaceFlags);
+    trap_LinkEntity(orb);
+
+    if (orb->parent && orb->parent->inuse && orb->parent->client) {
+        trap_SendServerCommand(orb->parent->s.number,
+            "print \"^3Ranger orb: ^7anchored. Use ability again to teleport.\n\"");
+    }
+}
+
+static void G_RangerOrbImpact(gentity_t* orb, trace_t* trace) {
+    if (orb->count) {
+        return;
+    }
+
+    G_RangerOrbAnchor(orb, trace);
+}
+
+static void G_RangerOrbLaunch(gentity_t* owner) {
+    gentity_t* orb;
+    vec3_t forward, right, up, start;
+
+    AngleVectors(owner->client->ps.viewangles, forward, right, up);
+    CalcMuzzlePoint(owner, forward, right, up, start);
+    VectorMA(start, 10.0f, forward, start);
+    VectorNormalize(forward);
+
+    orb = G_Spawn();
+    orb->classname = RANGER_ORB_CLASSNAME;
+    orb->s.eType = ET_MISSILE;
+    orb->r.svFlags = SVF_USE_CURRENT_ORIGIN;
+    orb->r.ownerNum = owner->s.number;
+    orb->parent = owner;
+    orb->clipmask = MASK_PLAYERSOLID & ~CONTENTS_BODY;
+    orb->s.weapon = WP_PLASMAGUN;
+    orb->s.otherEntityNum = owner->s.number;
+    orb->s.time = level.time;
+    orb->think = G_RangerOrbExpire;
+    orb->nextthink = level.time + RANGER_ORB_MAX_FLIGHT;
+
+    VectorCopy(start, orb->s.pos.trBase);
+    SnapVector(orb->s.pos.trBase);
+    VectorCopy(orb->s.pos.trBase, orb->r.currentOrigin);
+
+    orb->s.pos.trType = TR_LINEAR;
+    orb->s.pos.trTime = level.time - MISSILE_PRESTEP_TIME;
+    VectorScale(forward, RANGER_ORB_SPEED, orb->s.pos.trDelta);
+    SnapVector(orb->s.pos.trDelta);
+
+    VectorSet(orb->r.mins, -4.0f, -4.0f, -4.0f);
+    VectorSet(orb->r.maxs, 4.0f, 4.0f, 4.0f);
+
+    trap_LinkEntity(orb);
+}
+
+void G_RangerOrbAbility(gentity_t* ent) {
+    gentity_t* orb;
+    vec3_t dest;
+
+    if (!ent || !ent->client) {
+        return;
+    }
+
+    orb = G_RangerOrbFind(ent->s.number);
+    if (!orb) {
+        G_RangerOrbLaunch(ent);
+        trap_SendServerCommand(ent->s.number,
+            "print \"^3Ranger orb: ^7launched. Use ability again to teleport.\n\"");
+        return;
+    }
+
+    if (!orb->count) {
+        trap_SendServerCommand(ent->s.number, "print \"^3Ranger orb: ^7still in flight.\n\"");
+        return;
+    }
+
+    if (!G_RangerOrbTeleportSpot(orb->r.currentOrigin, orb->movedir, dest)) {
+        G_FreeEntity(orb);
+        trap_SendServerCommand(ent->s.number,
+            "print \"^3Ranger orb: ^7no valid teleport destination. Orb discarded.\n\"");
+        return;
+    }
+
+    G_RangerOrbTeleport(ent, dest);
+    G_FreeEntity(orb);
+    trap_SendServerCommand(ent->s.number, "print \"^3Ranger orb: ^7teleported.\n\"");
+}
 
 void G_BounceMissile(gentity_t* ent, trace_t* trace) {
     vec3_t velocity;
@@ -215,6 +431,11 @@ void G_MissileImpact(gentity_t* ent, trace_t* trace) {
     vec3_t forward, impactpoint, bouncedir, throughOrigin;
     int eFlags;
 
+    if (Q_stricmp(ent->classname, RANGER_ORB_CLASSNAME) == 0) {
+        G_RangerOrbImpact(ent, trace);
+        return;
+    }
+
     other = &g_entities[trace->entityNum];
 
     if (!other->takedamage &&
@@ -281,6 +502,10 @@ void G_MissileImpact(gentity_t* ent, trace_t* trace) {
         gentity_t* nent;
         vec3_t v, into;
 
+        if (ent->spawnflags == CHAMPION_ATHENA && other->client && other != ent->parent) {
+            G_ChampionAthenaHookRelease(ent);
+            return;
+        }
         nent = G_Spawn();
         if (other->takedamage && other->client) {
             G_AddEvent(ent, EV_MISSILE_HIT, DirToByte(trace->plane.normal));
@@ -327,6 +552,13 @@ void G_MissileImpact(gentity_t* ent, trace_t* trace) {
         ent->think = Weapon_HookThink;
         ent->nextthink = level.time - (int)(1000.0 / sv_fps.integer);
 
+        if (ent->spawnflags == CHAMPION_ATHENA) {
+            G_ChampionSoundAt(v, "sound/weapons/grapple/grhit.ogg");
+            ent->think = G_ChampionAthenaHookThink;
+            ent->nextthink = level.time + 40;
+            ent->damage = 0;
+            ent->parent->client->ps.pm_flags |= PMF_CHAMPION_GRAPPLE;
+        }
         ent->parent->client->ps.pm_flags |= PMF_GRAPPLE_PULL;
         VectorCopy(ent->r.currentOrigin, ent->parent->client->ps.grapplePoint);
 
@@ -458,7 +690,7 @@ void G_RunMissile(gentity_t* ent) {
     trap_LinkEntity(ent);
 
     if (tr.fraction != 1) {
-        if (tr.surfaceFlags & SURF_NOIMPACT) {
+        if ((tr.surfaceFlags & SURF_NOIMPACT) && Q_stricmp(ent->classname, RANGER_ORB_CLASSNAME) != 0) {
             if (ent->parent && ent->parent->client && ent->parent->client->hook == ent) {
                 Weapon_HookFree(ent);
             }
@@ -622,6 +854,7 @@ gentity_t* fire_rocket(gentity_t* self, vec3_t start, vec3_t dir) {
     bolt->s.weapon = WP_ROCKET_LAUNCHER;
     bolt->r.ownerNum = self->s.number;
     bolt->s.otherEntityNum = self->s.number;
+    bolt->s.otherEntityNum2 = self->s.number;
     bolt->damage = g_damage_rl.integer;
     bolt->splashDamage = 100;
     bolt->splashRadius = g_splashradius_rl.integer;

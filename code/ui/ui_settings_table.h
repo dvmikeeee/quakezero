@@ -15,6 +15,8 @@ static const stOption_t stOpts_cg_autoaction[] = {{"None", "0"}, {"Demo", "1"}, 
 static const stOption_t stOpts_cl_demorecordmessage[] = {{"Off", "0"}, {"Full", "1"}, {"Short", "2"}};
 static const stOption_t stOpts_cg_teammatenames[] = {{"None", "0"}, {"Targeted", "1"}, {"Always", "2"}};
 static const stOption_t stOpts_cg_hudfiles[] = {{"Normal", "ui/hud.txt"}, {"Small", "ui/hud2.txt"}, {"Large", "ui/hud3.txt"}};
+static const stOption_t stOpts_cg_hudstyle[] = {{"IRON Minimal", "0"}, {"Classic Compact", "1"}, {"Corner Cards", "2"}, {"Centered Esports", "3"}, {"Tournament Top Bar", "4"}, {"Legacy Menu HUD", "5"}};
+static const stOption_t stOpts_cg_spectatorhud[] = {{"Broadcast", "0"}, {"Minimal", "1"}, {"Classic QL", "2"}};
 static const stOption_t stOpts_cg_leveltimerdirection[] = {{"Up", "0"}, {"Down", "1"}};
 static const stOption_t stOpts_cg_weaponbar[] = {{"None", "0"}, {"Left", "1"}, {"Right", "2"}, {"Centered", "3"}, {"Classic", "4"}};
 static const stOption_t stOpts_cg_drawfullweaponbar[] = {{"In Inventory", "0"}, {"All Available", "1"}};
@@ -23,6 +25,7 @@ static const stOption_t stOpts_cg_useitemmessage[] = {{"No", "0"}, {"Large", "1"
 static const stOption_t stOpts_cg_useitemwarning[] = {{"No", "0"}, {"Large", "1"}, {"Small", "2"}};
 static const stOption_t stOpts_cg_drawteamoverlay[] = {{"None", "0"}, {"Top", "1"}, {"Bottom", "2"}};
 static const stOption_t stOpts_cg_lagometer[] = {{"None", "0"}, {"Basic", "1"}, {"Advanced", "2"}};
+static const stOption_t stOpts_cg_scoreboardtheme[] = {{"IRON VEIL", "0"}, {"Classic Cyan", "1"}, {"Blood", "2"}};
 static const stOption_t stOpts_cg_speedometer[] = {{"None", "0"}, {"Right Graph", "1"}, {"Center Graph", "2"}, {"Center Text", "3"}};
 static const stOption_t stOpts_cg_drawcrosshairnames[] = {{"None", "0"}, {"All", "1"}, {"Teammates Only", "2"}};
 static const stOption_t stOpts_cg_crosshairhitstyle[] = {{"None", "0"}, {"Damage Color", "1"}, {"Color Flash", "2"}, {"Pulse", "6"}, {"Damage Pulse", "7"}, {"Color Pulse", "8"}};
@@ -55,6 +58,7 @@ static const stOption_t stOpts_cg_hitbeep[] = {{"None", "0"}, {"Single Pitch", "
                                                   {"QC-2 (Pitch Down)", "8"}, {"QC-2 (Pitch Up)", "9"}, {"QC-2 (Single Pitch)", "10"}};
 static const stOption_t stOpts_cg_killbeep[] = {{"None", "0"}, {"Ting", "1"}, {"Tink", "2"}, {"Dramatic", "3"}, {"Voosh", "4"}, {"Drum", "5"}, {"Bang", "6"}, {"Ding", "7"}, {"Cha-Ching!", "8"}, {"Tonal D", "9"}, {"Tonal E", "10"}, {"Tonal F#", "11"}, {"Tonal G", "12"}, {"Cork Pop", "13"}, {"Cash Register", "14"}, {"Grapple", "15"}, {"Quake Champions", "16"}};
 static const stOption_t stOpts_cg_voicechatindicator[] = {{"Off", "0"}, {"Right", "1"}, {"Left", "2"}};
+static const stOption_t stOpts_s_audioQuality[] = {{"Classic (22 kHz)", "0"}, {"CD (44.1 kHz)", "1"}, {"Studio (48 kHz)", "2"}, {"Hi-Res 96k 32-bit", "3"}, {"Hi-Res 192k 32-bit", "4"}};
 static const stOption_t stOpts_cg_specnames[] = {{"None", "0"}, {"Targeted", "1"}, {"Always On", "2"}};
 static const stOption_t stOpts_cg_specteamvitals[] = {{"None", "0"}, {"On", "1"}, {"On With HP", "2"}};
 static const stOption_t stOpts_cg_specteamvitalshealthcolor[] = {{"Team Colors", "0"}, {"Health Colors", "1"}};
@@ -65,6 +69,7 @@ static const stOption_t stOpts_cg_specfov[] = {{"Off", "0"}, {"On", "1"}, {"Zoom
 static const stOption_t stOpts_r_lowlatency[] = {{"Off", "0"}, {"On", "1"}, {"On + Boost", "2"}};
 static const stOption_t stOpts_r_ext_multisample[] = {{"Off", "0"}, {"2x", "2"}, {"4x", "4"}, {"8x", "8"}};
 static const stOption_t stOpts_r_ext_max_anisotropy[] = {{"2x", "2"}, {"4x", "4"}, {"8x", "8"}, {"16x", "16"}};
+static const stOption_t stOpts_r_videopreset[] = {{"Low", "0"}, {"Medium", "1"}, {"High", "2"}, {"Very High", "3"}, {"Ultra", "4"}};
 static const stOption_t stOpts_cg_drawbrightweapons[] = {{"Off", "0"}, {"Yours", "1"}, {"Enemies", "4"}, {"Yours and Enemies", "5"}, {"Everyone", "7"},
                                                            {"On the Map", "8"}, {"Enemies and Map", "12"}, {"Yours, Enemies and Map", "13"}, {"Everyone and Map", "15"}};
 static const stOption_t stOpts_cg_brightweaponsoutline[] = {{"Off", "0"}, {"Thin", "1"}, {"Medium", "2"}, {"Thick", "3"}};
@@ -72,7 +77,7 @@ static const stOption_t stOpts_ch_animaterewardicons[] = {{"Still", "0"}, {"Once
 static const stOption_t stOpts_ch_drawlocaltime[] = {{"Off", "0"}, {"24 Hours", "1"}, {"12 Hours", "2"}};
 static const stOption_t stOpts_r_maxqueuedframes[] = {{"Driver", "0"}, {"1 Frame", "1"}, {"2 Frames", "2"}};
 
-static const stOption_t stOpts_cg_crosshairstyle[] = {{"Quake Live", "0"}, {"Custom", "1"}};
+static const stOption_t stOpts_cg_crosshairstyle[] = {{"Classic", "0"}, {"Custom", "1"}};
 static const stOption_t stOpts_cg_crosshairshape[] = {{"None", "0"},   {"Cross", "1"},  {"Dot", "2"},      {"X", "3"},
                                                       {"Circle", "4"}, {"Square", "5"}, {"Diamond", "6"},  {"Triangle", "7"},
                                                       {"Chevron", "8"}, {"Asterisk", "9"}, {"Brackets", "10"}};
@@ -114,6 +119,8 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_INPUT, "Previous Weapon", "weapprev", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_INPUT, "Zoom", "+zoom", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_INPUT, "Use Item", "+button2", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Use the item you carry, such as the medkit or the personal teleporter.", 0},
+    {ST_TAB_INPUT, "Champion Ability", "ability", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Use your Live Champions active ability (default V).", 0},
+    {ST_TAB_INPUT, "Direct Rocket Camera", "rocketcam", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Start the direct rocket camera when a direct rocket frag is offered.", 1},
     {ST_TAB_INPUT, "Taunt", "+button3", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Play your model's taunt.", 1},
     {ST_TAB_INPUT, "Drop Flag", "dropflag", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_INPUT, "Drop Weapon", "dropweapon", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
@@ -147,14 +154,14 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_INPUT, "Chaingun", "weapon 13", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_INPUT, "HMG", "weapon 14", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
     {ST_TAB_GAMEPAD, "Gamepad", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
-    {ST_TAB_GAMEPAD, "Invert Y View Axis", "in_joystick_inverted", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_in_joystick_inverted, 2, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Horizontal View Sensitivity", "in_joyhorizviewsensitivity", ST_RANGE, 0.0f, 25.0f, 0.1f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Vertical View Sensitivity", "in_joyvertviewsensitivity", ST_RANGE, 0.0f, 25.0f, 0.1f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "View Acceleration", "cl_viewaccel", ST_RANGE, 1.0f, 3.0f, 0.1f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Horizontal View Deadzone", "in_joyhorizviewdeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Vertical View Deadzone", "in_joyvertviewdeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Horizontal Move Deadzone", "in_joyhorizmovedeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
-    {ST_TAB_GAMEPAD, "Vertical Move Deadzone", "in_joyvertmovedeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Kept from Quake Live; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Invert Y View Axis", "in_joystick_inverted", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_in_joystick_inverted, 2, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Horizontal View Sensitivity", "in_joyhorizviewsensitivity", ST_RANGE, 0.0f, 25.0f, 0.1f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Vertical View Sensitivity", "in_joyvertviewsensitivity", ST_RANGE, 0.0f, 25.0f, 0.1f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "View Acceleration", "cl_viewaccel", ST_RANGE, 1.0f, 3.0f, 0.1f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Horizontal View Deadzone", "in_joyhorizviewdeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Vertical View Deadzone", "in_joyvertviewdeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Horizontal Move Deadzone", "in_joyhorizmovedeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
+    {ST_TAB_GAMEPAD, "Vertical Move Deadzone", "in_joyvertmovedeadzone", ST_RANGE, 0.0f, 1.0f, 0.01f, NULL, 0, "Reserved from the classic profile; this build doesn't use it yet.", 0},
     {ST_TAB_BASIC, "Basic", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
     {ST_TAB_BASIC, "Player Model", "model", ST_MODELSKIN, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
     {ST_TAB_BASIC, "Master Volume", "s_volume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the master game volume.", 0},
@@ -162,9 +169,10 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_BASIC, "Crosshair", "cg_drawcrosshair", ST_CROSSHAIR, 0.0f, 0.0f, 0.0f, NULL, 0, "Click on 'Crosshair Style' to cycle through available crosshair options.", 0},
     {ST_TAB_BASIC, "Crosshair Color", "cg_crosshaircolor", ST_PALETTE, 1.0f, 26.0f, 0.0f, NULL, 0, "Click on the color bar to select your crosshair color.", 0},
     {ST_TAB_BASIC, "Rail Color", "color1", ST_PALETTE, 1.0f, 27.0f, 0.0f, NULL, 0, "Color of your rail beam. The last color in the palette is black.", 0},
+    {ST_TAB_BASIC, "Lightning Gun Color", "cg_lightningColor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "Tint color of the lightning gun beam. White keeps the default beam color.", 0},
     {ST_TAB_BASIC, "Full Mode (Resolution)", "r_mode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_mode, 18, "Choose the video resolution.", 1},
     {ST_TAB_BASIC, "Windowed Mode (Resolution)", "r_windowedmode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_windowedmode, 18, "Window size when Play Fullscreen is off. Desktop matches your screen; Custom uses r_windowedWidth and r_windowedHeight.", 1},
-    {ST_TAB_BASIC, "Play Fullscreen", "r_fullscreen", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_fullscreen, 3, "Play QUAKE LIVE windowed, fullscreen, or borderless fullscreen, which alt-tabs instantly and never changes the screen mode.", 1},
+    {ST_TAB_BASIC, "Play Fullscreen", "r_fullscreen", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_fullscreen, 3, "Play IRON VEIL windowed, fullscreen, or borderless fullscreen, which alt-tabs instantly and never changes the screen mode.", 1},
     {ST_TAB_BASIC, "Brightness", "r_gamma", ST_RANGE, 0.5f, 3.0f, 0.1f, NULL, 0, "Overall brightness of the picture. Higher is brighter.", 1},
     {ST_TAB_BASIC, "Field of View", "cg_fov", ST_RANGE, 10.0f, 130.0f, 1.0f, NULL, 0, "Field of Vision, how wide of an area you can see.", 1},
     {ST_TAB_GAME, "Game", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
@@ -212,7 +220,9 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_GAME, "Outline", "cg_damageplumoutline", ST_RANGE, 0.0f, 4.0f, 1.0f, NULL, 0, "An edge around each number, in screen pixels, so numbers read on bright walls. 0 is none. Above 0, Outline Color appears below.", 1},
     {ST_TAB_GAME, "Outline Color", "cg_damageplumoutlinecolor", ST_RGB, 0.0f, 0.0f, 0.0f, NULL, 0, "The color of the outline. Black reads best on most maps.", 1, ST_ONLY_PLUMOUTLINE},
     {ST_TAB_HUD, "HUD", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
-    {ST_TAB_HUD, "HUD Style", "cg_hudfiles", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_hudfiles, 3, "Choose between small, medium and large sized HUD icons.", 0},
+    {ST_TAB_HUD, "HUD Layout", "cg_hudStyle", ST_SELECT, 0.0f, 5.0f, 0.0f, stOpts_cg_hudstyle, 6, "In-game HUD layout in the IRON VEIL style. IRON Minimal, Classic Compact, Corner Cards, Centered Esports and Tournament Top Bar use the clean dark-glass HUD; Legacy Menu HUD uses the classic editable HUD menus.", 0},
+    {ST_TAB_HUD, "Spectator HUD", "cg_spectatorHud", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_spectatorhud, 3, "Spectator HUD layout. Broadcast shows team scores, player card and weapon panel; Minimal shows a compact focus bar; Classic QL uses the native menu HUD.", 0},
+    {ST_TAB_HUD, "Legacy HUD Size", "cg_hudfiles", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_hudfiles, 3, "Size of the classic editable HUD menus. Applies when HUD Layout is set to Legacy Menu HUD.", 0},
     {ST_TAB_HUD, "Level Timer Direction", "cg_leveltimerdirection", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_leveltimerdirection, 2, "Direction in which the match timer counts.", 0},
     {ST_TAB_HUD, "Weapon Bar", "cg_weaponbar", ST_SELECT, 0.0f, 4.0f, 0.0f, stOpts_cg_weaponbar, 5, "Position your weaponbar to the left, right, center or use the classical Q3 bar.", 0},
     {ST_TAB_HUD, "Weapon Bar Items", "cg_drawfullweaponbar", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_drawfullweaponbar, 2, "List on your weapon bar all weapons in the map or all on hand in inventory.", 0},
@@ -252,13 +262,31 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_HUD, "Zoom Animation Time", "cg_zoomanimationtime", ST_RANGE, 0.0f, 500.0f, 10.0f, NULL, 0, "How long the zoom takes to go in or out, in milliseconds. 0 is instant.", 1},
     {ST_TAB_HUD, "Local Time", "ch_drawlocaltime", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_ch_drawlocaltime, 3, "Display the clock of your computer.", 1},
     {ST_TAB_HUD, "Demo Recording Name", "ch_recordmessage", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Display the name of the demo while it is being recorded.", 1},
+    {ST_TAB_SCOREBOARD, "Appearance", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0},
+    {ST_TAB_SCOREBOARD, "Columns", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1},
+    {ST_TAB_SCOREBOARD, "Scoreboard Opacity", "cg_scoreboardAlpha", ST_RANGE, 0.25f, 1.0f, 0.05f, NULL, 0, "Transparency of the TAB scoreboard.", 0},
+    {ST_TAB_SCOREBOARD, "Scoreboard Scale", "cg_scoreboardScale", ST_RANGE, 0.8f, 1.05f, 0.05f, NULL, 0, "Size of the TAB scoreboard.", 0},
+    {ST_TAB_SCOREBOARD, "Scoreboard Compact", "cg_scoreboardCompact", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Use tighter rows to fit more players.", 0},
+    {ST_TAB_SCOREBOARD, "Scoreboard Theme", "cg_scoreboardTheme", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_scoreboardtheme, 3, "Choose the scoreboard color theme.", 0},
+    {ST_TAB_SCOREBOARD, "Scoreboard Ping", "cg_scoreboardShowPing", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show ping column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Scoreboard Time", "cg_scoreboardShowTime", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show time column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Scoreboard Heads", "cg_scoreboardShowHeads", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show player head icons on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Accuracy", "cg_scoreboardShowAccuracy", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show accuracy column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Best Weapon", "cg_scoreboardShowBestWeapon", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show best weapon column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Ready Status", "cg_scoreboardShowReady", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show ready status column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Damage Dealt", "cg_scoreboardShowDamageDealt", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show damage dealt column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Damage Received", "cg_scoreboardShowDamageReceived", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show damage received column on the scoreboard.", 1},
+    {ST_TAB_SCOREBOARD, "Show Queue / Spectators", "cg_scoreboardShowQueue", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show queued players and spectators below the scoreboard. Your own status is always shown.", 1},
+    {ST_TAB_SCOREBOARD, "Show Weapon Stats", "cg_scoreboardShowWeaponStats", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show the per-weapon statistics table on the Duel fight card.", 1},
+    {ST_TAB_SCOREBOARD, "Show All Map Weapons", "cg_scoreboardShowAllWeapons", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "List every weapon present on the map from the start, even with zero usage.", 1},
+    {ST_TAB_SCOREBOARD, "Show Picked Items", "cg_scoreboardShowItems", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Show Red/Yellow/Green Armor and Mega Health pickup counts on the Duel fight card.", 1},
     {ST_TAB_CROSSHAIR, "Crosshair", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1, 0},
     {ST_TAB_CROSSHAIR, "Preview", NULL, ST_CROSSHAIRPREVIEW, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0, 0},
     {ST_TAB_CROSSHAIR, "Style", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0, 0},
     {ST_TAB_CROSSHAIR, "Share", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1, 0},
-    {ST_TAB_CROSSHAIR, "Crosshair Style", "cg_crosshairstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairstyle, 2, "Choose a stock Quake Live crosshair or build your own.", 0, 0},
+    {ST_TAB_CROSSHAIR, "Crosshair Style", "cg_crosshairstyle", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_cg_crosshairstyle, 2, "Choose a classic crosshair or build your own.", 0, 0},
     {ST_TAB_CROSSHAIR, "Crosshair Code", "cl_crosshaircode", ST_CODE, 0.0f, 0.0f, 0.0f, NULL, 0, "Copy your crosshair code to share it, or paste a code to import a crosshair.", 1, 0},
-    {ST_TAB_CROSSHAIR, "Quake Live Crosshair", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0, ST_ONLY_CLASSIC},
+    {ST_TAB_CROSSHAIR, "Classic Crosshair", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0, ST_ONLY_CLASSIC},
     {ST_TAB_CROSSHAIR, "Shape", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 0, ST_ONLY_CUSTOM},
     {ST_TAB_CROSSHAIR, "Color", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, 1, 0},
     {ST_TAB_CROSSHAIR, "Crosshair", "cg_drawcrosshair", ST_CROSSHAIR, 0.0f, 0.0f, 0.0f, NULL, 0, "Click to cycle through the stock crosshairs.", 0, ST_ONLY_CLASSIC},
@@ -375,10 +403,11 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_WEAPONS, "Chaingun", "cg_weaponconfig_cg", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "The cg weapon config will be applied when the chaingun is selected.", 1},
     {ST_TAB_WEAPONS, "Prox Launcher", "cg_weaponconfig_pl", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "The pl weapon config will be applied when the proximity launcher is selected.", 1},
     {ST_TAB_VIDEO, "Video", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_VIDEO, "Video Preset", "r_videoPreset", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_videopreset, 5, "Video quality preset from Low to Ultra. Sets texture detail and filtering, antialiasing, anisotropic filtering, vertex lighting, dynamic lights, player shadows, skybox, water distortion, post-processing, bloom and vignette. Resolution, display mode, brightness and FOV stay unchanged. Press Apply video settings to restart the renderer.", 0},
     {ST_TAB_VIDEO, "Full Mode (Resolution)", "r_mode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_mode, 18, "Choose the video resolution.", 0},
     {ST_TAB_VIDEO, "Windowed Mode (Resolution)", "r_windowedmode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_windowedmode, 18, "Window size when Play Fullscreen is off. Desktop matches your screen; Custom uses r_windowedWidth and r_windowedHeight.", 0},
     {ST_TAB_VIDEO, "Display Refresh", "r_displayrefresh", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_displayrefresh, 4, "Optional display refresh settings.", 0},
-    {ST_TAB_VIDEO, "Play Fullscreen", "r_fullscreen", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_fullscreen, 3, "Play QUAKE LIVE windowed, fullscreen, or borderless fullscreen, which alt-tabs instantly and never changes the screen mode.", 0},
+    {ST_TAB_VIDEO, "Play Fullscreen", "r_fullscreen", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_fullscreen, 3, "Play IRON VEIL windowed, fullscreen, or borderless fullscreen, which alt-tabs instantly and never changes the screen mode.", 0},
     {ST_TAB_VIDEO, "Vertical Sync", "r_swapinterval", ST_BOOL, 0.0f, 0.0f, 0.0f, NULL, 0, "Enable VSYNC to eliminate screen tearing. (Restricts the game to 60 FPS)", 0},
     {ST_TAB_VIDEO, "Brightness", "r_gamma", ST_RANGE, 0.5f, 3.0f, 0.1f, NULL, 0, "Overall brightness of the picture. Higher is brighter.", 0},
     {ST_TAB_VIDEO, "Map Overbright Bits", "r_mapoverbrightbits", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_mapoverbrightbits, 3, "Brightness of map textures.", 0},
@@ -417,6 +446,8 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_VIDEO, "Minimized FPS", "com_maxfpsminimized", ST_RANGE, 0.0f, 60.0f, 5.0f, NULL, 0, "FPS limit while the game is minimized. 0 for no limit.", 1},
     {ST_TAB_VIDEO, "Bright Weapons", "cg_drawbrightweapons", ST_SELECT, 0.0f, 31.0f, 0.0f, stOpts_cg_drawbrightweapons, 9, "Draw weapons as flat, bright shapes that are easy to spot. Choose whose weapons; \"Map\" means the ones lying on the map. The outline for them is on the Team tab.", 1},
     {ST_TAB_SOUND, "Sound", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_SOUND, "Sound Card", "s_audioDevice", ST_AUDIODEVICE, 0.0f, 0.0f, 0.0f, NULL, 0, "Audio output device. System Default follows Windows; if the selected device is missing or unplugged, the game falls back to the default device. Applied with Apply sound settings.", 0},
+    {ST_TAB_SOUND, "Audio Quality", "s_audioQuality", ST_SELECT, 0.0f, 4.0f, 0.0f, stOpts_s_audioQuality, 5, "Sample rate and bit depth. Higher settings cost more CPU and memory; HRTF 3D sound works up to 48 kHz. Applied with Apply sound settings.", 0},
     {ST_TAB_SOUND, "Master Volume", "s_volume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the master game volume.", 0},
     {ST_TAB_SOUND, "Music Volume", "s_musicvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Adjust the in-game music volume.", 0},
     {ST_TAB_SOUND, "Announcer Volume", "s_announcervolume", ST_RANGE, 0.0f, 1.0f, 0.1f, NULL, 0, "Adjust the volume of the announcer voice overs.", 0},
@@ -424,9 +455,9 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SOUND, "Kill Beep Volume", "s_killbeepvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Volume of the kill beep.", 0},
     {ST_TAB_SOUND, "Server Sounds Volume", "s_playsoundvolume", ST_RANGE, 0.0f, 2.0f, 0.1f, NULL, 0, "Volume of the sounds a server plays on its own, like a plugin's. 0 turns them off.", 0},
     {ST_TAB_SOUND, "Mute in Background", "s_mutebackground", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Silence the game while another window is in front or the game is minimized.", 0},
-    {ST_TAB_SOUND, "Announcer Voice", "cg_announcer", ST_SELECT, 1.0f, 4.0f, 0.0f, stOpts_cg_announcer, 4, "The announcer's voice. Classic is the old Quake Live voice; lines it never had stay silent.", 1},
+    {ST_TAB_SOUND, "Announcer Voice", "cg_announcer", ST_SELECT, 1.0f, 4.0f, 0.0f, stOpts_cg_announcer, 4, "The announcer's voice. Classic is the legacy voice; lines it never had stay silent.", 1},
     {ST_TAB_SOUND, "Ambient Sound", "s_ambient", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Play ambient map sounds.", 1},
-    {ST_TAB_SOUND, "Hit Beep Style", "cg_hitbeep", ST_SELECT, 0.0f, 10.0f, 0.0f, stOpts_cg_hitbeep, 11, "Sound played when obtaining a hit on an enemy player. Ascending and Descending use the three Quake Live hit beeps; the OSP and QC styles follow the damage of your hits.", 1},
+    {ST_TAB_SOUND, "Hit Beep Style", "cg_hitbeep", ST_SELECT, 0.0f, 10.0f, 0.0f, stOpts_cg_hitbeep, 11, "Sound played when obtaining a hit on an enemy player. Ascending and Descending use the three classic hit beeps; the OSP and QC styles follow the damage of your hits.", 1},
     {ST_TAB_SOUND, "Damage Sound", "cg_damagesound", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "OSP Quake Champions sound when you take damage, louder and longer with more damage.", 0},
     {ST_TAB_SOUND, "Stack Hit Sounds", "cg_stackhitsounds", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Add up the damage of quick hits so the OSP hit beep climbs while you keep hitting.", 1},
     {ST_TAB_SOUND, "Hit Sound Stack Timeout", "cg_stackhitsoundstimeout", ST_RANGE, 0.0f, 2000.0f, 50.0f, NULL, 0, "Hits closer together than this many milliseconds are added up.", 0},
@@ -440,7 +471,10 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SOUND, "Voice Chat Indicator", "cg_voicechatindicator", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_voicechatindicator, 3, "Show who is talking on voice chat, on the right or the left of the screen.", 1},
     {ST_TAB_SPECTATING, "Spectating", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
     {ST_TAB_SPECTATING, "Overhead Names", "cg_specnames", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_specnames, 3, "Toggle the display of players' names drawn over their heads while free float spectating.", 0},
-    {ST_TAB_SPECTATING, "Follow Killer", "cg_followkiller", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "While spectating, switch to the player who killed whom you were following.", 0},
+    {ST_TAB_SPECTATING, "Follow Killer", "cg_followkiller", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "While spectating, any frag switches to the player who got it (after Follow Killer Delay). Stays on that player until the next frag. Enabled by default.", 0},
+    {ST_TAB_SPECTATING, "Follow Killer Delay", "cg_followKillerDelay", ST_RANGE, 0.0f, 20000.0f, 500.0f, NULL, 0, "Delay in milliseconds before switching to the killer, like the classic HLTV spectator camera. Default 10000 ms (10 seconds).", 1},
+    {ST_TAB_SPECTATING, "Direct Rocket Camera", "rocketcam", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Key that starts the direct rocket camera when a qualifying long-range direct rocket frag is offered.", 1},
+    {ST_TAB_SPECTATING, "Direct Rocket Min Distance", "cg_directRocketMinDist", ST_RANGE, 0.0f, 4096.0f, 64.0f, NULL, 0, "Minimum rocket flight distance in map units for the direct rocket camera offer. Default 512.", 1},
     {ST_TAB_SPECTATING, "Follow Carriers", "cg_followpowerup", ST_BOOL, 0.0f, 2.0f, 0.0f, NULL, 0, "While spectating, switch away to the view of the player who gets a powerup.", 0},
     {ST_TAB_SPECTATING, "Team Vitals", "cg_specteamvitals", ST_SELECT, 0.0f, 2.0f, 0.0f, stOpts_cg_specteamvitals, 3, "Enable the team vitals display.", 0},
     {ST_TAB_SPECTATING, "Vitals Style", "cg_specteamvitalshealthcolor", ST_SELECT, 0.0f, 1.0f, 0.0f, stOpts_cg_specteamvitalshealthcolor, 2, "Choose the color style for the team vitals display.", 0},
@@ -453,6 +487,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_SPECTATING, "Duel Health Bars", "cg_specduelhealtharmor", ST_SELECT, 0.0f, 3.0f, 0.0f, stOpts_cg_specduelhealtharmor, 4, "Displays both players' health and armor bars while spectating a duel. Segmented divides each bar into four equal sections.", 1},
     {ST_TAB_SPECTATING, "Duel Bars by Health", "cg_specduelhealthcolor", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Colors the duel bars according to each player's health instead of using gold.", 1},
     {ST_TAB_STREAMING, "Streaming", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_STREAMING, "Twitch Channel", "cl_twitchChannel", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "Twitch channel login or URL (for example twitch.tv/name). Channel chat is added to your in-game chat with a Twitch icon as ': nickname - text', visible only to you. Empty turns it off.", 0},
     {ST_TAB_STREAMING, "Streamer Mode", "cl_streamermode", ST_BOOL, 0.0f, 1.0f, 0.0f, NULL, 0, "Share live match data with OBS and other tools, and keep the last seconds of gameplay available for replay.", 0},
     {ST_TAB_STREAMING, "Data Port", "cl_streamerport", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "Live data is served at http://127.0.0.1:port/events. Change the port if another program is using it.", 0},
     {ST_TAB_STREAMING, "Data Rate", "cl_streamerrate", ST_RANGE, 1.0f, 60.0f, 1.0f, NULL, 0, "How many times per second live data is sent.", 0},
@@ -462,5 +497,5 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_STREAMING, "Next Split Player", "splitnext", ST_BIND, 0.0f, 0.0f, 0.0f, NULL, 0, "Change the player shown on the right side of the split screen.", 1},
 };
 
-static const char* const stTabNames[] = {"INPUT", "GAMEPAD", "BASIC", "GAME", "CROSSHAIR", "HUD", "TEAM", "WEAPONS", "VIDEO", "SOUND", "SPECTATING", "STREAMING"};
+static const char* const stTabNames[] = {"INPUT", "GAMEPAD", "BASIC", "GAME", "CROSSHAIR", "HUD", "SCOREBOARD", "TEAM", "WEAPONS", "VIDEO", "SOUND", "SPECTATING", "STREAMING"};
 

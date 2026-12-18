@@ -25,7 +25,8 @@ cvar_t* sv_mapPoolFile;
 cvar_t* sv_includeCurrentMapInVote;
 
 static const char* sv_factoryGametypes[NUM_FACTORY_GAMETYPES] = {
-    "ffa", "duel", "race", "tdm", "ca", "ctf", "oneflag", "overload", "har", "ft", "dom", "ad", "rr"};
+    "ffa", "duel", "race", "tdm", "ca", "ctf", "oneflag", "overload", "har", "ft", "dom", "ad", "rr",
+    "wipeout", "slipgate"};
 
 static arenaInfo_t sv_arenas[MAX_ARENA_INFOS];
 static int sv_numArenas;
@@ -776,6 +777,11 @@ static void SV_LoadArenasFromFile(const char* filename) {
             for (gt = 0; gt < NUM_FACTORY_GAMETYPES; gt++) {
                 arena->gametypes[gt] = strstr(type, sv_factoryGametypes[gt]) != NULL;
             }
+            /* Classic arena files predate Wipeout/Slipgate and have no tags
+               for them; allow any arena through (the mode uses spawn/objective
+               fallbacks instead of native entities). */
+            arena->gametypes[GT_WIPEOUT] = 1;
+            arena->gametypes[GT_SLIPGATE] = 1;
             sv_numArenas++;
         }
         Z_Free(infos[i]);
@@ -1162,10 +1168,10 @@ void SV_ReloadFactories_f(void) {
     SV_LoadFactories();
 }
 
-void SV_ApplyFactory(factory_t* factory) {
+void SV_ApplyFactory(factory_t* factory, qboolean force) {
     int i;
 
-    if (svs.factory == factory) {
+    if (svs.factory == factory && !force) {
         return;
     }
     if (svs.factory) {
@@ -1301,24 +1307,50 @@ static const mapPoolEntry_t* SV_RandomMapPoolEntry(void) {
 
 void SV_StartRandomMap_f(void) {
     mapPoolEntry_t entry = *SV_RandomMapPoolEntry();
+    const char* ruleset = SV_GetRuleset();
 
-    Cbuf_ExecuteText(EXEC_NOW, va("map %s %s", entry.map, entry.factory));
+    if (ruleset[0]) {
+        Cbuf_ExecuteText(EXEC_NOW, va("map %s %s %s", entry.map, entry.factory, ruleset));
+    } else {
+        Cbuf_ExecuteText(EXEC_NOW, va("map %s %s", entry.map, entry.factory));
+    }
 }
 
 void SV_SetNextMap(void) {
     mapPoolEntry_t entry;
+    const char* ruleset;
 
     if (!sv_numMapPool) {
         Cvar_Set("nextmap", "map_restart 0");
         return;
     }
     entry = *SV_RandomMapPoolEntry();
-    Cvar_Set("nextmap", va("map %s %s", entry.map, entry.factory));
+    ruleset = SV_GetRuleset();
+    if (ruleset[0]) {
+        Cvar_Set("nextmap", va("map %s %s %s", entry.map, entry.factory, ruleset));
+    } else {
+        Cvar_Set("nextmap", va("map %s %s", entry.map, entry.factory));
+    }
+}
+
+static void SV_AddNextMapInfo(char* info, int slot, const char* map, const char* title,
+                             const char* factory, const char* factoryTitle) {
+    if (!map || !map[0]) {
+        return;
+    }
+    if (!title || !title[0]) {
+        title = map;
+    }
+    Info_SetValueForKey(info, va("map_%i", slot), map);
+    Info_SetValueForKey(info, va("title_%i", slot), title);
+    Info_SetValueForKey(info, va("cfg_%i", slot), factory ? factory : "");
+    Info_SetValueForKey(info, va("gt_%i", slot), factoryTitle ? factoryTitle : "");
 }
 
 void SV_SetNextMaps(void) {
     char info[1024];
-    const mapPoolEntry_t* entries[MAX_MAPPOOL];
+    const char* currentMap = "";
+    const char* chosen[3] = {NULL, NULL, NULL};
     int count = 0;
     int i;
 
@@ -1326,43 +1358,52 @@ void SV_SetNextMaps(void) {
 
     if (sv_includeCurrentMapInVote->integer && svs.factory) {
         const char* mapname = Cvar_VariableString("mapname");
-        const arenaInfo_t* arena = SV_FindArena(mapname);
+        if (mapname && mapname[0] && Q_stricmp(mapname, "nomap")) {
+            const arenaInfo_t* arena = SV_FindArena(mapname);
+            const char* title = (arena && arena->longname[0]) ? arena->longname : mapname;
 
-        if (arena) {
-            count = 1;
-            Info_SetValueForKey(info, va("map_%i", 0), mapname);
-            Info_SetValueForKey(info, va("title_%i", 0), arena->longname);
-            Info_SetValueForKey(info, va("cfg_%i", 0), svs.factory->id);
-            Info_SetValueForKey(info, va("gt_%i", 0), svs.factory->title);
+            currentMap = mapname;
+            SV_AddNextMapInfo(info, count, currentMap, title, svs.factory->id, svs.factory->title);
+            chosen[count++] = currentMap;
         }
     }
 
-    if (sv_numMapPool < 4) {
-        for (i = count; i < sv_numMapPool; i++) {
-            Info_SetValueForKey(info, va("map_%i", i), sv_mapPool[i].map);
-            Info_SetValueForKey(info, va("title_%i", i), sv_mapPool[i].longname);
-            Info_SetValueForKey(info, va("cfg_%i", i), sv_mapPool[i].factory);
-            Info_SetValueForKey(info, va("gt_%i", i), sv_mapPool[i].factoryTitle);
-        }
-    } else {
-        for (i = 0; i < sv_numMapPool; i++) {
-            entries[i] = &sv_mapPool[i];
-        }
-        while (count < 3) {
-            int r = rand() << 16;
-            int index;
+    if (sv_numMapPool > 0 && count < 3) {
+        int order[MAX_MAPPOOL];
+        int n = sv_numMapPool < MAX_MAPPOOL ? sv_numMapPool : MAX_MAPPOOL;
 
-            r ^= rand();
-            r ^= Sys_Milliseconds();
-            index = abs(r) % sv_numMapPool;
-            if (entries[index]) {
-                Info_SetValueForKey(info, va("map_%i", count), entries[index]->map);
-                Info_SetValueForKey(info, va("title_%i", count), entries[index]->longname);
-                Info_SetValueForKey(info, va("cfg_%i", count), entries[index]->factory);
-                Info_SetValueForKey(info, va("gt_%i", count), entries[index]->factoryTitle);
-                entries[index] = NULL;
-                count++;
+        for (i = 0; i < n; i++) {
+            order[i] = i;
+        }
+        if (n >= 4 || count > 0) {
+            for (i = n - 1; i > 0; i--) {
+                int j = rand() % (i + 1);
+                int tmp = order[i];
+                order[i] = order[j];
+                order[j] = tmp;
             }
+        }
+        for (i = 0; i < n && count < 3; i++) {
+            const mapPoolEntry_t* entry = &sv_mapPool[order[i]];
+            int c;
+            qboolean duplicate = qfalse;
+
+            if (!entry->map[0]) {
+                continue;
+            }
+            for (c = 0; c < count; c++) {
+                if (chosen[c] && !Q_stricmp(chosen[c], entry->map)) {
+                    duplicate = qtrue;
+                    break;
+                }
+            }
+            if (duplicate) {
+                continue;
+            }
+            SV_AddNextMapInfo(info, count, entry->map,
+                              entry->longname[0] ? entry->longname : entry->map,
+                              entry->factory, entry->factoryTitle);
+            chosen[count++] = entry->map;
         }
     }
 

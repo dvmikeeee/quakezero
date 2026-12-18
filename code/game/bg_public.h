@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 
@@ -42,6 +42,110 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define SCORE_NOT_PRESENT -9999
 
 #define VOTE_TIME 30000
+
+// ---------------------------------------------------------------------------
+// Champions
+//
+// A champion is a playable character class. The class is selected by the
+// player model (ranger, anarki, sarge, visor). Each champion has its own
+// movement modifiers, passive skill and active ability.
+// ---------------------------------------------------------------------------
+
+typedef enum {
+    CHAMPION_ABILITY_NONE = 0,
+    CHAMPION_ABILITY_ORB,
+    CHAMPION_ABILITY_INJECTION,
+    CHAMPION_ABILITY_GHOST,
+    CHAMPION_ABILITY_PLASMA,
+    CHAMPION_ABILITY_GRAPPLE,
+    CHAMPION_ABILITY_SIGHT,
+    CHAMPION_ABILITY_TOTEM,
+    CHAMPION_ABILITY_DUAL,
+    CHAMPION_ABILITY_BERSERK,
+    CHAMPION_ABILITY_DRONE,
+    CHAMPION_ABILITY_FLAME,
+    CHAMPION_ABILITY_TURRET,
+    CHAMPION_ABILITY_ACID,
+    CHAMPION_ABILITY_BARRIER,
+    CHAMPION_ABILITY_RUSH,
+    CHAMPION_ABILITY_GRENADES,
+    CHAMPION_ABILITY_STIM,
+    CHAMPION_ABILITY_FORTIFY,
+    CHAMPION_ABILITY_SCAN,
+    CHAMPION_ABILITY_CLONE,
+    CHAMPION_ABILITY_PHASE
+} championAbility_t;
+
+typedef enum {
+    CHAMPION_NONE = 0,
+    CHAMPION_RANGER,
+    CHAMPION_ANARKI,
+    CHAMPION_NYX,
+    CHAMPION_SLASH,
+    CHAMPION_ATHENA,
+    CHAMPION_VISOR,
+    CHAMPION_GALENA,
+    CHAMPION_BJ,
+    CHAMPION_DOOM,
+    CHAMPION_STROGG,
+    CHAMPION_DEATHKNIGHT,
+    CHAMPION_EISEN,
+    CHAMPION_SORLAG,
+    CHAMPION_CLUTCH,
+    CHAMPION_SCALEBEARER,
+    CHAMPION_KEEL,
+    CHAMPION_SARGE,
+    CHAMPION_KLESK,
+    CHAMPION_ORBB,
+    CHAMPION_URIEL,
+    CHAMPION_HAYDEN,
+    CHAMPION_VEGA,
+    CHAMPION_CYBERDEMON,
+    CHAMPION_KHAN,
+    CHAMPION_BLINK,
+    CHAMPION_TOXIN,
+    CHAMPION_BULWARK,
+    CHAMPION_MAGICAN
+} championId_t;
+
+#define CHAMPION_COUNT (CHAMPION_MAGICAN + 1)
+
+typedef struct championDef_s {
+    const char* model;
+    const char* name;
+
+    float speedScale;
+    float gravityScale;
+    float fallDamageScale;
+
+    int spawnArmor;
+
+    int healthRegenDelay;
+    int healthRegenRate;
+    int armorRegenDelay;
+    int armorRegenRate;
+    int ammoRegen;
+
+    int ability;
+    int abilityCooldown;
+
+    const char* passiveName;
+    const char* passiveDesc;
+    const char* abilityName;
+    const char* abilityDesc;
+} championDef_t;
+
+extern const championDef_t bg_champions[CHAMPION_COUNT];
+int BG_ChampionForModel(const char* model);
+const championDef_t* BG_Champion(int id);
+float BG_ChampionWeight(int id);
+float BG_ChampionAccelScale(int id);
+float BG_ChampionHitboxScale(int id);
+int BG_ChampionStartHealth(int id);
+int BG_ChampionStartArmor(int id);
+int BG_ChampionAbilityCharges(int id);
+int BG_ChampionMaxArmor(int id);
+
 
 typedef enum {
     VOTE_NONE,
@@ -153,7 +257,8 @@ typedef enum {
 #define CS_STARTING_WEAPONS 713
 #define CS_STEAM_ID 714
 #define CS_STEAM_WORKSHOP_IDS 715
-#define CS_MAX 716
+#define CS_DUEL_MAPSCORE 716
+#define CS_MAX 717
 
 #if (CS_MAX) > MAX_CONFIGSTRINGS
 #error overflow: (CS_MAX) > MAX_CONFIGSTRINGS
@@ -173,6 +278,8 @@ typedef enum {
     GT_DOMINATION,
     GT_AD,
     GT_RR,
+    GT_WIPEOUT,
+    GT_SLIPGATE,
     GT_MAX_GAME_TYPE
 } gametype_t;
 
@@ -231,6 +338,8 @@ typedef enum {
 #define PMF_NO_AUTOHOP      0x40000
 #define PMF_LOADOUT_FORCED  0x80000
 #define PMF_CROUCH_SLIDE    0x100000
+#define PMF_CHAMPION_GRAPPLE 0x200000
+#define PMF_CHAMPION_HOVER 0x400000
 
 #define PMF_ALL_TIMES (PMF_TIME_WATERJUMP | PMF_TIME_LAND | PMF_TIME_KNOCKBACK)
 
@@ -288,6 +397,7 @@ typedef enum {
     STAT_KEY,
 } statIndex_t;
 
+#define STAT_ABILITY_COOLDOWN  STAT_JUMPTIME
 #define STAT_PERSISTANT_POWERUP STAT_RUNE
 #define STAT_DEAD_YAW           STAT_BSKILL
 
@@ -331,6 +441,28 @@ typedef enum {
 #define EF_AWARD_ASSIST 0x00020000
 #define EF_AWARD_DENIED 0x00040000
 #define EF_NAILBOUNCE 0x00100000
+#define EF_CHAMPION_ACCEL_FAST 0x00200000
+#define EF_CHAMPION_ACCEL_SLOW 0x00400000
+#define EF_CHAMPION_HITBOX_SMALL 0x00800000
+#define EF_CHAMPION_HITBOX_LARGE 0x01000000
+#define EF_CHAMPION_RAMPJUMP 0x02000000
+#define EF_CHAMPION_HOVER 0x04000000
+#define EF_CHAMPION_DUAL 0x08000000
+#define EF_CHAMPION_INVIS70 0x10000000
+
+/* Strogg & Peeker drone piloting state.
+   Classic QL wire widths are intentionally left untouched: entityState.eFlags is
+   19 bits and playerState.eFlags is 16 bits, so the high EF_CHAMPION_* bits are
+   not available on the wire. Instead the drone uses existing transmitted fields:
+   - entityState.generic1 = CHAMPION_DRONE_MARKER on the ET_GENERAL Peeker entity
+   - entityState.otherEntityNum = owner clientNum on the Peeker entity
+   - entityState.frame = CHAMPION_DRONE_SEATED_FRAME on the seated owner player
+   - STAT_ABILITY_COOLDOWN state bit 5 (CHAMPION_DRONE_STAT_BIT) in playerState
+   The shot range/drone HP/cooldown stay at the existing custom balance. */
+#define CHAMPION_DRONE_CLASS "Peeker"
+#define CHAMPION_DRONE_MARKER 0x51
+#define CHAMPION_DRONE_SEATED_FRAME 0x4452
+#define CHAMPION_DRONE_STAT_BIT 0x20
 
 typedef enum {
     PW_NONE,
@@ -521,6 +653,7 @@ typedef enum {
     EV_AWARD,
     EV_INFECTED,
     EV_NEW_HIGH_SCORE,
+    EV_CHAMPION_ABILITY,
 
     EV_NUM_ETYPES
 } entity_event_t;
@@ -775,6 +908,9 @@ void PM_SetWishSpeed(float value);
 void PM_SetDoubleJump(int value);
 void PM_SetCrouchSlide(int value);
 void PM_SetVelocityGH(float value);
+void PM_SetBlinkHoverHeight(float value);
+void PM_SetBlinkHoverControl(float value);
+void PM_SetBlinkHoverClimb(float value);
 void PM_SetMovementConfig(void);
 
 gitem_t* BG_FindItem(const char* pickupName);

@@ -1,4 +1,4 @@
-/*
+﻿/*
 ===========================================================================
 Copyright (C) 1999-2005 Id Software, Inc.
 
@@ -108,6 +108,13 @@ static void CG_General(centity_t* cent) {
     s1 = &cent->currentState;
 
     if (!s1->modelindex) {
+        return;
+    }
+
+    if (s1->generic1 == CHAMPION_DRONE_MARKER &&
+        s1->otherEntityNum == cg.snap->ps.clientNum &&
+        CG_ChampionDroneControlling(&cg.snap->ps) &&
+        !(cg.snap->ps.pm_flags & PMF_FOLLOW)) {
         return;
     }
 
@@ -1024,9 +1031,22 @@ static void CG_Grapple(centity_t* cent) {
     if (s1->weapon >= WP_NUM_WEAPONS) {
         s1->weapon = 0;
     }
+    if (s1->weapon == WP_GRAPPLING_HOOK) {
+        CG_RegisterWeapon(WP_GRAPPLING_HOOK);
+    }
     weapon = &cg_weapons[s1->weapon];
 
     VectorCopy(s1->angles, cent->lerpAngles);
+
+    if (s1->otherEntityNum >= 0 && s1->otherEntityNum < MAX_CLIENTS) {
+        centity_t* owner = &cg_entities[s1->otherEntityNum];
+        if (owner->currentState.weapon != WP_GRAPPLING_HOOK) {
+            vec3_t start;
+            VectorCopy(owner->lerpOrigin, start);
+            start[2] += 26.0f;
+            CG_GrappleTrail(owner, cent, start);
+        }
+    }
 
     if (weapon->missileSound) {
         trap_S_AddLoopingSound(cent->currentState.number, cent->lerpOrigin, vec3_origin, weapon->missileSound);
@@ -1121,7 +1141,7 @@ static void CG_Portal(centity_t* cent) {
     ent.reType = RT_PORTALSURFACE;
     ent.oldframe = s1->powerups;
     ent.frame = s1->frame;
-    ent.skinNum = (int)s1->angles2[ROLL];
+    ent.skinNum = s1->clientNum / 256.0 * 360;
 
     trap_R_AddRefEntityToScene(&ent);
 }
@@ -1533,6 +1553,8 @@ void CG_AddPacketEntities(void) {
 
     ps = &cg.predictedPlayerState;
     BG_PlayerStateToEntityState(ps, &cg.predictedPlayerEntity.currentState, qfalse);
+    cg.predictedPlayerEntity.currentState.frame =
+        CG_ChampionDroneControlling(ps) ? CHAMPION_DRONE_SEATED_FRAME : 0;
     if ((ps->pm_flags & PMF_FOLLOW) && ps->stats[STAT_HEALTH] > GIB_HEALTH) {
         CG_CalcEntityLerpPositions(&cg.predictedPlayerEntity);
         CG_EntityEffects(&cg.predictedPlayerEntity);
@@ -1545,6 +1567,7 @@ void CG_AddPacketEntities(void) {
 
     for (num = 0; num < cg.snap->numEntities; num++) {
         cent = &cg_entities[cg.snap->entities[num].number];
+        CG_RocketCamTrackEntity(cent);
         CG_AddCEntity(cent);
     }
 }

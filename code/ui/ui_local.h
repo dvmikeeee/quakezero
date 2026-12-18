@@ -521,7 +521,7 @@ typedef struct {
 #define MAX_HEADNAME 32
 #define MAX_TEAMS 64
 #define MAX_GAMETYPES 16
-#define MAX_MAPS 128
+#define MAX_MAPS 1024
 #define MAX_SPMAPS 16
 #define PLAYERS_PER_TEAM 5
 #define MAX_PINGREQUESTS 32
@@ -814,6 +814,8 @@ void trap_R_ModelBounds(clipHandle_t model, vec3_t mins, vec3_t maxs);
 qboolean trap_R_ShaderImageSize(qhandle_t shader, int* width, int* height);
 int trap_VoiceVolume(int clientNum, int percent);
 qboolean trap_VoiceMuted(int clientNum);
+int trap_AudioDeviceCount(void);
+qboolean trap_AudioDeviceName(int index, char* buf, int bufSize);
 void trap_UpdateScreen(void);
 int trap_CM_LerpTag(orientation_t* tag, clipHandle_t mod, int startFrame, int endFrame, float frac, const char* tagName);
 void trap_S_StartLocalSound(sfxHandle_t sfx, int channelNum);
@@ -937,6 +939,10 @@ void UI_Training_Open(void);
 void UI_Training_Paint(void);
 qboolean UI_Training_HandleKey(int key);
 
+int UI_SM_MapCount(int gametype);
+const char* UI_SM_MapName(int gametype, int index);
+qhandle_t UI_SM_MapShot(int gametype, int index);
+
 #define UI_STATS 606
 void UI_Stats_Open(void);
 void UI_Stats_Paint(void);
@@ -958,6 +964,25 @@ void UI_HudEditor_Escape(void);
 void UI_Matches_Open(void);
 void UI_Matches_Paint(void);
 qboolean UI_Matches_HandleKey(int key);
+
+#define UI_RANKED 610
+void UI_Ranked_Open(void);
+void UI_Ranked_Paint(void);
+qboolean UI_Ranked_HandleKey(int key);
+const char* UI_Ranked_PlayerTier(void);
+int UI_Ranked_PlayerRating(void);
+
+#define UI_INGAME_NOVA 612
+void UI_Ingame_Open(void);
+void UI_ParseMenu(const char* menuFile);
+void UI_Ingame_Paint(void);
+qboolean UI_Ingame_HandleKey(int key);
+
+#define UI_CHAMPIONS 611
+void UI_Champion_Open(void);
+void UI_Champion_Paint(void);
+qboolean UI_Champion_HandleKey(int key);
+const char* UI_Champion_CurrentName(void);
 
 void trap_S_StopBackgroundTrack(void);
 void trap_S_StartBackgroundTrack(const char* intro, const char* loop);
