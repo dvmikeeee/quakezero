@@ -35,7 +35,9 @@ const char *gametypeShortNames[] = {
 	"ft",
 	"dom",
 	"ad",
-	"rr"
+	"rr",
+	"wipeout",
+	"slipgate"
 };
 
 const char *gametypeDisplayNames[] = {
@@ -51,8 +53,414 @@ const char *gametypeDisplayNames[] = {
 	"Freeze Tag",
 	"Domination",
 	"Attack and Defend",
-	"Red Rover"
+	"Red Rover",
+	"Wipeout",
+	"Slipgate"
 };
+
+// ---------------------------------------------------------------------------
+// Champion definitions
+//
+// speedScale / gravityScale are applied to the networked playerState speed
+// and gravity, so client side movement prediction stays in sync automatically.
+// ---------------------------------------------------------------------------
+
+const championDef_t bg_champions[CHAMPION_COUNT] = {
+    /* model, name, speed, gravity, fall damage, spawn armor,
+       health regen delay/rate, armor regen delay/rate, ammo regen,
+       ability, cooldown, passive name/desc, ability name/desc */
+    {
+        NULL, "Recruit",
+        1.00f, 1.00f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_NONE, 0,
+        "None", "No passive bonuses",
+        "None", "No active ability"
+    },
+    {
+        "ranger", "Ranger",
+        1.00f, 1.00f, 0.25f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_ORB, 45000,
+        "Son of a Gun", "Takes 30% less damage from own rockets; rocket-jump knockback unchanged",
+        "Dire Orb", "Throw an orb; reactivate to teleport to it or telefrag on arrival"
+    },
+    {
+        "anarki", "Anarki",
+        1.12f, 0.88f, 1.00f,
+        0,
+        4000, 100, 0, 0, 0,
+        CHAMPION_ABILITY_INJECTION, 45000,
+        "Hoverboard Pro", "CPMA air control, circle-strafe and strafe-jump acceleration",
+        "Injection", "Raise a medkit, heal 50 HP, permanently gain +5 max health (cap +25) and 10s speed"
+    },
+    {
+        "mynx", "Nyx",
+        1.10f, 0.90f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_GHOST, 45000,
+        "Wall Jump", "Bounces off walls when airborne; no wall cling, hang or wallrun",
+        "Ghost Walk", "Become invisible and invulnerable for 3s; telefrag when you return"
+    },
+    {
+        "slash", "Slash",
+        1.10f, 0.92f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_PLASMA, 45000,
+        "Crouch Slide", "Crouch while moving to slide with low friction and retained speed",
+        "Plasma Trail", "Leave a visible damaging plasma trail; reactivate to detonate it"
+    },
+    {
+        "james", "Athena",
+        1.08f, 0.92f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_GRAPPLE, 15000,
+        "Ramp Jump", "Ramps and steps launch you without losing upward speed",
+        "Grappling Hook", "3 charges (15s each): attach and pull/swing; press again while flying to swing toward your aim"
+    },
+    {
+        "visor", "Visor",
+        1.08f, 0.82f, 1.00f,
+        0,
+        0, 0, 0, 0, 1,
+        CHAMPION_ABILITY_SIGHT, 45000,
+        "Full Sprint", "Higher speed and air acceleration while strafe-jumping",
+        "Piercing Sight", "See every enemy through walls for 5 seconds"
+    },
+    {
+        "lucy", "Galena",
+        1.00f, 1.00f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_TOTEM, 45000,
+        "Channeling", "Health pickups reduce the totem cooldown by 3 seconds",
+        "Unholy Totem", "Place a totem that heals allies and burns enemies for 15s"
+    },
+    {
+        "biker", "B.J. Blazkowicz",
+        1.00f, 1.00f, 1.00f,
+        0,
+        3000, 100, 0, 0, 0,
+        CHAMPION_ABILITY_DUAL, 45000,
+        "Regeneration", "Recovers one health pip after staying out of combat",
+        "Dual Wield", "Doubles fire rate for 5 seconds without granting extra speed"
+    },
+    {
+        "doom", "DOOM Slayer",
+        1.00f, 1.00f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_BERSERK, 45000,
+        "Double Jump", "Press jump in mid-air for a second jump",
+        "Berserk", "Massive speed and 75-damage gauntlet for 6 seconds"
+    },
+    {
+        "klesk", "Strogg & Peeker",
+        0.98f, 1.02f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_DRONE, 45000,
+        "Stroyent", "Crouch-slide movement plus stroyent healing from kills",
+        "Drone Strike", "Deploy and pilot Peeker; reactivate to launch a rocket and detonate it"
+    },
+    {
+        "bones", "Death Knight",
+        1.00f, 1.00f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_FLAME, 45000,
+        "Forged Skin / Charring", "Immune to fire, lava, fireballs and afterburn; fire sets enemies alight",
+        "Flame Strike", "Launch a trio of burning fireballs that leave visible burning trails"
+    },
+    {
+        "hunter", "Eisen",
+        1.00f, 1.00f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_TURRET, 45000,
+        "Repurpose", "Armor pickups reduce turret cooldown by 3 seconds",
+        "Sentry Turret", "Deploy a 125 HP infinite-lifetime turret that tracks enemies anywhere"
+    },
+    {
+        "sorlag", "Sorlag",
+        0.95f, 1.06f, 0.85f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_ACID, 45000,
+        "Acid Fiend", "CPMA bunny-hop acceleration; acid and pools cannot hurt her",
+        "Acid Spit", "Launch acid that burns enemies and leaves a damaging pool"
+    },
+    {
+        "tankjr", "Clutch",
+        0.92f, 1.10f, 0.80f,
+        25,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_BARRIER, 45000,
+        "Acceleration", "Builds speed running straight; double-tap a direction to dash",
+        "Barrier", "Raises a shield that halves incoming damage and fires a mining laser"
+    },
+    {
+        "grunt", "Scalebearer",
+        0.90f, 1.08f, 0.75f,
+        25,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_RUSH, 45000,
+        "Heavyweight", "Accelerates on straight runs or bunny hops; collision damage after two ground steps",
+        "Bull Rush", "Charges at max speed; impact damage scales with speed and resists damage"
+    },
+    {
+        "keel", "Keel",
+        0.95f, 1.06f, 0.85f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_GRENADES, 45000,
+        "Reinforced / Stockpile", "Takes 10% less splash damage; ammo pickups reduce swarm cooldown",
+        "Grenade Swarm", "Fire a burst of five shoulder grenades"
+    },
+    {
+        "sarge", "Sarge",
+        0.94f, 1.06f, 1.00f,
+        25,
+        0, 0, 3000, 100, 0,
+        CHAMPION_ABILITY_FORTIFY, 45000,
+        "Armor Plating", "Spawns with extra armor and regenerates armor",
+        "Fortify", "Instantly restores 50 armor"
+    },
+    {
+        "klesk", "Klesk, the Hollow",
+        1.02f, 0.96f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_ACID, 45000,
+        "Hollow Hide", "Acid and poison cannot hurt Klesk",
+        "Acid Web", "Spit caustic acid and leave a corrosive pool"
+    },
+    {
+        "orbb", "Orbb, the Watcher",
+        1.06f, 0.84f, 0.65f,
+        0,
+        0, 0, 0, 0, 1,
+        CHAMPION_ABILITY_SIGHT, 45000,
+        "Silent Steps", "Moves quietly and takes less fall damage",
+        "All-Seeing Eye", "Reveals every enemy through walls for 5 seconds"
+    },
+    {
+        "uriel", "Uriel, the Judged",
+        0.98f, 1.02f, 0.90f,
+        25,
+        0, 0, 3000, 100, 0,
+        CHAMPION_ABILITY_BARRIER, 45000,
+        "Judgement", "Heavy frame resists knockback",
+        "Wrath Ward", "A burning ward halves incoming damage for 5 seconds"
+    },
+    {
+        "bones", "Samuel Hayden",
+        0.94f, 1.06f, 0.90f,
+        50,
+        0, 0, 3000, 100, 0,
+        CHAMPION_ABILITY_TURRET, 45000,
+        "Argent Plating", "Spawns with extra armor and regenerates it",
+        "Sentinel Turret", "Deploy a 125 HP infinite-lifetime machinegun turret"
+    },
+    {
+        "orbb", "VEGA",
+        1.04f, 0.90f, 1.00f,
+        0,
+        0, 0, 0, 0, 1,
+        CHAMPION_ABILITY_SCAN, 45000,
+        "Predictive Logic", "Ability cooldowns recover 25% faster",
+        "Tactical Scan", "Marks nearby enemies and reports their direction"
+    },
+    {
+        "tankjr", "Cyberdemon",
+        0.92f, 1.10f, 0.75f,
+        50,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_GRENADES, 45000,
+        "Hellforged", "Takes 20% less explosive damage",
+        "Rocket Barrage", "Launch a spread of grenades"
+    },
+    {
+        "lucy", "Khan Maykr",
+        1.04f, 0.86f, 0.80f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_FLAME, 45000,
+        "Maykr Flight", "Slow falling and immunity to lava",
+        "Solar Flare", "Launch three burning projectiles"
+    },
+    {
+        "mynx", "Blink",
+        1.10f, 0.88f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_PHASE, 45000,
+        "Slipstream", "Second jump press ascends/hovers (~3-4 jumps) with 50% movement control",
+        "Phase Shift", "70% invisible for 3s; can still shoot, no invulnerability or telefrag"
+    },
+    {
+        "klesk", "Toxin",
+        1.06f, 0.92f, 1.00f,
+        0,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_ACID, 45000,
+        "Contamination", "Immune to caustic gas, acid and pools",
+        "Toxic Flood", "Launch acid grenades and a lingering pool"
+    },
+    {
+        "grunt", "Bulwark",
+        0.90f, 1.08f, 0.80f,
+        50,
+        0, 0, 4000, 120, 0,
+        CHAMPION_ABILITY_BARRIER, 45000,
+        "Hold the Line", "Takes 15% less damage while standing still",
+        "Aegis", "Raise a shield that halves incoming damage for 5 seconds"
+    },
+    {
+        "xaero", "Magican",
+        1.05f, 0.92f, 1.00f,
+        50,
+        0, 0, 0, 0, 0,
+        CHAMPION_ABILITY_CLONE, 45000,
+        "Arcane Echo", "Mirror copy tricks enemies and reveals attackers who destroy it",
+        "Mirror Clone", "Spawn a copy moving straight forward; press again to synchronize it with your movement, angles, animations and weapon"
+    }
+};
+
+int BG_ChampionForModel(const char* model) {
+    char base[MAX_QPATH];
+    char* slash;
+    int i;
+
+    if (!model || !model[0]) {
+        return CHAMPION_NONE;
+    }
+
+    Q_strncpyz(base, model, sizeof(base));
+    slash = strchr(base, '/');
+    if (slash) {
+        *slash = '\0';
+    }
+
+    for (i = CHAMPION_RANGER; i < CHAMPION_COUNT; i++) {
+        if (bg_champions[i].model && !Q_stricmp(base, bg_champions[i].model)) {
+            return i;
+        }
+    }
+
+    return CHAMPION_NONE;
+}
+
+const championDef_t* BG_Champion(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        return &bg_champions[CHAMPION_NONE];
+    }
+
+    return &bg_champions[id];
+}
+
+/* Body mass, acceleration multiplier and collision footprint. Kept separate
+   from the display table so the UI can stay compact while movement tuning is
+   shared by server and client prediction. */
+static const float bg_championWeight[CHAMPION_COUNT] = {
+    1.00f, 1.00f, 0.85f, 0.88f, 0.90f, 0.95f, 0.95f, 1.00f, 1.00f, 1.05f,
+    1.05f, 1.15f, 1.00f, 1.10f, 1.25f, 1.35f, 1.20f, 1.15f,
+    1.05f, 0.90f, 1.10f, 1.25f, 0.85f, 1.35f, 0.90f, 0.85f, 1.00f, 1.35f,
+    1.00f
+};
+static const float bg_championAccel[CHAMPION_COUNT] = {
+    1.00f, 1.00f, 1.15f, 1.12f, 1.10f, 1.05f, 1.10f, 1.00f, 1.00f, 1.05f,
+    1.00f, 0.95f, 1.00f, 1.05f, 0.95f, 1.00f, 0.95f, 0.95f,
+    1.00f, 1.12f, 0.95f, 0.92f, 1.10f, 0.90f, 1.06f, 1.15f, 1.05f, 0.90f,
+    1.08f
+};
+static const float bg_championHitbox[CHAMPION_COUNT] = {
+    1.00f, 1.00f, 0.92f, 0.94f, 0.95f, 0.97f, 0.98f, 1.00f, 1.00f, 1.06f,
+    1.04f, 1.08f, 1.00f, 1.05f, 1.12f, 1.18f, 1.10f, 1.08f,
+    1.02f, 0.94f, 1.10f, 1.16f, 1.02f, 1.20f, 0.98f, 0.92f, 1.04f, 1.22f,
+    0.98f
+};
+static const int bg_championStartHealth[CHAMPION_COUNT] = {
+    100, 125, 125, 125, 125, 125, 125, 125, 125, 125,
+    125, 125, 125, 125, 125, 125, 125, 125,
+    125, 125, 125, 125, 125, 125, 125, 125, 125, 125,
+    125
+};
+static const int bg_championStartArmor[CHAMPION_COUNT] = {
+    0, 50, 0, 0, 0, 0, 50, 50, 50, 50,
+    50, 50, 50, 100, 100, 100, 100, 100,
+    50, 0, 100, 100, 0, 100, 50, 0, 50, 100,
+    50
+};
+
+float BG_ChampionWeight(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    return bg_championWeight[id];
+}
+
+float BG_ChampionAccelScale(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    return bg_championAccel[id];
+}
+
+float BG_ChampionHitboxScale(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    return bg_championHitbox[id];
+}
+
+int BG_ChampionStartHealth(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    return bg_championStartHealth[id];
+}
+
+int BG_ChampionStartArmor(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    return bg_championStartArmor[id];
+}
+
+int BG_ChampionAbilityCharges(int id) {
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        return 0;
+    }
+    if (bg_champions[id].ability == CHAMPION_ABILITY_NONE) {
+        return 0;
+    }
+    if (id == CHAMPION_ATHENA) {
+        return 3;
+    }
+    return 1;
+}
+
+int BG_ChampionMaxArmor(int id) {
+    int start;
+    if (id < 0 || id >= CHAMPION_COUNT) {
+        id = CHAMPION_NONE;
+    }
+    start = bg_championStartArmor[id];
+    if (start >= 100) {
+        return 200;
+    }
+    if (start >= 50) {
+        return 150;
+    }
+    return 100;
+}
+
 
 int bg_weaponReloadTime[WP_NUM_WEAPONS] = {
     0,
@@ -1062,6 +1470,8 @@ qboolean BG_IsRoundBasedGameType(int gametype) {
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         return qtrue;
     default:
         return qfalse;
@@ -1118,6 +1528,10 @@ qboolean BG_CanItemBeGrabbed(int atTime, int warmupTime, int armorTiered, int we
     }
 
     item = &bg_itemlist[ent->modelindex];
+
+    if (gametype == GT_WIPEOUT || gametype == GT_SLIPGATE) {
+        return qfalse;
+    }
 
     switch (item->giType) {
         case IT_WEAPON:
@@ -1465,6 +1879,7 @@ char* eventnames[] = {
     "EV_AWARD",
     "EV_INFECTED",
     "EV_NEW_HIGH_SCORE",
+    "EV_CHAMPION_ABILITY",
 };
 
 void trap_Cvar_VariableStringBuffer(const char* var_name, char* buffer, int bufsize);

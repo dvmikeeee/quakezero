@@ -24,7 +24,8 @@ void CA_ClearDamage(int clientNum) {
 void CA_RecordDamage(gentity_t *targ, gentity_t *attacker, int damage) {
     caDamage_t *d;
 
-    if (!g_damageReport.integer || g_gametype.integer != GT_CA || level.warmupTime ||
+    if (!g_damageReport.integer || (g_gametype.integer != GT_CA &&
+        g_gametype.integer != GT_WIPEOUT && g_gametype.integer != GT_SLIPGATE) || level.warmupTime ||
         level.roundState.eCurrent != RS_PLAYING || damage <= 0 || !targ->client || targ->health <= 0 ||
         !attacker->client || targ == attacker || OnSameTeam(targ, attacker)) {
         return;

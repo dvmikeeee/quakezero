@@ -74,6 +74,8 @@ static const cmdHelp_t cmdHelp[] = {
     {"-button3", RELEASE("+button3")},
     {"+button4", "holds the walk button while the bound key is down"},
     {"-button4", RELEASE("+button4")},
+    {"+use", "holds USE (same button as +button4); use near the Slipgate"},
+    {"-use", RELEASE("+use")},
     {"+button5", "holds the affirmative button while the bound key is down"},
     {"-button5", RELEASE("+button5")},
     {"+button6", "holds the negative button while the bound key is down"},
@@ -217,6 +219,8 @@ static const cmdHelp_t cmdHelp[] = {
     {"fs_referencedList", "prints the pk3s this match refers to"},
     {"writeconfig", "writes the settings to a config file\n"
                     "usage: writeconfig <name>"},
+    {"rocketcam", "replays the recent direct rocket hit in the spectator camera\n"
+                  "when a direct rocket frag offer is shown; switches to the attacker after the replay"},
     {"writeClientConfig", "writes the client's own settings to a config file\n"
                           "usage: writeClientConfig <name>"},
 
@@ -258,8 +262,6 @@ static const cmdHelp_t cmdHelp[] = {
     {"changeVectors", "prints how often each network field changes, for the delta tables"},
     {"openupdate", "opens the download page of the newer version found at startup, if there is one"},
     {"openhudfolder", "opens the folder where your HUDs are saved, to add or take out HUD files"},
-    {"cm360", "sets the sensitivity by the centimeters the mouse travels for a full turn\n"
-              "usage: cm360 <cm per 360> <mouse DPI>; with m_cpi set the DPI is not needed, and with no arguments it shows the current value"},
     {"frametimes", "measures the real time between frames, in microseconds\n"
                    "usage: frametimes [frames]\n"
                    "this is what says whether something made the game smoother; com_speeds\n"

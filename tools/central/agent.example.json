@@ -1,0 +1,31 @@
+{
+  "server_url": "https://central.example.com",
+  "bootstrap_code": "REPLACE-WITH-ONE-TIME-CODE",
+  "state_file": "C:/ironveil/sidecar/state/agent.json",
+  "hostname": "eu-frankfurt-01",
+  "name": "IRON VEIL EU #1",
+  "public_ip": "203.0.113.10",
+  "port": 27960,
+  "region": "eu",
+  "rulesets": ["ql", "qc", "default"],
+  "modes": ["duel", "2v2", "tdm"],
+  "build_hash": "REPLACE-WITH-SERVER-BUILD-HASH",
+  "module_hashes": {
+    "qagame.qvm": "REPLACE",
+    "cgame.qvm": "REPLACE",
+    "ui.qvm": "REPLACE"
+  },
+  "plugin_version": "0.1.0",
+  "map": "q3dm17",
+  "players": 0,
+  "max_players": 16,
+  "load": 0.0,
+  "ranked_enabled": true,
+  "heartbeat_interval": 10.0,
+  "ack_state": "ready",
+  "rcon_cmd": "",
+  "rcon_spool": "C:/ironveil/sidecar/spool/rcon_commands.log",
+  "report_spool_dir": "C:/ironveil/sidecar/spool/reports",
+  "plugin_dir": "C:/ironveil/sidecar/plugins",
+  "install_plugins": []
+}

@@ -1685,20 +1685,45 @@ long FS_ReadCacheFile(const char* name, void** buffer) {
 
 static qboolean FS_PutCacheFile(const char* name, const void* buffer, int size, qboolean append) {
 	char path[MAX_OSPATH];
+	char tmp[MAX_OSPATH + 8];
 	FILE* f;
 	qboolean ok;
 
 	if (!FS_CacheFilePath(name, path, sizeof(path)) || FS_CreatePath(path)) {
 		return qfalse;
 	}
-	f = Sys_FOpen(path, append ? "ab" : "wb");
+	if (append) {
+		f = Sys_FOpen(path, "ab");
+		if (!f) {
+			Com_DPrintf("FS_WriteCacheFile: couldn't write %s\n", path);
+			return qfalse;
+		}
+		ok = (qboolean)(fwrite(buffer, 1, size, f) == (size_t)size);
+		if (fclose(f)) {
+			ok = qfalse;
+		}
+		return ok;
+	}
+	Com_sprintf(tmp, sizeof(tmp), "%s.tmp", path);
+	f = Sys_FOpen(tmp, "wb");
 	if (!f) {
-		Com_DPrintf("FS_WriteCacheFile: couldn't write %s\n", path);
+		Com_DPrintf("FS_WriteCacheFile: couldn't write %s\n", tmp);
 		return qfalse;
 	}
 	ok = (qboolean)(fwrite(buffer, 1, size, f) == (size_t)size);
 	if (fclose(f)) {
 		ok = qfalse;
+	}
+	if (ok) {
+#ifdef _WIN32
+		remove(path);
+#endif
+		if (rename(tmp, path)) {
+			ok = qfalse;
+		}
+	}
+	if (!ok) {
+		remove(tmp);
 	}
 	return ok;
 }
@@ -3248,7 +3273,7 @@ static qboolean FS_CopyFileWithProgress(const char *src, const char *dst,
 	op.pFrom = from;
 	op.pTo = part;
 	op.fFlags = FOF_NOCONFIRMATION | FOF_NOCONFIRMMKDIR | FOF_NOERRORUI;
-	op.lpszProgressTitle = "Quake Zero";
+	op.lpszProgressTitle = "IRON VEIL";
 
 	Com_Printf("Copying %s...\n", displayName);
 	result = SHFileOperationA(&op);
@@ -3280,18 +3305,18 @@ static void FS_CopyFromSteam(void) {
 		return;
 
 	Com_Printf("\npak00.pk3 missing or incomplete in %s\\%s\\\n", fs_basepath->string, BASEGAME_DIR);
-	Com_Printf("Searching for Quake Live Steam installation...\n");
+	Com_Printf("Searching for the required base game installation...\n");
 
 	if (!FS_FindSteamQLPath(qlPath, sizeof(qlPath))) {
-		Com_Printf("Quake Live Steam installation not found.\n");
+		Com_Printf("Required base game installation not found.\n");
 		return;
 	}
 
 	Com_sprintf(pak00Src, sizeof(pak00Src), "%s\\" BASEGAME_DIR_RETAIL "\\pak00.pk3", qlPath);
-	Com_Printf("Found Quake Live at: %s\n", qlPath);
+	Com_Printf("Found required base game at: %s\n", qlPath);
 
 	Com_sprintf(message, sizeof(message),
-		"Quake Live is installed at:\n  %s\n\n"
+		"The required base game is installed at:\n  %s\n\n"
 		"The following files will be copied:\n\n"
 		"  pak00.pk3 (~917 MB)\n"
 		"    From: %s\\" BASEGAME_DIR_RETAIL "\\\n"
@@ -3300,7 +3325,7 @@ static void FS_CopyFromSteam(void) {
 
 	Q_strcat(message, sizeof(message), "\nProceed with copy?");
 
-	if (Sys_Dialog(DT_YES_NO, message, "Quake Zero - First Time Setup") != DR_YES) {
+	if (Sys_Dialog(DT_YES_NO, message, "IRON VEIL - First Time Setup") != DR_YES) {
 		Com_Printf("Copy cancelled by user.\n");
 		return;
 	}
@@ -3323,7 +3348,7 @@ static void FS_CopyFromSteam(void) {
 
 	Com_Printf("pak00.pk3 copied successfully.\n");
 
-	Com_Printf("\nQuake Live data setup complete.\n\n");
+	Com_Printf("\nIRON VEIL data setup complete.\n\n");
 }
 #endif
 

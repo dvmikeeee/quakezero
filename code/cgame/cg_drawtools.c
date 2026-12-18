@@ -266,13 +266,22 @@ void CG_DrawSmallStringColor(int x, int y, const char* s, vec4_t color) {
 int CG_DrawStrlen(const char* str) {
     const char* s = str;
     int count = 0;
+    int len;
+
+    if (!str) {
+        return 0;
+    }
 
     while (*s) {
         if (Q_IsColorString(s)) {
             s += 2;
         } else {
+            len = Q_UTF8_CharLen(s);
+            if (len <= 0) {
+                len = 1;
+            }
             count++;
-            s++;
+            s += len;
         }
     }
 

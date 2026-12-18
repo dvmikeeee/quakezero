@@ -22,22 +22,28 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __Q_SHARED_H
 #define __Q_SHARED_H
 
-#define PRODUCT_NAME            "quakezero"
+#define NOVA_CLIENT_NAME        "IRON VEIL"
+#define NOVA_CLIENT_SHORT       "IRON"
+#define NOVA_CLIENT_TAGLINE     "BRUTAL RANKED COMBAT"
+#define NOVA_CLIENT_VERSION     "1.3.34"
+#define NOVA_CLIENT_WEBSITE     "https://ironveil.invalid"
+
+#define PRODUCT_NAME            "ironveil"
 #define PRODUCT_NAME_LEGACY     "ioquakelive"
 #define BASEGAME                "baseqz"
 #define BASEGAME_DIR            "baseqz"
 #define BASEGAME_DIR_RETAIL     "baseq3"
-#define CLIENT_WINDOW_TITLE     "Quake Zero"
-#define HOMEPATH_NAME_UNIX      ".quakezero"
-#define HOMEPATH_NAME_WIN       "quakezero"
+#define CLIENT_WINDOW_TITLE     NOVA_CLIENT_NAME
+#define HOMEPATH_NAME_UNIX      ".ironveil"
+#define HOMEPATH_NAME_WIN       "ironveil"
 #define HOMEPATH_NAME_LEGACY    "ioquakelive"
 #define HOMEPATH_NAME_MACOSX    HOMEPATH_NAME_WIN
-#define PROTOCOL_HANDLER        "quakelive"
+#define PROTOCOL_HANDLER        "ironveil"
 #define STEAMPATH_NAME			"Quake Live"
 #define STEAMPATH_APPID         "282440"
 
 #ifndef PRODUCT_VERSION
-#define PRODUCT_VERSION "4.0.0-preview-3"
+#define PRODUCT_VERSION NOVA_CLIENT_VERSION
 #endif
 
 #ifndef PRODUCT_DATE
@@ -57,8 +63,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define PRODUCT_GIT_HASH "unknown"
 #endif
 
-#define FULL_PRODUCT_VERSION PRODUCT_NAME " v" PRODUCT_VERSION " (" PRODUCT_GIT_HASH ") - " PRODUCT_DATE " @ " PRODUCT_TIME
-#define CONSOLE_PRODUCT_VERSION CLIENT_WINDOW_TITLE " v" PRODUCT_VERSION
+#define FULL_PRODUCT_VERSION NOVA_CLIENT_NAME " v" NOVA_CLIENT_VERSION " (" PRODUCT_GIT_HASH ") - " PRODUCT_DATE " @ " PRODUCT_TIME
+#define CONSOLE_PRODUCT_VERSION CLIENT_WINDOW_TITLE " v" NOVA_CLIENT_VERSION
 
 #define MAX_TEAMNAME 32
 
@@ -660,6 +666,9 @@ int Q_PrintStrlen(const char* string);
 int Q_UTF8_Encode(char* out, int codepoint);
 int Q_UTF8_Start(const char* s, int pos);
 int Q_UTF8_Next(const char* s, int pos);
+qboolean Q_UTF8_IsValid(const char* s);
+int Q_UTF8_CharLen(const char* s);
+void Q_UTF8_TruncateBytes(char* dst, const char* src, int dstSize);
 char* Q_CleanStr(char* string);
 int Q_CountChar(const char* string, char tocount);
 
@@ -944,6 +953,7 @@ typedef struct playerState_s {
 #define BUTTON_ATTACK 1
 #define BUTTON_TALK 2
 #define BUTTON_USE_HOLDABLE 4
+#define BUTTON_USE BUTTON_USE_HOLDABLE
 #define BUTTON_GESTURE 8
 #define BUTTON_WALKING 16
 #define BUTTON_AFFIRMATIVE 32
@@ -956,6 +966,7 @@ typedef struct playerState_s {
 
 #define BUTTON_JUMP 2048
 #define BUTTON_ANY 4096
+#define BUTTON_CROUCH 8192
 
 #define MOVE_RUN 120
 

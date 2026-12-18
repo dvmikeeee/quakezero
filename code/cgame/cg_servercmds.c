@@ -99,6 +99,8 @@ static void CG_ParseScores_Ffa(void) {
     cg.teamScores[1] = atoi(CG_Argv(3));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (i = 0; i < cg.numScores; i++) {
         score_t *sp = &cg.scores[i];
         idx = i * 18 + 4;
@@ -175,6 +177,8 @@ static void CG_ParseScores_Tdm(void) {
     cg.teamScores[1] = atoi(CG_Argv(i++));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores && *CG_Argv(i); n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(i++));
@@ -242,6 +246,8 @@ static void CG_ParseScores_Ca(void) {
     cg.teamScores[1] = atoi(CG_Argv(3));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     cg.numScores = CG_ParseScoreEntries_Ca(4, 0);
     CG_SetScoreboardSelection();
 }
@@ -264,6 +270,8 @@ static void CG_ParseScores_Ctf(void) {
     cg.teamScores[1] = atoi(CG_Argv(i++));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores && *CG_Argv(i); n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(i++));
@@ -308,6 +316,8 @@ static void CG_ParseScores_Ft(void) {
     cg.teamScores[1] = atoi(CG_Argv(i++));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores && *CG_Argv(i); n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(i++));
@@ -351,6 +361,8 @@ static void CG_ParseScores_Rr(void) {
 
     idx = 4;
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores; n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(idx++));
@@ -394,6 +406,8 @@ static void CG_ParseScores_Race(void) {
 
     i = 2;
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores && *CG_Argv(i); n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(i++));
@@ -423,6 +437,8 @@ static void CG_ParseSmScores(void) {
 
     i = 4;
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (n = 0; n < cg.numScores && *CG_Argv(i); n++) {
         score_t *sp = &cg.scores[n];
         sp->client = atoi(CG_Argv(i++));
@@ -456,6 +472,8 @@ static void CG_ParseScores(void) {
     cg.teamScores[1] = atoi(CG_Argv(3));
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
     for (i = 0; i < cg.numScores; i++) {
         score_t *sp = &cg.scores[i];
         idx = i * 18 + 4;
@@ -485,6 +503,35 @@ static void CG_ParseScores(void) {
         sp->team = cgs.clientinfo[sp->client].team;
     }
     CG_SetScoreboardSelection();
+}
+
+static void CG_ParseScoreDamage(void) {
+    int i, args = trap_Argc();
+
+    for (i = 1; i + 2 < args; i += 3) {
+        int client = atoi(CG_Argv(i));
+        int dealt = atoi(CG_Argv(i + 1));
+        int taken = atoi(CG_Argv(i + 2));
+        int n;
+
+        if (client < 0 || client >= MAX_CLIENTS) {
+            continue;
+        }
+        if (dealt < 0) {
+            dealt = 0;
+        }
+        if (taken < 0) {
+            taken = 0;
+        }
+        cg.scoreDamageDone[client] = dealt;
+        cg.scoreDamageTaken[client] = taken;
+        for (n = 0; n < cg.numScores; n++) {
+            if (cg.scores[n].client == client) {
+                cg.scores[n].damageDone = dealt;
+                cg.scores[n].damageReceived = taken;
+            }
+        }
+    }
 }
 
 static void CG_ParseTeamInfo(void) {
@@ -626,6 +673,29 @@ static void CG_ParseWarmupInfo(void) {
         cg.warmupTurn = atoi(Info_ValueForKey(info, "turn"));
         cg.warmupState = atoi(Info_ValueForKey(info, "state"));
         cg.warmupRound++;
+    }
+    if (cgs.gametype == GT_SLIPGATE) {
+        const char* v;
+        cg.warmupTurn = atoi(Info_ValueForKey(info, "turn"));
+        cg.warmupState = atoi(Info_ValueForKey(info, "state"));
+        cg.sgObjectiveValid = atoi(Info_ValueForKey(info, "sgobj")) ? qtrue : qfalse;
+        v = Info_ValueForKey(info, "ox"); cg.sgObjective[0] = *v ? (float)atof(v) : 0.0f;
+        v = Info_ValueForKey(info, "oy"); cg.sgObjective[1] = *v ? (float)atof(v) : 0.0f;
+        v = Info_ValueForKey(info, "oz"); cg.sgObjective[2] = *v ? (float)atof(v) : 0.0f;
+        cg.sgStage = atoi(Info_ValueForKey(info, "sgstage"));
+        cg.sgProgress = atoi(Info_ValueForKey(info, "sgprog"));
+        cg.sgClosed = atoi(Info_ValueForKey(info, "sgclosed"));
+        cg.sgAttackerTeam = atoi(Info_ValueForKey(info, "sgatt"));
+        cg.sgDefenderTeam = atoi(Info_ValueForKey(info, "sgdef"));
+        cg.sgAliveRed = atoi(Info_ValueForKey(info, "sga"));
+        cg.sgAliveBlue = atoi(Info_ValueForKey(info, "sgd"));
+        cg.sgEndTime = atoi(Info_ValueForKey(info, "sgend"));
+        if (cg.sgAttackerTeam != TEAM_RED && cg.sgAttackerTeam != TEAM_BLUE) {
+            cg.sgAttackerTeam = TEAM_RED;
+        }
+        if (cg.sgDefenderTeam != TEAM_RED && cg.sgDefenderTeam != TEAM_BLUE) {
+            cg.sgDefenderTeam = (cg.sgAttackerTeam == TEAM_RED) ? TEAM_BLUE : TEAM_RED;
+        }
     }
 
     if (warmup > 0 && cg.warmup < 1 && !cg.demoPlayback && cgs.clientinfo[cg.clientNum].team != TEAM_SPECTATOR) {
@@ -790,6 +860,15 @@ void CG_ParsePmoveParams(void) {
     val = Info_ValueForKey(info, "pmove_velocity_gh");
     if (*val) PM_SetVelocityGH(atof(val));
 
+    val = Info_ValueForKey(info, "pmove_BlinkHoverHeight");
+    if (*val) PM_SetBlinkHoverHeight(atof(val));
+
+    val = Info_ValueForKey(info, "pmove_BlinkHoverControl");
+    if (*val) PM_SetBlinkHoverControl(atof(val));
+
+    val = Info_ValueForKey(info, "pmove_BlinkHoverClimb");
+    if (*val) PM_SetBlinkHoverClimb(atof(val));
+
     val = Info_ValueForKey(info, "pmove_WalkAccel");
     if (*val) PM_SetWalkAccel(atof(val));
 
@@ -812,20 +891,64 @@ void CG_ParsePmoveParams(void) {
     if (*val) PM_SetWishSpeed(atof(val));
 }
 
+void CG_ParseRotationMaps(void) {
+    const char* info = CG_ConfigString(CS_ROTATIONMAPS);
+    qboolean any = qfalse;
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        const char* map = Info_ValueForKey(info, va("map_%d", i));
+        Q_strncpyz(cg.voteMapNames[i], map ? map : "", sizeof(cg.voteMapNames[i]));
+
+        map = Info_ValueForKey(info, va("title_%d", i));
+        Q_strncpyz(cg.voteMapTitles[i], map ? map : "", sizeof(cg.voteMapTitles[i]));
+        if (!cg.voteMapTitles[i][0] && cg.voteMapNames[i][0]) {
+            Q_strncpyz(cg.voteMapTitles[i], cg.voteMapNames[i], sizeof(cg.voteMapTitles[i]));
+        }
+
+        map = Info_ValueForKey(info, va("gt_%d", i));
+        Q_strncpyz(cg.voteGameTypes[i], map ? map : "", sizeof(cg.voteGameTypes[i]));
+
+        if (cg.voteMapNames[i][0]) {
+            any = qtrue;
+        }
+    }
+
+    cg.mapVoteActive = any;
+    cg.mapVoteLocalChoice = 0;
+    cg.mapVoteLocalTime = 0;
+    if (!any) {
+        memset(cg.voteCounts, 0, sizeof(cg.voteCounts));
+    }
+}
+
+void CG_ParseRotationVotes(void) {
+    const char* info = CG_ConfigString(CS_ROTATIONVOTES);
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        const char* value = Info_ValueForKey(info, va("%d", i));
+        cg.voteCounts[i] = (value && value[0]) ? atoi(value) : 0;
+        if (cg.voteCounts[i] < 0) {
+            cg.voteCounts[i] = 0;
+        }
+    }
+}
+
 void CG_SetConfigValues(void) {
     const char* s;
 
     cgs.scores1 = atoi(CG_ConfigString(CS_SCORES1));
     cgs.scores2 = atoi(CG_ConfigString(CS_SCORES2));
-    Q_strncpyz(cgs.firstPlaceName, CG_ConfigString(CS_SCORES1PLAYER), sizeof(cgs.firstPlaceName));
-    Q_strncpyz(cgs.secondPlaceName, CG_ConfigString(CS_SCORES2PLAYER), sizeof(cgs.secondPlaceName));
+    Q_UTF8_TruncateBytes(cgs.firstPlaceName, CG_ConfigString(CS_SCORES1PLAYER), sizeof(cgs.firstPlaceName));
+    Q_UTF8_TruncateBytes(cgs.secondPlaceName, CG_ConfigString(CS_SCORES2PLAYER), sizeof(cgs.secondPlaceName));
     if (cgs.gametype == GT_DUEL) {
         cgs.clientNum1stPlayer = atoi(CG_ConfigString(CS_CLIENTNUM1STPLAYER));
         cgs.clientNum2ndPlayer = atoi(CG_ConfigString(CS_CLIENTNUM2NDPLAYER));
         cgs.score1stPlayer = atoi(CG_ConfigString(CS_SCORE1STPLAYER));
         cgs.score2ndPlayer = atoi(CG_ConfigString(CS_SCORE2NDPLAYER));
-        Q_strncpyz(cgs.name1stPlayer, CG_ConfigString(CS_NAME1STPLAYER), sizeof(cgs.name1stPlayer));
-        Q_strncpyz(cgs.name2ndPlayer, CG_ConfigString(CS_NAME2NDPLAYER), sizeof(cgs.name2ndPlayer));
+        Q_UTF8_TruncateBytes(cgs.name1stPlayer, CG_ConfigString(CS_NAME1STPLAYER), sizeof(cgs.name1stPlayer));
+        Q_UTF8_TruncateBytes(cgs.name2ndPlayer, CG_ConfigString(CS_NAME2NDPLAYER), sizeof(cgs.name2ndPlayer));
     }
     cgs.levelStartTime = atoi(CG_ConfigString(CS_LEVEL_START_TIME));
     if (cgs.gametype >= GT_TEAM) {
@@ -839,7 +962,10 @@ void CG_SetConfigValues(void) {
     cgs.pauseEnd = atoi(CG_ConfigString(CS_PAUSE_END_TIME));
     cgs.practice = atoi(CG_ConfigString(CS_PRACTICE));
     cgs.freecam = atoi(CG_ConfigString(CS_FREECAM));
+    cg.mapVoteUiDisabled = (qboolean)(atoi(CG_ConfigString(CS_DISABLE_VOTE_UI)) != 0);
 
+    CG_ParseRotationMaps();
+    CG_ParseRotationVotes();
     CG_ParsePmoveParams();
     CG_ParseConfigParams();
     CG_ParseWeaponInfo();
@@ -857,6 +983,8 @@ void CG_SetConfigValues(void) {
     case GT_FREEZE:
     case GT_AD:
     case GT_RR:
+    case GT_WIPEOUT:
+    case GT_SLIPGATE:
         CG_ParseWarmupInfo();
         break;
     default:
@@ -907,8 +1035,6 @@ static void CG_ConfigStringModified(void) {
     num = atoi(CG_Argv(1));
 
     trap_GetGameState(&cgs.gameState);
-
-    CG_ResetPredictionCache();
 
     str = CG_ConfigString(num);
 
@@ -987,9 +1113,9 @@ static void CG_ConfigStringModified(void) {
     } else if (num == CS_SCORE2NDPLAYER) {
         cgs.score2ndPlayer = atoi(str);
     } else if (num == CS_NAME1STPLAYER) {
-        Q_strncpyz(cgs.name1stPlayer, str, sizeof(cgs.name1stPlayer));
+        Q_UTF8_TruncateBytes(cgs.name1stPlayer, str, sizeof(cgs.name1stPlayer));
     } else if (num == CS_NAME2NDPLAYER) {
-        Q_strncpyz(cgs.name2ndPlayer, str, sizeof(cgs.name2ndPlayer));
+        Q_UTF8_TruncateBytes(cgs.name2ndPlayer, str, sizeof(cgs.name2ndPlayer));
     } else if (num == CS_ROUND_START_TIME) {
         cgs.roundStartTime = atoi(str);
         if (cgs.roundStartTime) {
@@ -1006,7 +1132,14 @@ static void CG_ConfigStringModified(void) {
     } else if (num == CS_PLAYERINFO) {
         CG_ParseConfigParams();
     } else if (num == CS_ROTATIONMAPS) {
-        cg.mapVoteActive = (str[0] != '\0');
+        CG_ParseRotationMaps();
+    } else if (num == CS_ROTATIONVOTES) {
+        CG_ParseRotationVotes();
+    } else if (num == CS_DISABLE_VOTE_UI) {
+        cg.mapVoteUiDisabled = (qboolean)(atoi(str) != 0);
+        if (atoi(str)) {
+            trap_Cvar_Set("ui_voteactive", "0");
+        }
     } else if (num == CS_SHADERSTATE) {
         CG_ShaderStateChanged();
     } else if (num == CS_PMOVEINFO) {
@@ -1015,10 +1148,6 @@ static void CG_ConfigStringModified(void) {
         CG_ParseWeaponInfo();
     } else if (num == CS_CUSTOM_SETTINGS) {
         cgs.customSettings = atoi(str);
-    } else if (num == CS_DISABLE_VOTE_UI) {
-        if (atoi(str)) {
-            trap_Cvar_Set("ui_voteactive", "0");
-        }
     } else if (num == CS_DMGTHROUGHDEPTH) {
         cgs.dmgThroughDepth = atof(str);
     } else if (num == CS_PLAYER_CYLINDERS) {
@@ -1040,9 +1169,21 @@ static void CG_ConfigStringModified(void) {
 
 static void CG_AddToTeamChat(const char* str) {
     int len;
-    char *p, *ls;
     int lastcolor;
     int chatHeight;
+    int rowSize;
+    int unitLen;
+    int unitVisible;
+    int isSpace;
+    char* p;
+    char* rowStart;
+    char* lastSpace;
+    char lastSpaceColor;
+    const char* afterSpace;
+
+    if (!str) {
+        return;
+    }
 
     if (cg_teamChatHeight.integer < TEAMCHAT_HEIGHT) {
         chatHeight = cg_teamChatHeight.integer;
@@ -1055,47 +1196,87 @@ static void CG_AddToTeamChat(const char* str) {
         return;
     }
 
+    rowSize = (int)sizeof(cgs.teamChatMsgs[0]);
     len = 0;
-
-    p = cgs.teamChatMsgs[cgs.teamChatPos % chatHeight];
-    *p = 0;
-
     lastcolor = '7';
 
-    ls = NULL;
+    p = cgs.teamChatMsgs[cgs.teamChatPos % chatHeight];
+    rowStart = p;
+    p[0] = Q_COLOR_ESCAPE;
+    p[1] = (char)lastcolor;
+    p[2] = '\0';
+    p += 2;
+
+    lastSpace = NULL;
+    lastSpaceColor = (char)lastcolor;
+    afterSpace = NULL;
+
     while (*str) {
-        if (len > TEAMCHAT_WIDTH - 1) {
-            if (ls) {
-                str -= (p - ls);
+        if (Q_IsColorString(str)) {
+            unitLen = 2;
+            unitVisible = 0;
+            isSpace = 0;
+        } else if ((unsigned char)*str < 0x80) {
+            unitLen = 1;
+            unitVisible = 1;
+            isSpace = (*str == ' ');
+        } else {
+            unitLen = Q_UTF8_CharLen(str);
+            if (unitLen <= 0) {
                 str++;
-                p -= (p - ls);
+                continue;
             }
-            *p = 0;
+            unitVisible = 1;
+            isSpace = 0;
+        }
+
+        if (len >= TEAMCHAT_WIDTH || (p - rowStart) + unitLen > rowSize - 1) {
+            if (lastSpace && lastSpace > rowStart + 2) {
+                *lastSpace = '\0';
+                str = afterSpace;
+                lastcolor = lastSpaceColor;
+            } else {
+                *p = '\0';
+            }
 
             cgs.teamChatMsgTimes[cgs.teamChatPos % chatHeight] = cg.time;
-
             cgs.teamChatPos++;
             p = cgs.teamChatMsgs[cgs.teamChatPos % chatHeight];
-            *p = 0;
-            *p++ = Q_COLOR_ESCAPE;
-            *p++ = lastcolor;
+            rowStart = p;
+            p[0] = Q_COLOR_ESCAPE;
+            p[1] = (char)lastcolor;
+            p[2] = '\0';
+            p += 2;
             len = 0;
-            ls = NULL;
+            lastSpace = NULL;
+            lastSpaceColor = (char)lastcolor;
+            afterSpace = NULL;
+            continue;
         }
 
         if (Q_IsColorString(str)) {
-            *p++ = *str++;
-            lastcolor = *str;
-            *p++ = *str++;
+            lastcolor = (unsigned char)str[1];
+            p[0] = str[0];
+            p[1] = str[1];
+            p += 2;
+            str += 2;
             continue;
         }
-        if (*str == ' ') {
-            ls = p;
+        if (isSpace) {
+            lastSpace = p;
+            lastSpaceColor = (char)lastcolor;
+            afterSpace = str + 1;
         }
-        *p++ = *str++;
-        len++;
+        if (unitLen == 1) {
+            *p++ = *str++;
+        } else {
+            memcpy(p, str, unitLen);
+            p += unitLen;
+            str += unitLen;
+        }
+        len += unitVisible;
     }
-    *p = 0;
+    *p = '\0';
 
     cgs.teamChatMsgTimes[cgs.teamChatPos % chatHeight] = cg.time;
     cgs.teamChatPos++;
@@ -1501,6 +1682,8 @@ void CG_ParseDuelScores(void) {
     }
 
     memset(cg.scores, 0, sizeof(cg.scores));
+    memset(cg.scoreDamageDone, 0, sizeof(cg.scoreDamageDone));
+    memset(cg.scoreDamageTaken, 0, sizeof(cg.scoreDamageTaken));
 
     if (cg.warmup) {
         memset(cg.duelScores, 0, sizeof(cg.duelScores));
@@ -1670,6 +1853,12 @@ static void CG_ServerCommand(void) {
         return;
     }
 
+    if (!Q_stricmp(cmd, "speekg") || !Q_stricmp(cmd, "speekgen") || !Q_stricmp(cmd, "speekoff") ||
+        !Q_stricmp(cmd, "speekp") || !Q_stricmp(cmd, "speeki")) {
+        CG_SpawnPeekServerCommand(cmd);
+        return;
+    }
+
     if (!strcmp(cmd, "cs")) {
         CG_ConfigStringModified();
         return;
@@ -1735,7 +1924,7 @@ static void CG_ServerCommand(void) {
             const char* p = CG_Argv(1);
             while (*p >= '0' && *p <= '9') { p++; }
             if (*p == ' ') { p++; }
-            Q_strncpyz(text, p, MAX_SAY_TEXT);
+            Q_UTF8_TruncateBytes(text, p, MAX_SAY_TEXT);
         }
         CG_RemoveChatEscapeChar(text);
         CG_ChatConsoleAvatar(CG_ChatSender(CG_Argv(1)));
@@ -1747,7 +1936,7 @@ static void CG_ServerCommand(void) {
 
     if (!strcmp(cmd, "bchat")) {
         trap_S_StartLocalSound(cgs.media.talkSound, CHAN_LOCAL_SOUND);
-        Q_strncpyz(text, CG_Argv(1), MAX_SAY_TEXT);
+        Q_UTF8_TruncateBytes(text, CG_Argv(1), MAX_SAY_TEXT);
         CG_RemoveChatEscapeChar(text);
         CG_Printf("%s\n", text);
         CG_AddChat(text, 0, atoi(CG_Argv(2)) * 1000);
@@ -1796,7 +1985,7 @@ static void CG_ServerCommand(void) {
             const char* p = CG_Argv(1);
             while (*p >= '0' && *p <= '9') { p++; }
             if (*p == ' ') { p++; }
-            Q_strncpyz(text, p, MAX_SAY_TEXT);
+            Q_UTF8_TruncateBytes(text, p, MAX_SAY_TEXT);
         }
         CG_RemoveChatEscapeChar(text);
         CG_ChatConsoleAvatar(CG_ChatSender(CG_Argv(1)));
@@ -1850,6 +2039,10 @@ static void CG_ServerCommand(void) {
     }
     if (!strcmp(cmd, "scores")) {
         CG_ParseScores();
+        return;
+    }
+    if (!strcmp(cmd, "scores_dmg")) {
+        CG_ParseScoreDamage();
         return;
     }
 

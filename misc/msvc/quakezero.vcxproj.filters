@@ -9,6 +9,7 @@
     <ClCompile Include="..\..\code\client\cl_streamer.c" />
     <ClCompile Include="..\..\code\client\cl_replay.c" />
     <ClCompile Include="..\..\code\client\cl_cgame.c" />
+    <ClCompile Include="..\..\code\client\cl_central.c" />
     <ClCompile Include="..\..\code\client\cl_cin.c" />
     <ClCompile Include="..\..\code\client\cl_console.c" />
     <ClCompile Include="..\..\code\client\cl_curl.c" />
@@ -59,6 +60,7 @@
     <ClCompile Include="..\..\code\server\sv_init.c" />
     <ClCompile Include="..\..\code\server\sv_main.c" />
     <ClCompile Include="..\..\code\server\sv_net_chan.c" />
+    <ClCompile Include="..\..\code\server\sv_rulesets.c" />
     <ClCompile Include="..\..\code\server\sv_snapshot.c" />
     <ClCompile Include="..\..\code\server\sv_steamstats.c" />
     <ClCompile Include="..\..\code\server\sv_world.c" />

@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "snd_local.h"
 #include "snd_codec.h"
 
-#define DEF_COMSOUNDMEGS "16"
+#define DEF_COMSOUNDMEGS "192"
 
 static sndBuffer* buffer = NULL;
 static sndBuffer* freelist = NULL;
@@ -57,12 +57,23 @@ void SND_setup(void) {
     sndBuffer *p, *q;
     cvar_t* cv;
     int scs;
+    int megs;
 
     cv = Cvar_Get("com_soundMegs", DEF_COMSOUNDMEGS, CVAR_LATCH | CVAR_ARCHIVE);
 
-    scs = (cv->integer * 1536);
+    megs = cv->integer;
+    if (megs < 4) {
+        megs = 4;
+    }
+    scs = (int)(((int64_t)megs * 1024 * 1024) / (int64_t)sizeof(sndBuffer));
+    if (scs < 1) {
+        scs = 1;
+    }
 
-    buffer = malloc(scs * sizeof(sndBuffer));
+    buffer = malloc((size_t)scs * sizeof(sndBuffer));
+    if (!buffer) {
+        Com_Error(ERR_FATAL, "Sound memory manager failed to allocate %i megs", megs);
+    }
 
     inUse = scs * sizeof(sndBuffer);
     soundChunks = scs;
@@ -84,42 +95,46 @@ void SND_shutdown(void) {
 
 static int ResampleSfx(sfx_t* sfx, int channels, int inrate, int inwidth, int samples, byte* data) {
     int outcount;
-    int srcsample;
-    float stepscale;
-    float count;
-    int i, j;
-    int sample, samplefrac, fracstep;
-    int part;
+    int i, j, part;
     sndBuffer* chunk;
+    double stepscale, count;
 
-    if (channels < 1 || inrate < 1 || samples < 0 || dma.speed < 1) {
+    if (channels < 1 || inrate < 1 || samples <= 0 || dma.speed < 1) {
         return -1;
     }
 
-    stepscale = (float)inrate / dma.speed;
-
-    count = samples / stepscale;
-    if (!(count < (float)INT_MAX) ||
-        ((double)(int)count * channels + SND_CHUNK_SIZE - 1) / SND_CHUNK_SIZE > (double)soundChunks) {
+    stepscale = (double)inrate / (double)dma.speed;
+    count = (double)samples / stepscale;
+    if (!(count < (double)INT_MAX)) {
         return -1;
     }
-    outcount = count;
+    outcount = (int)count;
+    if (outcount > 0 &&
+        ((double)outcount * channels + SND_CHUNK_SIZE - 1) / SND_CHUNK_SIZE > (double)soundChunks) {
+        return -1;
+    }
 
-    srcsample = 0;
-    samplefrac = 0;
-    fracstep = stepscale * 256 * channels;
     chunk = sfx->soundData;
-
     for (i = 0; i < outcount; i++) {
-        srcsample += samplefrac >> 8;
-        samplefrac &= 255;
-        samplefrac += fracstep;
+        double pos = (double)i * stepscale;
+        int base = (int)pos;
+        int next = base + 1 < samples ? base + 1 : samples - 1;
+        float frac = (float)(pos - (double)base);
+
+        if (base >= samples) {
+            base = samples - 1;
+        }
         for (j = 0; j < channels; j++) {
+            float s0, s1, sample;
+
             if (inwidth == 2) {
-                sample = (((short*)data)[srcsample + j]);
+                s0 = ((const short*)data)[base * channels + j] * (1.0f / 32768.0f);
+                s1 = ((const short*)data)[next * channels + j] * (1.0f / 32768.0f);
             } else {
-                sample = (unsigned int)((unsigned char)(data[srcsample + j]) - 128) << 8;
+                s0 = ((int)(unsigned char)data[base * channels + j] - 128) * (1.0f / 128.0f);
+                s1 = ((int)(unsigned char)data[next * channels + j] - 128) * (1.0f / 128.0f);
             }
+            sample = s0 + (s1 - s0) * frac;
             part = (i * channels + j) & (SND_CHUNK_SIZE - 1);
             if (part == 0) {
                 sndBuffer* newchunk;
@@ -131,7 +146,6 @@ static int ResampleSfx(sfx_t* sfx, int channels, int inrate, int inwidth, int sa
                 }
                 chunk = newchunk;
             }
-
             chunk->sndChunk[part] = sample;
         }
     }
@@ -147,6 +161,7 @@ typedef struct {
     int fileLen;
     byte* pcm;
     snd_info_t info;
+    qboolean isWav;
     volatile int state;
 } soundJob_t;
 
@@ -155,14 +170,20 @@ static int s_soundJobCount;
 static qboolean s_asyncActive;
 static cvar_t* s_asyncLoad;
 
-#ifdef USE_CODEC_VORBIS
 static void S_DecodeJob(void* data) {
     soundJob_t* job = (soundJob_t*)data;
 
-    job->pcm = S_OGG_DecodeMemory(job->file, job->fileLen, &job->info);
+    if (job->isWav) {
+        job->pcm = S_WAV_DecodeMemory(job->file, job->fileLen, &job->info);
+    } else {
+#ifdef USE_CODEC_VORBIS
+        job->pcm = S_OGG_DecodeMemory(job->file, job->fileLen, &job->info);
+#else
+        job->pcm = NULL;
+#endif
+    }
     job->state = job->pcm ? 2 : 3;
 }
-#endif
 
 void S_AsyncLoadBegin(void) {
     if (!s_asyncLoad) {
@@ -232,16 +253,21 @@ void S_AsyncLoadDiscard(void) {
 }
 
 static qboolean S_LoadSoundAsync(sfx_t* sfx, const char* name) {
-#ifndef USE_CODEC_VORBIS
-    (void)sfx;
-    (void)name;
-    return qfalse;
-#else
     soundJob_t* job;
     void* fileData = NULL;
     int len;
+    const char* ext;
+    qboolean isWav;
 
-    if (!s_asyncActive || s_soundJobCount >= MAX_SOUND_JOBS || Q_stricmp(COM_GetExtension(name), "ogg")) {
+    if (!s_asyncActive || s_soundJobCount >= MAX_SOUND_JOBS) {
+        return qfalse;
+    }
+    ext = COM_GetExtension(name);
+    if (!Q_stricmp(ext, "wav")) {
+        isWav = qtrue;
+    } else if (!Q_stricmp(ext, "ogg")) {
+        isWav = qfalse;
+    } else {
         return qfalse;
     }
     len = FS_ReadFile(name, &fileData);
@@ -264,6 +290,7 @@ static qboolean S_LoadSoundAsync(sfx_t* sfx, const char* name) {
     job->sfx = sfx;
     job->fileLen = len;
     job->pcm = NULL;
+    job->isWav = isWav;
     job->state = 1;
     s_soundJobCount++;
 
@@ -273,7 +300,6 @@ static qboolean S_LoadSoundAsync(sfx_t* sfx, const char* name) {
 
     Com_JobsSubmit(S_DecodeJob, job);
     return qtrue;
-#endif
 }
 
 static int64_t s_loadLookupUs, s_loadCodecUs, s_loadResampleUs;
@@ -304,7 +330,11 @@ qboolean S_LoadSound(sfx_t* sfx) {
     start = Sys_Microseconds();
     if (S_LoadSoundAsync(sfx, name)) {
         s_loadCodecUs += Sys_Microseconds() - start;
-        s_loadOgg++;
+        if (!Q_stricmp(COM_GetExtension(name), "ogg")) {
+            s_loadOgg++;
+        } else {
+            s_loadWav++;
+        }
         return qtrue;
     }
 

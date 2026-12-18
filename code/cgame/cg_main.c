@@ -164,8 +164,13 @@ vmCvar_t cg_railTrailTime;
 vmCvar_t cg_railImpactScale;
 vmCvar_t cg_centertime;
 vmCvar_t cg_swingSpeed;
+vmCvar_t cg_championAbilityHud;
+vmCvar_t cg_championAbilityX;
+vmCvar_t cg_championAbilityY;
+vmCvar_t cg_championAbilitySize;
 vmCvar_t cg_shadows;
 vmCvar_t cg_drawFPS;
+vmCvar_t cg_fpsProbe;
 vmCvar_t cg_drawSnapshot;
 vmCvar_t cg_draw3dIcons;
 vmCvar_t cg_drawIcons;
@@ -212,6 +217,22 @@ vmCvar_t cg_thirdPerson;
 vmCvar_t cg_thirdPersonRange;
 vmCvar_t cg_thirdPersonAngle;
 vmCvar_t cg_lagometer;
+vmCvar_t cg_scoreboardAlpha;
+vmCvar_t cg_scoreboardScale;
+vmCvar_t cg_scoreboardCompact;
+vmCvar_t cg_scoreboardShowPing;
+vmCvar_t cg_scoreboardShowTime;
+vmCvar_t cg_scoreboardShowHeads;
+vmCvar_t cg_scoreboardShowAccuracy;
+vmCvar_t cg_scoreboardShowBestWeapon;
+vmCvar_t cg_scoreboardShowReady;
+vmCvar_t cg_scoreboardShowDamageDealt;
+vmCvar_t cg_scoreboardShowDamageReceived;
+vmCvar_t cg_scoreboardShowQueue;
+vmCvar_t cg_scoreboardShowWeaponStats;
+vmCvar_t cg_scoreboardShowAllWeapons;
+vmCvar_t cg_scoreboardShowItems;
+vmCvar_t cg_scoreboardTheme;
 vmCvar_t cg_drawAttacker;
 vmCvar_t cg_teamChatTime;
 vmCvar_t cg_teamChatHeight;
@@ -247,6 +268,10 @@ vmCvar_t cg_drawTeamOverlay;
 vmCvar_t cg_teamChatsOnly;
 
 vmCvar_t cg_hudFiles;
+vmCvar_t cg_hudStyle;
+vmCvar_t cg_spectatorHud;
+vmCvar_t cg_followKillerDelay;
+vmCvar_t cg_directRocketMinDist;
 vmCvar_t cg_scorePlum;
 vmCvar_t cg_pmove_msec;
 vmCvar_t cg_cameraMode;
@@ -268,6 +293,7 @@ vmCvar_t cg_recordSPDemoName;
 vmCvar_t ui_singlePlayerActive;
 vmCvar_t cg_obeliskRespawnDelay;
 vmCvar_t cg_lightningStyle;
+vmCvar_t cg_lightningColor;
 vmCvar_t cg_screenDamage;
 vmCvar_t cg_kickScale;
 
@@ -394,8 +420,7 @@ vmCvar_t cg_ambient;
 vmCvar_t ch_gameEvents;
 vmCvar_t ch_recordMessage;
 vmCvar_t cg_lightningOpacity;
-vmCvar_t cg_lightningColor;
-vmCvar_t cg_drawAccuracy;
+vmCvar_t cg_enemyLightningOpacity;
 vmCvar_t cg_demoSkipPauses;
 vmCvar_t cg_demoRecording;
 vmCvar_t cg_demoName;
@@ -610,6 +635,17 @@ vmCvar_t cg_spectating;
 
 vmCvar_t cg_damageReport;
 
+vmCvar_t cg_spawnPeek;
+vmCvar_t cg_spawnPeekSpawns;
+vmCvar_t cg_spawnPeekItems;
+vmCvar_t cg_spawnPeekScale;
+vmCvar_t cg_spawnPeekThroughWalls;
+vmCvar_t cg_spawnPeekSelf;
+vmCvar_t cg_spawnPeekPanel;
+vmCvar_t cg_spawnPeekHeat;
+vmCvar_t cg_spawnPeekSim;
+vmCvar_t cg_spawnPeekWeighted;
+
 typedef struct {
     vmCvar_t* vmCvar;
     char* cvarName;
@@ -651,7 +687,8 @@ static cvarTable_t cvarTable[] = {
     {&cg_gibFloatingOriginOffsetZ, "cg_gibFloatingOriginOffsetZ", "0", CVAR_ARCHIVE},
     {&cg_draw2D, "cg_draw2D", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawStatus, "cg_drawStatus", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
-    {&cg_drawFPS, "cg_drawFPS", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
+    {&cg_drawFPS, "cg_drawFPS", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_fpsProbe, "cg_fpsProbe", "0", CVAR_VM_CREATED | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawSnapshot, "cg_drawSnapshot", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
     {&cg_draw3dIcons, "cg_draw3dIcons", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawIcons, "cg_drawIcons", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
@@ -672,6 +709,22 @@ static cvarTable_t cvarTable[] = {
     {&cg_skipItems, "cg_skipItems", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_addMarks, "cg_marks", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lagometer, "cg_lagometer", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
+    {&cg_scoreboardAlpha, "cg_scoreboardAlpha", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0.25", "1"},
+    {&cg_scoreboardScale, "cg_scoreboardScale", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0.8", "1.05"},
+    {&cg_scoreboardCompact, "cg_scoreboardCompact", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowPing, "cg_scoreboardShowPing", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowTime, "cg_scoreboardShowTime", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowHeads, "cg_scoreboardShowHeads", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowAccuracy, "cg_scoreboardShowAccuracy", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowBestWeapon, "cg_scoreboardShowBestWeapon", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowReady, "cg_scoreboardShowReady", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowDamageDealt, "cg_scoreboardShowDamageDealt", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowDamageReceived, "cg_scoreboardShowDamageReceived", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowQueue, "cg_scoreboardShowQueue", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowWeaponStats, "cg_scoreboardShowWeaponStats", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowAllWeapons, "cg_scoreboardShowAllWeapons", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardShowItems, "cg_scoreboardShowItems", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_scoreboardTheme, "cg_scoreboardTheme", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
     {&cg_railTrailTime, "cg_railTrailTime", "400", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2000"},
     {&cg_railImpactScale, "cg_railImpactScale", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
     {&cg_gun_x, "cg_gunX", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "-10", "10"},
@@ -679,6 +732,10 @@ static cvarTable_t cvarTable[] = {
     {&cg_gun_z, "cg_gunZ", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "-8", "0"},
     {&cg_centertime, "cg_centertime", "3", CVAR_CHEAT},
     {&cg_swingSpeed, "cg_swingSpeed", "0.3", CVAR_CHEAT},
+    {&cg_championAbilityHud, "cg_championAbilityHud", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_championAbilityX, "cg_championAbilityX", "588", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "640"},
+    {&cg_championAbilityY, "cg_championAbilityY", "404", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "480"},
+    {&cg_championAbilitySize, "cg_championAbilitySize", "40", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "24", "88"},
     {&cg_animSpeed, "cg_animspeed", "1", CVAR_CHEAT},
     {&cg_debugAnim, "cg_debuganim", "0", CVAR_CHEAT},
     {&cg_debugEvents, "cg_debugevents", "0", CVAR_CHEAT},
@@ -710,6 +767,10 @@ static cvarTable_t cvarTable[] = {
     {&ui_singlePlayerActive, "ui_singlePlayerActive", "0", CVAR_USERINFO},
     {&cg_obeliskRespawnDelay, "g_obeliskRespawnDelay", "10", 0},
     {&cg_hudFiles, "cg_hudFiles", "ui/hud.txt", CVAR_USERSAVE | CVAR_REPLICATE},
+    {&cg_hudStyle, "cg_hudStyle", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "5"},
+    {&cg_spectatorHud, "cg_spectatorHud", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
+    {&cg_followKillerDelay, "cg_followKillerDelay", "10000", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "20000"},
+    {&cg_directRocketMinDist, "cg_directRocketMinDist", "512", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "4096"},
 
     {&cg_cameraOrbit, "cg_cameraOrbit", "0", CVAR_CHEAT},
     {&cg_cameraOrbitDelay, "cg_cameraOrbitDelay", "50", CVAR_CHEAT},
@@ -724,6 +785,7 @@ static cvarTable_t cvarTable[] = {
 
     {&cg_trueLightning, "cg_trueLightning", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lightningStyle, "cg_lightningStyle", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "1", "14"},
+    {&cg_lightningColor, "cg_lightningColor", "0xFFFFFFFF", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_screenDamage, "cg_screenDamage", "0x700000C8", CVAR_USERSAVE | CVAR_REPLICATE | CVAR_ARCHIVE},
     {&cg_kickScale, "cg_kickScale", "0.25", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
 
@@ -853,8 +915,7 @@ static cvarTable_t cvarTable[] = {
     {&ch_gameEvents, "ch_gameEvents", "1", CVAR_ARCHIVE},
     {&ch_recordMessage, "ch_recordMessage", "1", CVAR_ARCHIVE},
     {&cg_lightningOpacity, "cg_lightningOpacity", "1", CVAR_ARCHIVE, "0", "1"},
-    {&cg_lightningColor, "cg_lightningColor", "0", CVAR_ARCHIVE},
-    {&cg_drawAccuracy, "cg_drawAccuracy", "0", CVAR_ARCHIVE, "0", "1"},
+    {&cg_enemyLightningOpacity, "cg_enemyLightningOpacity", "1", CVAR_ARCHIVE},
     {&cg_demoSkipPauses, "cg_demoSkipPauses", "1", CVAR_ARCHIVE},
     {&cg_demoRecording, "cl_demorecording", "0", CVAR_ROM},
     {&cg_demoName, "cl_demoname", "", CVAR_ROM},
@@ -892,7 +953,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_voteBeep, "cg_voteBeep", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_gametype, "cg_gametype", "0", CVAR_ROM},
     {&cg_svFps, "sv_fps", "40", CVAR_ROM},
-    {&cg_comMaxfps, "com_maxfps", "500", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", ""},
+    {&cg_comMaxfps, "com_maxfps", "1000", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", ""},
 
     {&cg_announcerLastStandingVO, "cg_announcerLastStandingVO", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_announcerLeadsVO, "cg_announcerLeadsVO", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
@@ -943,7 +1004,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_drawDemoHUD, "cg_drawDemoHUD", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawVersion, "cg_drawVersion", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_freecam, "cg_freecam", "0", 0, "0", "1"},
-    {&cg_followKiller, "cg_followKiller", "0", CVAR_VM_CREATED, "0", "1"},
+    {&cg_followKiller, "cg_followKiller", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_followPowerup, "cg_followPowerup", "0", CVAR_VM_CREATED, "0", "2"},
     {&cg_specDuelHealthArmor, "cg_specDuelHealthArmor", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "3"},
     {&cg_specDuelHealthColor, "cg_specDuelHealthColor", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
@@ -967,7 +1028,7 @@ static cvarTable_t cvarTable[] = {
     {&cg_drawInputCmdsY, "cg_drawInputCmdsY", "240", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "480"},
     {&cg_drawSprites, "cg_drawSprites", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_drawSpriteSelf, "cg_drawSpriteSelf", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
-    {&cg_enemyCrosshairNames, "cg_enemyCrosshairNames", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
+    {&cg_enemyCrosshairNames, "cg_enemyCrosshairNames", "1", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_enemyCrosshairNamesOpacity, "cg_enemyCrosshairNamesOpacity", "0.75", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
     {&cg_lowAmmoWeaponBarWarning, "cg_lowAmmoWeaponBarWarning", "2", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "2"},
     {&cg_selfOnTeamOverlay, "cg_selfOnTeamOverlay", "0", CVAR_USERSAVE | CVAR_VM_CREATED | CVAR_REPLICATE | CVAR_ARCHIVE, "0", "1"},
@@ -1067,6 +1128,17 @@ static cvarTable_t cvarTable[] = {
     {&cg_spectating, "cg_spectating", "0", CVAR_ROM},
 
     {&cg_damageReport, "cg_damageReport", "1", CVAR_ARCHIVE},
+
+    {&cg_spawnPeek, "cg_spawnPeek", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSpawns, "cg_spawnPeekSpawns", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekItems, "cg_spawnPeekItems", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekScale, "cg_spawnPeekScale", "1.0", CVAR_USERSAVE | CVAR_ARCHIVE, "0.5", "4.0"},
+    {&cg_spawnPeekThroughWalls, "cg_spawnPeekThroughWalls", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSelf, "cg_spawnPeekSelf", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekPanel, "cg_spawnPeekPanel", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekHeat, "cg_spawnPeekHeat", "0", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekSim, "cg_spawnPeekSim", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
+    {&cg_spawnPeekWeighted, "cg_spawnPeekWeighted", "1", CVAR_USERSAVE | CVAR_ARCHIVE, "0", "1"},
 };
 
 static int cvarTableSize = ARRAY_LEN(cvarTable);
@@ -1097,16 +1169,11 @@ void CG_RegisterCvars(void) {
 }
 
 void CG_UpdateCvars(void) {
-    static int seen = -1;
-    int i, now;
+    int i;
     cvarTable_t* cv;
 
-    now = trap_Cvar_Generation();
-    if (now != seen) {
-        seen = now;
-        for (i = 0, cv = cvarTable; i < cvarTableSize; i++, cv++) {
-            trap_Cvar_Update(cv->vmCvar);
-        }
+    for (i = 0, cv = cvarTable; i < cvarTableSize; i++, cv++) {
+        trap_Cvar_Update(cv->vmCvar);
     }
 
     if (!cg.loading) {
@@ -2019,6 +2086,14 @@ static void CG_RegisterGraphics(void) {
     cgs.media.gametypeIcon[GT_DOMINATION] = trap_R_RegisterShaderNoMip("ui/assets/hud/dom");
     cgs.media.gametypeIcon[GT_AD]         = trap_R_RegisterShaderNoMip("ui/assets/hud/ad");
     cgs.media.gametypeIcon[GT_RR]         = trap_R_RegisterShaderNoMip("ui/assets/hud/rr");
+    cgs.media.gametypeIcon[GT_WIPEOUT]    = trap_R_RegisterShaderNoMip("ui/assets/hud/wo");
+    if (!cgs.media.gametypeIcon[GT_WIPEOUT]) {
+        cgs.media.gametypeIcon[GT_WIPEOUT] = cgs.media.gametypeIcon[GT_CA];
+    }
+    cgs.media.gametypeIcon[GT_SLIPGATE]   = trap_R_RegisterShaderNoMip("ui/assets/hud/sg");
+    if (!cgs.media.gametypeIcon[GT_SLIPGATE]) {
+        cgs.media.gametypeIcon[GT_SLIPGATE] = cgs.media.gametypeIcon[GT_AD];
+    }
     cgs.media.raceNavShader = trap_R_RegisterShader("gfx/misc/racenav.jpg");
 
     cgs.media.keyGoldModel = trap_R_RegisterModel("models/powerups/keys/key_gold.md3");
@@ -2193,7 +2268,7 @@ static void CG_RegisterGraphics(void) {
     if (gorePack > 0) {
         cgs.media.invulnerabilityJuicedModel = trap_R_RegisterModel("dlc_gibs/juicer.md3");
     }
-    cgs.media.medkitUsageModel = trap_R_RegisterModel("models/powerups/regen.md3");
+    cgs.media.medkitUsageModel = trap_R_RegisterModel("models/powerups/holdable/medkit.md3");
     cgs.media.heartShader = trap_R_RegisterShaderNoMip("ui/assets/statusbar/selectedhealth.tga");
     cgs.media.invulnerabilityPowerupModel = trap_R_RegisterModel("models/powerups/shield/shield.md3");
 
@@ -2393,10 +2468,12 @@ void CG_BuildSpectatorString(void) {
     int count = 0;
     int queued = 0;
     int i, place;
+    int out, seq;
     clientInfo_t* ci;
     const char* prefix;
-    char* in;
-    char* out;
+    const char* in;
+    char cleanName[MAX_QPATH];
+    char line[128];
 
     for (i = 0; i < MAX_CLIENTS; i++) {
         if (cgs.clientinfo[i].infoValid && cgs.clientinfo[i].team == TEAM_SPECTATOR) {
@@ -2423,17 +2500,38 @@ void CG_BuildSpectatorString(void) {
             }
         }
 
-        out = ci->name;
-        for (in = ci->name; *in; in++) {
-            if (*in == Q_COLOR_ESCAPE && in[1] && in[1] >= '0' && in[1] <= '7') {
-                in++;
-            } else if ((unsigned char)*in >= ' ') {
-                *out++ = *in;
+        out = 0;
+        in = ci->name;
+        while (*in && out < (int)sizeof(cleanName) - 1) {
+            if (Q_IsColorString(in)) {
+                if (out + 2 > (int)sizeof(cleanName) - 1) {
+                    break;
+                }
+                cleanName[out++] = in[0];
+                cleanName[out++] = in[1];
+                in += 2;
+                continue;
             }
+            if ((unsigned char)*in < ' ') {
+                in++;
+                continue;
+            }
+            seq = Q_UTF8_CharLen(in);
+            if (seq <= 0) {
+                in++;
+                continue;
+            }
+            if (out + seq > (int)sizeof(cleanName) - 1) {
+                break;
+            }
+            memcpy(cleanName + out, in, seq);
+            out += seq;
+            in += seq;
         }
-        *out = '\0';
+        cleanName[out] = '\0';
 
-        Q_strncpyz(cg.notifyMessages[i], va("%s%s", prefix, ci->name), sizeof(cg.notifyMessages[i]));
+        Com_sprintf(line, sizeof(line), "%s%s", prefix, cleanName);
+        Q_UTF8_TruncateBytes(cg.notifyMessages[i], line, sizeof(cg.notifyMessages[i]));
     }
 
     if (count != cg.notifyCount) {
@@ -3003,25 +3101,131 @@ static const char* CG_FeederItemTextRace(clientInfo_t* info, score_t* sp, int co
     return "";
 }
 
+static int CG_ScoreboardNameVisibleCount(const char* src) {
+    const char* p = src;
+    int count = 0;
+    int len;
+
+    if (!src) {
+        return 0;
+    }
+    while (*p) {
+        if (Q_IsColorString(p)) {
+            p += 2;
+            continue;
+        }
+        if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+            p++;
+            continue;
+        }
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            p++;
+            continue;
+        }
+        p += len;
+        count++;
+    }
+    return count;
+}
+
+static void CG_ScoreboardNamePrefix(char* dst, int dstSize, const char* src, int maxVisible, qboolean ellipsis) {
+    const char* p = src;
+    const char* q;
+    int out = 0, visible = 0, len, hasMore;
+
+    if (!dst || dstSize <= 0) {
+        return;
+    }
+    dst[0] = '\0';
+    if (!src) {
+        return;
+    }
+
+    while (*p && out < dstSize - 1) {
+        if (maxVisible >= 0 && visible >= maxVisible) {
+            break;
+        }
+        if (Q_IsColorString(p)) {
+            if (out + 2 > dstSize - 1) {
+                break;
+            }
+            dst[out++] = p[0];
+            dst[out++] = p[1];
+            p += 2;
+            continue;
+        }
+        if ((unsigned char)*p < 0x20 || (unsigned char)*p == 0x7F) {
+            p++;
+            continue;
+        }
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            p++;
+            continue;
+        }
+        if (out + len > dstSize - 1) {
+            break;
+        }
+        memcpy(dst + out, p, len);
+        out += len;
+        p += len;
+        visible++;
+    }
+
+    if (ellipsis) {
+        q = p;
+        hasMore = 0;
+        while (*q) {
+            if (Q_IsColorString(q)) {
+                q += 2;
+                continue;
+            }
+            if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7F) {
+                q++;
+                continue;
+            }
+            hasMore = 1;
+            break;
+        }
+        if (hasMore && out + 3 <= dstSize - 1) {
+            dst[out++] = '.';
+            dst[out++] = '.';
+            dst[out++] = '.';
+        }
+    }
+    dst[out] = '\0';
+}
+
+static void CG_ScoreboardNameFit(char* dst, int dstSize, const char* src, float scale, int fontIndex, int maxWidth) {
+    int count, keep;
+
+    if (!dst || dstSize <= 0) {
+        return;
+    }
+    dst[0] = '\0';
+    if (!src || maxWidth <= 0) {
+        return;
+    }
+
+    count = CG_ScoreboardNameVisibleCount(src);
+    for (keep = count; keep >= 0; keep--) {
+        CG_ScoreboardNamePrefix(dst, dstSize, src, keep, keep < count ? qtrue : qfalse);
+        if (CG_DrawTextWidth(dst, scale, 0, fontIndex) <= maxWidth) {
+            return;
+        }
+    }
+    dst[0] = '\0';
+}
+
 static const char* CG_ScoreboardName(const char* name, int wide, int fit) {
-    char full[40];
-    char shortName[40];
-    int len, i;
+    char full[128];
 
     if (CG_DrawTextWidth(name, 0.16f, 0, 0) < wide) {
         return name;
     }
 
-    Q_strncpyz(full, name, sizeof(full));
-    Q_strncpyz(shortName, full, sizeof(shortName));
-    len = strlen(full);
-    for (i = 0; i < len; i++) {
-        Q_strncpyz(shortName, full, len - i);
-        if (CG_DrawTextWidth(shortName, 0.16f, 0, 0) < fit) {
-            break;
-        }
-    }
-    Q_strncpyz(full, va("%s%s", shortName, "..."), sizeof(full));
+    CG_ScoreboardNameFit(full, sizeof(full), name, 0.16f, 0, fit);
     return va("%s", full);
 }
 
@@ -3057,6 +3261,8 @@ static const char* CG_FeederItemTextStats(float feederID, int index, int column,
     switch (cgs.gametype) {
         case GT_TEAM:
         case GT_FREEZE:
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
             switch (column) {
                 case 4: return va("%i", st[0]);
                 case 5: return va("%i", st[1]);
@@ -3205,6 +3411,8 @@ static const char* CG_FeederItemText(float feederID, int index, int column, qhan
                 switch (cgs.gametype) {
                     case GT_TEAM:
                     case GT_FREEZE:
+                    case GT_WIPEOUT:
+                    case GT_SLIPGATE:
                         return CG_ClubName(info, 100, 92);
                     case GT_CA:
                         return CG_ClubName(info, 70, 62);
@@ -3225,6 +3433,8 @@ static const char* CG_FeederItemText(float feederID, int index, int column, qhan
         switch (cgs.gametype) {
             case GT_TEAM:
             case GT_FREEZE:
+            case GT_WIPEOUT:
+            case GT_SLIPGATE:
                 return CG_FeederColumnsTdm(sp, info, column, handle);
             case GT_CA:
                 return CG_FeederColumnsCa(sp, info, column, handle);
@@ -3539,7 +3749,9 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
     cg.race.nextCheckpointEnt = -1;
     cg.race.nextNextCheckpointEnt = -1;
     cg.autoFollowClient = -1;
+    CG_RocketCamReset();
     CG_ClearChat();
+    cg.realTime = trap_Milliseconds();
 
     cgs.processedSnapshotNum = serverMessageNum;
     cgs.serverCommandSequence = serverCommandSequence;
@@ -3572,6 +3784,7 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
     cg.speedBarColor2[2] = 0.0f; cg.speedBarColor2[3] = 1.0f;
 
     CG_RegisterCvars();
+    CG_SpawnPeekInit();
     CG_InitColorWheel();
 
     trap_Cvar_Set("ui_mainmenu", "0");
@@ -3579,6 +3792,7 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
     trap_Cvar_Set("ui_warmup", "0");
 
     CG_InitConsoleCommands();
+    CG_ChampionMenu_Init();
 
     cg.weaponSelect = WP_MACHINEGUN;
 
@@ -3676,5 +3890,6 @@ void CG_Init(int serverMessageNum, int serverCommandSequence, int clientNum) {
 }
 
 void CG_Shutdown(void) {
+    CG_ChampionMenu_Shutdown();
     trap_Cvar_Set("cg_weaponAvailability", "0");
 }

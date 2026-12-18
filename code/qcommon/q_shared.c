@@ -764,8 +764,133 @@ int Q_UTF8_Next(const char* s, int pos) {
     return pos;
 }
 
+int Q_UTF8_CharLen(const char* s) {
+    const unsigned char* p = (const unsigned char*)s;
+    unsigned char c;
+
+    if (!s || !*s) {
+        return 0;
+    }
+
+    c = p[0];
+    if (c < 0x80) {
+        return 1;
+    }
+    if (c >= 0xC2 && c <= 0xDF) {
+        if ((p[1] & 0xC0) == 0x80) {
+            return 2;
+        }
+        return 0;
+    }
+    if (c == 0xE0) {
+        if (p[1] >= 0xA0 && p[1] <= 0xBF && (p[2] & 0xC0) == 0x80) {
+            return 3;
+        }
+        return 0;
+    }
+    if ((c >= 0xE1 && c <= 0xEC) || (c >= 0xEE && c <= 0xEF)) {
+        if ((p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80) {
+            return 3;
+        }
+        return 0;
+    }
+    if (c == 0xED) {
+        if (p[1] >= 0x80 && p[1] <= 0x9F && (p[2] & 0xC0) == 0x80) {
+            return 3;
+        }
+        return 0;
+    }
+    if (c == 0xF0) {
+        if (p[1] >= 0x90 && p[1] <= 0xBF && (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) {
+            return 4;
+        }
+        return 0;
+    }
+    if (c >= 0xF1 && c <= 0xF3) {
+        if ((p[1] & 0xC0) == 0x80 && (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) {
+            return 4;
+        }
+        return 0;
+    }
+    if (c == 0xF4) {
+        if (p[1] >= 0x80 && p[1] <= 0x8F && (p[2] & 0xC0) == 0x80 && (p[3] & 0xC0) == 0x80) {
+            return 4;
+        }
+        return 0;
+    }
+
+    return 0;
+}
+
+qboolean Q_UTF8_IsValid(const char* s) {
+    int len;
+
+    if (!s) {
+        return qfalse;
+    }
+
+    while (*s) {
+        len = Q_UTF8_CharLen(s);
+        if (len <= 0) {
+            return qfalse;
+        }
+        s += len;
+    }
+
+    return qtrue;
+}
+
+void Q_UTF8_TruncateBytes(char* dst, const char* src, int dstSize) {
+    int maxBytes;
+    int out;
+    int len;
+    const char* p;
+
+    if (!dst || dstSize <= 0) {
+        return;
+    }
+    if (!src) {
+        dst[0] = '\0';
+        return;
+    }
+
+    maxBytes = dstSize - 1;
+    out = 0;
+    p = src;
+
+    while (*p && out < maxBytes) {
+        if (Q_IsColorString(p)) {
+            if (out + 2 > maxBytes) {
+                break;
+            }
+            dst[out++] = p[0];
+            dst[out++] = p[1];
+            p += 2;
+            continue;
+        }
+
+        len = Q_UTF8_CharLen(p);
+        if (len <= 0) {
+            len = 1;
+        }
+        if (out + len > maxBytes) {
+            break;
+        }
+        if (len == 1) {
+            dst[out++] = *p++;
+        } else {
+            memcpy(dst + out, p, len);
+            out += len;
+            p += len;
+        }
+    }
+
+    dst[out] = '\0';
+}
+
 int Q_PrintStrlen(const char* string) {
     int len;
+    int n;
     const char* p;
 
     if (!string) {
@@ -779,7 +904,11 @@ int Q_PrintStrlen(const char* string) {
             p += 2;
             continue;
         }
-        p++;
+        n = Q_UTF8_CharLen(p);
+        if (n <= 0) {
+            n = 1;
+        }
+        p += n;
         len++;
     }
 

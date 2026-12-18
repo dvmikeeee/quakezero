@@ -24,6 +24,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define ST_MAX_INPUT 200
 #define ST_INPUT_LINES 24
 #define ST_DOUBLE_CLICK 500
+#define ST_MAX_AUDIO_DEVICES 32
+#define ST_AUDIO_DEVICE_LEN 128
+#define ST_MAX_REFRESH_RATES 64
 
 #define ST_TEAM_GAP 12.0f
 #define ST_TEAM_MODEL_W 360.0f
@@ -57,6 +60,7 @@ const stCvar_t* UI_SettingsCvar(const char* cvar) {
 typedef enum {
     ST_HIT_NONE,
     ST_HIT_TAB,
+    ST_HIT_GROUP,
     ST_HIT_SELECT,
     ST_HIT_MENU,
     ST_HIT_OPTION,
@@ -99,6 +103,13 @@ static struct {
     float scroll[ST_NUM_TABS];
 
     char values[ST_NUM_CVARS][MAX_CVAR_VALUE_STRING];
+
+    int audioDeviceCount;
+    char audioDevices[ST_MAX_AUDIO_DEVICES][ST_AUDIO_DEVICE_LEN];
+
+    int refreshCount;
+    char refreshLabels[ST_MAX_REFRESH_RATES + 1][24];
+    char refreshValues[ST_MAX_REFRESH_RATES + 1][12];
 
     int select;
     smRect_t selectControl;
@@ -143,46 +154,250 @@ static struct {
     qboolean fromIngame;
 } st;
 
-static const vec4_t strBlack80 = {0.0f, 0.0f, 0.0f, 0.8f};
-static const vec4_t strRowOdd = SM_RGB(36, 33, 33);
-static const vec4_t strRowEven = SM_RGB(28, 25, 25);
-static const vec4_t strBindHover = SM_RGB(60, 57, 57);
-static const vec4_t strYellow = SM_RGB(247, 209, 0);
-static const vec4_t strSelect = SM_RGB(51, 51, 51);
-static const vec4_t strSelectHover = SM_RGB(68, 68, 68);
-static const vec4_t strSelectValue = SM_RGB(204, 204, 204);
-static const vec4_t strPlaceholder = SM_RGB(170, 170, 170);
-static const vec4_t strOption = SM_RGB(187, 187, 187);
-static const vec4_t strOptionFocus = SM_RGB(34, 34, 34);
-static const vec4_t strInput = SM_RGB(15, 15, 15);
-static const vec4_t strInputMark = SM_RGB(40, 90, 190);
-static const vec4_t strBorder = SM_RGB(51, 51, 51);
-static const vec4_t strRange = SM_RGB(34, 34, 34);
-static const vec4_t strHover = SM_RGB(68, 68, 68);
-static const vec4_t strLink = SM_RGB(30, 174, 219);
-static const vec4_t strLinkHover = SM_RGB(15, 160, 206);
-static const vec4_t strOff = SM_RGB(153, 153, 153);
-static const vec4_t strOn = SM_RGB(221, 221, 221);
-static const vec4_t strSwatchEdge = {0.0f, 0.0f, 0.0f, 0.2f};
-static const vec4_t strDialog = SM_RGB(30, 30, 30);
-static const vec4_t strThumb = SM_RGB(51, 51, 51);
-static const vec4_t strThumbHover = SM_RGB(153, 153, 153);
-static const vec4_t strMenuThumb = SM_RGB(17, 17, 17);
+static const vec4_t strBlack80 = {0.0f, 0.0f, 0.0f, 0.66f};
+static const vec4_t strRowOdd = {0.50f, 0.62f, 0.80f, 0.015f};
+static const vec4_t strRowEven = {0.50f, 0.62f, 0.80f, 0.035f};
+static const vec4_t strRowHover = {0.48f, 0.64f, 0.86f, 0.090f};
+static const vec4_t strBindHover = {0.42f, 0.58f, 0.78f, 0.10f};
+static const vec4_t strYellow = SM_RGB(124, 190, 255);
+static const vec4_t strSelect = {0.030f, 0.040f, 0.055f, 0.78f};
+static const vec4_t strSelectHover = {0.055f, 0.072f, 0.098f, 0.90f};
+static const vec4_t strSelectValue = SM_RGB(234, 239, 246);
+static const vec4_t strPlaceholder = SM_RGB(128, 140, 158);
+static const vec4_t strOption = SM_RGB(194, 203, 216);
+static const vec4_t strOptionFocus = {0.42f, 0.58f, 0.78f, 0.14f};
+static const vec4_t strInput = {0.025f, 0.034f, 0.048f, 0.84f};
+static const vec4_t strInputMark = {0.49f, 0.75f, 1.0f, 0.28f};
+static const vec4_t strBorder = {0.22f, 0.28f, 0.38f, 0.68f};
+static const vec4_t strBorderHi = {0.49f, 0.75f, 1.0f, 0.85f};
+static const vec4_t strRange = {0.040f, 0.052f, 0.070f, 0.76f};
+static const vec4_t strHover = {0.42f, 0.58f, 0.78f, 0.14f};
+static const vec4_t strLink = SM_RGB(124, 190, 255);
+static const vec4_t strLinkHover = SM_RGB(188, 224, 255);
+static const vec4_t strOff = SM_RGB(122, 134, 152);
+static const vec4_t strOn = SM_RGB(234, 239, 246);
+static const vec4_t strSwatchEdge = {0.70f, 0.80f, 1.0f, 0.18f};
+static const vec4_t strDialog = {0.032f, 0.042f, 0.058f, 0.97f};
+static const vec4_t strEdge = {0.55f, 0.68f, 0.86f, 0.12f};
+static const vec4_t strThumb = {0.35f, 0.45f, 0.58f, 0.62f};
+static const vec4_t strThumbHover = {0.49f, 0.75f, 1.0f, 0.92f};
+static const vec4_t strMenuThumb = {0.49f, 0.75f, 1.0f, 0.86f};
+
+static void ST_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 #define STR_TITLE_H SM_TITLE_H
-#define STR_NAV_H SM_Len(30.0f)
+#define STR_NAV_H SM_Len(34.0f)
 #define STR_NAV_PAD SM_Len(20.0f)
-#define STR_NAV_GAP SM_Len(15.0f)
-#define STR_SECTION_PAD SM_Len(5.0f)
+#define STR_NAV_GAP SM_Len(12.0f)
+#define STR_SECTION_PAD SM_Len(4.0f)
 #define STR_ROW_PAD SM_Len(7.5f)
 #define STR_TEXT_LINE SM_LineHeight(15.0f, 1.6f)
 #define STR_BAR 8.0f
 #define STR_OPTION_H 40.0f
 #define STR_MENU_H 198.0f
+#define STR_FRAME_TOP (HM_NAV_H + SM_Len(6.0f))
+#define STR_SIDE_W SM_Len(272.0f)
+#define STR_SIDE_GAP SM_Len(30.0f)
+#define STR_GROUP_H SM_Len(50.0f)
+#define STR_GROUP_GAP SM_Len(4.0f)
+#define STR_PANE_PAD_X SM_Len(28.0f)
+#define STR_PANE_PAD_Y SM_Len(22.0f)
+#define STR_PANE_HEAD SM_Len(104.0f)
+
+static void ST_RefreshAudioDevices(void) {
+    char buf[ST_AUDIO_DEVICE_LEN];
+    int count, i;
+
+    count = trap_AudioDeviceCount();
+    if (count < 1) {
+        count = 1;
+    }
+    if (count > ST_MAX_AUDIO_DEVICES) {
+        count = ST_MAX_AUDIO_DEVICES;
+    }
+    st.audioDeviceCount = count;
+    for (i = 0; i < count; i++) {
+        buf[0] = '\0';
+        if (!trap_AudioDeviceName(i, buf, sizeof(buf)) || !buf[0]) {
+            if (i == 0) {
+                Q_strncpyz(buf, "System Default", sizeof(buf));
+            } else {
+                Com_sprintf(buf, sizeof(buf), "Audio Device %d", i + 1);
+            }
+        }
+        Q_strncpyz(st.audioDevices[i], buf, sizeof(st.audioDevices[i]));
+    }
+}
+
+static int ST_AudioDeviceOptionCount(void) {
+    return st.audioDeviceCount > 0 ? st.audioDeviceCount : 1;
+}
+
+static int ST_OptionCount(int i);
+
+static qboolean ST_IsRefreshCvar(const stCvar_t* cv) {
+    return (qboolean)(cv && cv->widget == ST_SELECT && cv->cvar && !Q_stricmp(cv->cvar, "r_displayRefresh"));
+}
+
+static void ST_RefreshDisplayRates(void) {
+    char buf[MAX_STRING_CHARS];
+    int rates[ST_MAX_REFRESH_RATES];
+    int count = 0;
+    int i, j;
+    int current;
+    const char* p;
+
+    Q_strncpyz(buf, "", sizeof(buf));
+    trap_Cvar_VariableStringBuffer("r_availableRefresh", buf, sizeof(buf));
+    p = buf;
+    while (p && *p && count < ST_MAX_REFRESH_RATES) {
+        char* end;
+        long rate = strtol(p, &end, 10);
+
+        if (end == p) {
+            p++;
+            continue;
+        }
+        p = end;
+        if (rate <= 0 || rate > 500) {
+            continue;
+        }
+        for (i = 0; i < count; i++) {
+            if (rates[i] == (int)rate) {
+                break;
+            }
+        }
+        if (i == count) {
+            rates[count++] = (int)rate;
+        }
+    }
+    if (count == 0) {
+        static const int fallback[] = {50, 59, 60, 70, 72, 75, 100, 120, 144, 165, 200, 240, 300, 360, 390, 480, 500};
+        for (i = 0; i < (int)ARRAY_LEN(fallback) && count < ST_MAX_REFRESH_RATES; i++) {
+            rates[count++] = fallback[i];
+        }
+    }
+    {
+        char currentBuf[16];
+
+        Q_strncpyz(currentBuf, "", sizeof(currentBuf));
+        trap_Cvar_VariableStringBuffer("r_displayRefresh", currentBuf, sizeof(currentBuf));
+        current = atoi(currentBuf);
+    }
+    if (current > 0 && current <= 500) {
+        for (i = 0; i < count; i++) {
+            if (rates[i] == current) {
+                break;
+            }
+        }
+        if (i == count && count < ST_MAX_REFRESH_RATES) {
+            rates[count++] = current;
+        }
+    }
+    for (i = 1; i < count; i++) {
+        int value = rates[i];
+
+        for (j = i; j > 0 && rates[j - 1] > value; j--) {
+            rates[j] = rates[j - 1];
+        }
+        rates[j] = value;
+    }
+    Q_strncpyz(st.refreshLabels[0], "Automatic", sizeof(st.refreshLabels[0]));
+    Q_strncpyz(st.refreshValues[0], "0", sizeof(st.refreshValues[0]));
+    st.refreshCount = count + 1;
+    for (i = 0; i < count; i++) {
+        Com_sprintf(st.refreshValues[i + 1], sizeof(st.refreshValues[i + 1]), "%d", rates[i]);
+        Com_sprintf(st.refreshLabels[i + 1], sizeof(st.refreshLabels[i + 1]), "%d Hz", rates[i]);
+    }
+}
+
+static const char* ST_OptionLabel(int i, int k) {
+    const stCvar_t* cv = &stCvars[i];
+
+    if (cv->widget == ST_AUDIODEVICE) {
+        if (k == 0) {
+            return "System Default";
+        }
+        if (k > 0 && k < st.audioDeviceCount && st.audioDevices[k][0]) {
+            return st.audioDevices[k];
+        }
+        return "";
+    }
+    if (ST_IsRefreshCvar(cv)) {
+        if (k >= 0 && k < st.refreshCount) {
+            return st.refreshLabels[k];
+        }
+        if (st.refreshCount <= 1 && cv->options && k >= 0 && k < cv->numOptions) {
+            return cv->options[k].label;
+        }
+        return "";
+    }
+    if (!cv->options || k < 0 || k >= cv->numOptions) {
+        return "";
+    }
+    return cv->options[k].label;
+}
+
+static const char* ST_OptionValue(int i, int k) {
+    const stCvar_t* cv = &stCvars[i];
+
+    if (cv->widget == ST_AUDIODEVICE) {
+        return k == 0 ? "default" : ST_OptionLabel(i, k);
+    }
+    if (ST_IsRefreshCvar(cv)) {
+        if (k >= 0 && k < st.refreshCount) {
+            return st.refreshValues[k];
+        }
+        if (st.refreshCount <= 1 && cv->options && k >= 0 && k < cv->numOptions) {
+            return cv->options[k].value;
+        }
+        return "";
+    }
+    if (!cv->options || k < 0 || k >= cv->numOptions) {
+        return "";
+    }
+    return cv->options[k].value;
+}
+
+static const char* ST_AudioDeviceShown(int i, qboolean* chosen) {
+    const char* value = st.values[i];
+    int k, count = ST_AudioDeviceOptionCount();
+
+    if (!value[0] || !Q_stricmp(value, "default")) {
+        if (chosen) {
+            *chosen = qtrue;
+        }
+        return "System Default";
+    }
+    for (k = 0; k < count; k++) {
+        const char* option = ST_OptionValue(i, k);
+
+        if (option[0] && !Q_stricmp(option, value)) {
+            if (chosen) {
+                *chosen = qtrue;
+            }
+            return ST_OptionLabel(i, k);
+        }
+    }
+    if (chosen) {
+        *chosen = qtrue;
+    }
+    return value;
+}
 
 static void ST_ReadBind(int i) {
-    const char* command = stCvars[i].cvar;
-    int count = 0;
+    const char* command = stCvars[i].cvar;    int count = 0;
     int k;
 
     st.values[i][0] = '\0';
@@ -203,6 +418,49 @@ static void ST_ReadBind(int i) {
     }
 }
 
+#define ST_VIDEO_PRESET_CVARS 14
+
+static const char* const stVideoPresetCvars[ST_VIDEO_PRESET_CVARS] = {
+    "r_vertexlight", "r_picmip", "r_texturemode", "r_ext_multisample",
+    "r_ext_texture_filter_anisotropic", "r_ext_max_anisotropy", "r_dynamiclight", "cg_shadows",
+    "r_fastsky", "cg_waterwarp", "r_enablepostprocess", "r_enablecolorcorrect",
+    "r_enablebloom", "cg_vignette"
+};
+
+typedef struct {
+    const char* name;
+    const char* values[ST_VIDEO_PRESET_CVARS];
+} stVideoPreset_t;
+
+static const stVideoPreset_t stVideoPresets[] = {
+    {"Low",       {"1", "8", "GL_NEAREST_MIPMAP_NEAREST", "0", "0", "2",  "0", "0", "1", "0", "0", "0", "0", "0"}},
+    {"Medium",    {"0", "2", "GL_LINEAR_MIPMAP_NEAREST",  "0", "1", "4",  "1", "1", "0", "1", "1", "1", "0", "0"}},
+    {"High",      {"0", "0", "GL_LINEAR_MIPMAP_LINEAR",   "2", "1", "8",  "1", "1", "0", "1", "1", "1", "1", "1"}},
+    {"Very High", {"0", "0", "GL_LINEAR_MIPMAP_LINEAR",   "4", "1", "16", "1", "1", "0", "1", "1", "1", "1", "1"}},
+    {"Ultra",     {"0", "0", "GL_LINEAR_MIPMAP_LINEAR",   "4", "1", "16", "1", "1", "0", "1", "1", "1", "2", "1"}},
+};
+
+static int ST_VideoPresetDetect(void) {
+    int p, k;
+    char buf[MAX_CVAR_VALUE_STRING];
+
+    for (p = 0; p < (int)ARRAY_LEN(stVideoPresets); p++) {
+        qboolean match = qtrue;
+
+        for (k = 0; k < ST_VIDEO_PRESET_CVARS; k++) {
+            trap_Cvar_VariableStringBuffer(stVideoPresetCvars[k], buf, sizeof(buf));
+            if (Q_stricmp(buf, stVideoPresets[p].values[k])) {
+                match = qfalse;
+                break;
+            }
+        }
+        if (match) {
+            return p;
+        }
+    }
+    return -1;
+}
+
 static void ST_Read(int i) {
     if (!stCvars[i].cvar) {
         return;
@@ -211,7 +469,20 @@ static void ST_Read(int i) {
         ST_ReadBind(i);
         return;
     }
-    trap_Cvar_LatchedVariableStringBuffer(stCvars[i].cvar, st.values[i], sizeof(st.values[i]));
+    if (!Q_stricmp(stCvars[i].cvar, "r_videoPreset")) {
+        int preset = ST_VideoPresetDetect();
+
+        if (preset >= 0) {
+            Com_sprintf(st.values[i], sizeof(st.values[i]), "%d", preset);
+        } else {
+            st.values[i][0] = '\0';
+        }
+        return;
+    }
+    trap_Cvar_VariableStringBuffer(stCvars[i].cvar, st.values[i], sizeof(st.values[i]));
+    if (stCvars[i].widget == ST_AUDIODEVICE && !st.values[i][0]) {
+        Q_strncpyz(st.values[i], "default", sizeof(st.values[i]));
+    }
 }
 
 static void ST_ReadAll(void) {
@@ -220,6 +491,32 @@ static void ST_ReadAll(void) {
     for (i = 0; i < ST_NUM_CVARS; i++) {
         ST_Read(i);
     }
+}
+
+static void ST_ReadVideoPresetRow(void) {
+    int i;
+
+    for (i = 0; i < ST_NUM_CVARS; i++) {
+        if (stCvars[i].cvar && !Q_stricmp(stCvars[i].cvar, "r_videoPreset")) {
+            ST_Read(i);
+            return;
+        }
+    }
+}
+
+static void ST_ApplyVideoPreset(int index) {
+    char text[16];
+    int k;
+
+    if (index < 0 || index >= (int)ARRAY_LEN(stVideoPresets)) {
+        return;
+    }
+    Com_sprintf(text, sizeof(text), "%d", index);
+    trap_Cvar_Set("r_videoPreset", text);
+    for (k = 0; k < ST_VIDEO_PRESET_CVARS; k++) {
+        trap_Cvar_Set(stVideoPresetCvars[k], stVideoPresets[index].values[k]);
+    }
+    ST_ReadAll();
 }
 
 typedef struct {
@@ -304,10 +601,16 @@ static void ST_ApplyCrosshairPreset(int index) {
 }
 
 static void ST_Set(int i, const char* value) {
+    if (stCvars[i].cvar && !Q_stricmp(stCvars[i].cvar, "r_videoPreset")) {
+        ST_ApplyVideoPreset(atoi(value));
+        return;
+    }
     trap_Cvar_Set(stCvars[i].cvar, value);
     Q_strncpyz(st.values[i], value, sizeof(st.values[i]));
     if (stCvars[i].cvar && !Q_stricmp(stCvars[i].cvar, "cg_crosshairpreset")) {
         ST_ApplyCrosshairPreset(atoi(value));
+    } else {
+        ST_ReadVideoPresetRow();
     }
 }
 
@@ -376,11 +679,15 @@ static float ST_Fraction(const stCvar_t* cv, float value) {
 
 static const char* ST_Shown(int i) {
     const stCvar_t* cv = &stCvars[i];
-    int k;
+    int k, count;
 
-    for (k = 0; k < cv->numOptions; k++) {
-        if (!Q_stricmp(cv->options[k].value, st.values[i])) {
-            return cv->options[k].label;
+    if (cv->widget == ST_AUDIODEVICE) {
+        return ST_AudioDeviceShown(i, NULL);
+    }
+    count = ST_OptionCount(i);
+    for (k = 0; k < count; k++) {
+        if (!Q_stricmp(ST_OptionValue(i, k), st.values[i])) {
+            return ST_OptionLabel(i, k);
         }
     }
     return st.values[i][0] ? st.values[i] : "Custom";
@@ -437,6 +744,97 @@ static qboolean ST_TabShown(int tab) {
         return trap_Cvar_VariableValue("ui_joyavail") > 0;
     }
     return qtrue;
+}
+
+typedef struct {
+    const char* label;
+    int tabs[5];
+} stGroup_t;
+
+static const stGroup_t stGroups[] = {
+    {"Gameplay", {ST_TAB_GAME, ST_TAB_SPECTATING, ST_TAB_TEAM, -1, -1}},
+    {"Video", {ST_TAB_VIDEO, -1, -1, -1, -1}},
+    {"Audio", {ST_TAB_SOUND, -1, -1, -1, -1}},
+    {"Controls", {ST_TAB_INPUT, ST_TAB_GAMEPAD, -1, -1, -1}},
+    {"HUD", {ST_TAB_HUD, ST_TAB_CROSSHAIR, ST_TAB_WEAPONS, -1, -1}},
+    {"Scoreboard", {ST_TAB_SCOREBOARD, -1, -1, -1, -1}},
+    {"Interface", {ST_TAB_BASIC, ST_TAB_STREAMING, -1, -1, -1}},
+};
+#define ST_NUM_GROUPS ((int)ARRAY_LEN(stGroups))
+static float stSideActive[ST_NUM_GROUPS];
+
+static int ST_GroupShownCount(int g) {
+    int i, n = 0;
+
+    if (g < 0 || g >= ST_NUM_GROUPS) {
+        return 0;
+    }
+    for (i = 0; i < (int)ARRAY_LEN(stGroups[g].tabs) && stGroups[g].tabs[i] >= 0; i++) {
+        if (ST_TabShown(stGroups[g].tabs[i])) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static int ST_GroupFirstShown(int g) {
+    int i;
+
+    if (g < 0 || g >= ST_NUM_GROUPS) {
+        return ST_TAB_BASIC;
+    }
+    for (i = 0; i < (int)ARRAY_LEN(stGroups[g].tabs) && stGroups[g].tabs[i] >= 0; i++) {
+        if (ST_TabShown(stGroups[g].tabs[i])) {
+            return stGroups[g].tabs[i];
+        }
+    }
+    return ST_TAB_BASIC;
+}
+
+static int ST_GroupForTab(int tab) {
+    int g, i;
+
+    for (g = 0; g < ST_NUM_GROUPS; g++) {
+        for (i = 0; i < (int)ARRAY_LEN(stGroups[g].tabs) && stGroups[g].tabs[i] >= 0; i++) {
+            if (stGroups[g].tabs[i] == tab) {
+                return g;
+            }
+        }
+    }
+    return 0;
+}
+
+static const char* ST_TabLabel(int tab) {
+    switch (tab) {
+        case ST_TAB_INPUT:
+            return "Keyboard & Mouse";
+        case ST_TAB_GAMEPAD:
+            return "Gamepad";
+        case ST_TAB_BASIC:
+            return "Profile & Basic";
+        case ST_TAB_GAME:
+            return "Gameplay";
+        case ST_TAB_CROSSHAIR:
+            return "Crosshair";
+        case ST_TAB_HUD:
+            return "HUD";
+        case ST_TAB_SCOREBOARD:
+            return "Scoreboard";
+        case ST_TAB_TEAM:
+            return "Teams";
+        case ST_TAB_WEAPONS:
+            return "Weapons";
+        case ST_TAB_VIDEO:
+            return "Video";
+        case ST_TAB_SOUND:
+            return "Audio";
+        case ST_TAB_SPECTATING:
+            return "Spectating";
+        case ST_TAB_STREAMING:
+            return "Streaming";
+        default:
+            return stTabNames[tab < ST_NUM_TABS ? tab : 0];
+    }
 }
 
 static const char* ST_TabAction(int tab) {
@@ -515,6 +913,10 @@ static struct {
     float x, y, w, h;
     qboolean odd;
 } stLayout[ST_NUM_CVARS];
+
+static float stPanelX, stPanelY, stPanelW, stPanelH;
+static float stViewX, stViewY, stViewW, stViewH;
+static float stSubY;
 
 static struct {
     float x, y, w, h;
@@ -610,6 +1012,7 @@ static float ST_ContentHeight(int widget) {
         case ST_INPUT:
             return ST_InputHeight();
         case ST_SELECT:
+        case ST_AUDIODEVICE:
             return ST_SelectHeight();
         case ST_BOOL:
         case ST_PALETTE:
@@ -720,7 +1123,7 @@ static float ST_TextHeight(int i, float w) {
 }
 
 static float ST_HeadingHeight(qboolean first) {
-    return SM_Len(first ? 8.0f : 24.0f) + SM_H1_LINE + SM_H1_PAD;
+    return SM_Len(first ? 4.0f : 22.0f) + SM_LineHeight(17.0f, 1.25f) + SM_Len(8.0f);
 }
 
 static void ST_LayoutTeam(float inner) {
@@ -766,7 +1169,7 @@ static void ST_LayoutTeam(float inner) {
 }
 
 static void ST_Layout(void) {
-    float inner = HM_CONTAINER_W - SM_Len(STR_BAR) - 2 * STR_SECTION_PAD;
+    float inner = stViewW - SM_Len(STR_BAR) - 2 * STR_SECTION_PAD;
     float x = st.left + STR_SECTION_PAD;
     float gap = SM_Percent(inner, 4.0f);
     float y[2];
@@ -888,8 +1291,10 @@ static void ST_SelectArrow(float right, float y, qboolean up, const smRect_t* cl
 
 static void ST_DrawSelectBox(int i, float x, float y, float w, float h, const smRect_t* clip) {
     qboolean open = st.select == i;
+    qboolean over = SM_Over(ST_HIT_SELECT, i) || open;
 
-    SM_Fill(x, y, w, h, SM_Over(ST_HIT_SELECT, i) || open ? strSelectHover : strSelect, clip);
+    SM_Fill(x, y, w, h, over ? strSelectHover : strSelect, clip);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), over ? strBorderHi : strBorder, clip);
     ST_SelectArrow(x + w, y + SM_Len(18.0f), open, clip);
     SM_Hit(x, y, w, h, ST_HIT_SELECT, i, clip);
     if (open) {
@@ -905,9 +1310,20 @@ static void ST_DrawSelect(int i, float x, float y, const smRect_t* clip) {
     float base = SM_Baseline(FONT_SANS, 15, y + SM_Len(8.0f), STR_TEXT_LINE);
     int k;
 
-    for (k = 0; k < cv->numOptions; k++) {
-        if (!Q_stricmp(cv->options[k].value, st.values[i])) {
-            label = cv->options[k].label;
+    if (cv->widget == ST_AUDIODEVICE) {
+        label = ST_AudioDeviceShown(i, &chosen);
+    } else {
+        int count = ST_OptionCount(i);
+
+        for (k = 0; k < count; k++) {
+            if (!Q_stricmp(ST_OptionValue(i, k), st.values[i])) {
+                label = ST_OptionLabel(i, k);
+                chosen = qtrue;
+                break;
+            }
+        }
+        if (!chosen && cv->cvar && !Q_stricmp(cv->cvar, "r_videoPreset")) {
+            label = "Custom";
             chosen = qtrue;
         }
     }
@@ -920,19 +1336,18 @@ static void ST_DrawSelect(int i, float x, float y, const smRect_t* clip) {
 
 static void ST_DrawBool(int i, float x, float y, const smRect_t* clip) {
     qboolean on = atoi(st.values[i]) != 0;
-    float pad = SM_Len(8.0f), h = SM_Len(36.0f);
-    float base = y + SM_Len(9.0f) + SM_Ascent(FONT_SANS, 15);
-    float onWidth = SM_AdvanceBold(FONT_SANS, 15, "On", -1, qtrue);
-    float offWidth = SM_AdvanceBold(FONT_SANS, 15, "Off", -1, qfalse);
-    float w = 2 * pad + MAX(onWidth, offWidth);
+    qboolean over = SM_Over(ST_HIT_BOOL, i);
+    float h = SM_Len(36.0f);
+    float sw = SM_Len(8.0f);
+    float tx = x + sw + SM_SWITCH_W + SM_Len(14.0f);
+    float base = SM_Baseline(FONT_SANS, 15, y + SM_Len(9.0f), STR_TEXT_LINE);
+    float tw = SM_Advance(FONT_SANS, 15, on ? "On" : "Off", -1);
 
-    if (SM_Over(ST_HIT_BOOL, i)) {
-        SM_Fill(x, y, w, h, strHover, clip);
-    }
+    SM_Switch(x + sw, y + SM_Len(8.0f), on, over);
     if (SM_TextInside(base, 15, clip)) {
-        SM_Text(x + pad, base, FONT_SANS, 15, on ? strOn : strOff, on ? "On" : "Off", -1, on);
+        SM_Text(tx, base, FONT_SANS, 15, on ? strOn : strOff, on ? "On" : "Off", -1, on);
     }
-    SM_Hit(x, y, w, h, ST_HIT_BOOL, i, clip);
+    SM_Hit(x, y, sw + SM_SWITCH_W + SM_Len(14.0f) + tw + SM_Len(8.0f), h, ST_HIT_BOOL, i, clip);
 }
 
 static void ST_DrawCode(int i, float x, float y, const smRect_t* clip) {
@@ -967,6 +1382,8 @@ static void ST_DrawRange(int i, float x, float y, const smRect_t* clip) {
     float bx = x + SM_Percent(w, 20.0f), bw = SM_Percent(w, 80.0f), bh = thumb + 2 * border;
     float value = ST_Snap(cv, (float)atof(st.values[i]));
     float base = SM_Baseline(FONT_SANS, 15, y + SM_Len(1.0f), SM_Len(16.0f));
+    float frac = ST_Fraction(cv, value);
+    float tx = bx + border + (float)(int)(frac * SM_Px(bw - 2 * border - thumb)) / smScale;
     char text[32];
 
     ST_FormatShown(cv, (float)atof(st.values[i]), text, sizeof(text));
@@ -974,9 +1391,9 @@ static void ST_DrawRange(int i, float x, float y, const smRect_t* clip) {
         SM_Text(x + SM_Len(8.0f), base, FONT_SANS, 15, smText, text, -1, qfalse);
     }
     SM_Fill(bx, y, bw, bh, SM_Over(ST_HIT_RANGE, i) || st.drag == i ? strHover : strRange, clip);
-    SM_Border(bx, y, bw, bh, 1, strBorder, clip);
-    SM_Fill(bx + border + (float)(int)(ST_Fraction(cv, value) * SM_Px(bw - 2 * border - thumb)) / smScale,
-            y + border, thumb, thumb, strYellow, clip);
+    SM_Fill(bx + border, y + border, (tx - bx - border) + thumb * 0.5f, thumb, strInputMark, clip);
+    SM_Border(bx, y, bw, bh, 1, SM_Over(ST_HIT_RANGE, i) || st.drag == i ? strBorderHi : strBorder, clip);
+    SM_Fill(tx, y + border, thumb, thumb, strYellow, clip);
     SM_Hit(bx, y, bw, bh, ST_HIT_RANGE, i, clip);
 }
 
@@ -998,7 +1415,7 @@ static void ST_DrawInput(int i, float x, float y, const smRect_t* clip) {
 
     h += (lines - 1) * lineH;
     SM_Fill(x, y, w, h, strInput, clip);
-    SM_Border(x, y, w, h, 1, strBorder, clip);
+    SM_Border(x, y, w, h, 1, editing ? strBorderHi : strBorder, clip);
     if (editing) {
         if (st.editCursor > len) {
             st.editCursor = len;
@@ -1251,7 +1668,7 @@ static void ST_DrawCrosshairBox(const smRect_t* box, float zoom, const smRect_t*
     char label[64];
     int style = (int)trap_Cvar_VariableValue("cg_crosshairStyle");
 
-    SM_Fill(box->x, box->y, box->w, box->h, strBlack80, clip);
+    SM_Fill(box->x, box->y, box->w, box->h, strInput, clip);
     SM_Border(box->x, box->y, box->w, box->h, SM_LenBorder(1.0f), strBorder, clip);
 
     if (style == CH_STYLE_CUSTOM) {
@@ -1294,7 +1711,7 @@ static void ST_DrawCrosshairPanel(float x, float y, float w, float h, const smRe
     if (!SM_Clip(&vis, clip)) {
         return;
     }
-    SM_Fill(x, y, w, h, strRowEven, clip);
+    SM_Fill(x, y, w, h, strSelect, clip);
     SM_Border(x, y, w, h, SM_LenBorder(1.0f), strBorder, clip);
 
     boxW = (w - 3.0f * gap) * 0.5f;
@@ -1323,6 +1740,7 @@ static void ST_DrawBind(int i, float y, const smRect_t* clip) {
 
     ST_BindKeys(i, keys, sizeof(keys));
     SM_Fill(x, y, w, h, SM_Over(ST_HIT_BIND, i) ? strBindHover : stLayout[i].odd ? strRowOdd : strRowEven, clip);
+    SM_Fill(x, y + h - 1.0f / smScale, w, 1.0f / smScale, strEdge, clip);
     lines = ST_WordSpaced(x + STR_ROW_PAD + nameW, base, keys, ST_BindWidth(i), clip, qtrue);
     nameBase = base + (lines - 1) * STR_TEXT_LINE;
     if (SM_TextInside(nameBase, 15, clip)) {
@@ -1373,7 +1791,8 @@ static void ST_DrawTeamPreview(int slot, float x, float y, float w, float h) {
     const char* hint;
     float hw;
 
-    SM_Round(x, y, w, h, SM_RADIUS_MD, smRaised, NULL);
+    SM_Fill(x, y, w, h, smPanel, NULL);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), smBorder, NULL);
 
     trap_Cvar_VariableStringBuffer(models[slot], model, sizeof(model));
     trap_Cvar_VariableStringBuffer(skins[slot], skin, sizeof(skin));
@@ -1618,7 +2037,8 @@ static void ST_DrawModelButton(int i, float x, float y, const smRect_t* clip) {
     }
     base = y + ((SM_Px(h) - above - below) / 2 + above) / smScale;
 
-    SM_Fill(x, y, w, h, over ? smWebButtonHover : smWebButton, clip);
+    SM_Fill(x, y, w, h, over ? strSelectHover : strSelect, clip);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), over ? strBorderHi : strBorder, clip);
     if (icon) {
         SM_Pic(tx, base - iconAbove / smScale, iconH / smScale, iconH / smScale, icon, clip);
         tx += iconH / smScale;
@@ -1629,7 +2049,7 @@ static void ST_DrawModelButton(int i, float x, float y, const smRect_t* clip) {
     Q_strncpyz(upper, value, sizeof(upper));
     Q_strupr(upper);
     if (SM_TextInside(base, 11, clip)) {
-        SM_SpacedText(tx, base, FONT_SANS, 11, over ? smWebYellow : smText, upper, 1.0f, qtrue);
+        SM_SpacedText(tx, base, FONT_SANS, 11, over ? strYellow : smText, upper, 1.0f, qtrue);
     }
     SM_Hit(x, y, w, h, ST_HIT_MODEL, i, clip);
 }
@@ -1660,16 +2080,19 @@ static void ST_DrawChooserPreview(float x, float y, float w, float h) {
 }
 
 static smRect_t ST_DrawDialog(float height, float side, int panel) {
+    static const vec4_t dim = {0.0f, 0.0f, 0.0f, 0.64f};
     float h = SM_Len(height);
     float top = SM_Percent(smBottom, 50.0f) - SM_Len(height * 0.5f);
     float x = SM_Percent(smVW, side);
     float w = (float)(SM_Px(smVW) - 2 * SM_Px(x)) / smScale;
     float pad = SM_Len(15.0f);
+    float edge = SM_LenBorder(1.0f);
 
-    SM_Fill(-smVW, -SM_VIEW_H, 3 * smVW, 3 * SM_VIEW_H, strBlack80, NULL);
+    SM_Fill(-smVW, -SM_VIEW_H, 3 * smVW, 3 * SM_VIEW_H, dim, NULL);
     SM_Hit(-smVW, -SM_VIEW_H, 3 * smVW, 3 * SM_VIEW_H, ST_HIT_BLOCK, 0, NULL);
-    SM_Fill(0, top, smVW, h, strDialog, NULL);
-    SM_Fill(x, top, w, h, strBlack80, NULL);
+    SM_Fill(x - edge, top - edge, w + 2 * edge, h + 2 * edge, strBorder, NULL);
+    SM_Fill(x, top, w, h, strDialog, NULL);
+    SM_Fill(x + edge, top + edge, w - 2 * edge, 1.0f / smScale, strEdge, NULL);
     SM_Hit(0, top, smVW, h, panel, 0, NULL);
     return SM_R(x + pad, top + pad, w - 2 * pad, h - 2 * pad);
 }
@@ -1807,7 +2230,7 @@ static int ST_OptionCount(int i);
 
 static float ST_MenuLayout(int i, float w, float* cellW, float* cellH, int* perRow, float* view) {
     int widget = stCvars[i].widget, count = ST_OptionCount(i);
-    float most = widget == ST_SELECT ? STR_MENU_H : SM_Len(300.0f);
+    float most = (widget == ST_SELECT || widget == ST_AUDIODEVICE) ? STR_MENU_H : SM_Len(300.0f);
     float strut = SM_StrutBelow(15, STR_TEXT_LINE);
     float full = 0;
     int pass;
@@ -1836,6 +2259,9 @@ static float ST_MenuLayout(int i, float w, float* cellW, float* cellH, int* perR
 }
 
 static int ST_OptionCount(int i) {
+    if (ST_IsRefreshCvar(&stCvars[i])) {
+        return st.refreshCount > 1 ? st.refreshCount : stCvars[i].numOptions;
+    }
     switch (stCvars[i].widget) {
         case ST_PALETTE:
             if (stCvars[i].cvar && (!Q_stricmp(stCvars[i].cvar, "color1") || !Q_stricmp(stCvars[i].cvar, "color2"))) {
@@ -1844,6 +2270,8 @@ static int ST_OptionCount(int i) {
             return 26;
         case ST_CROSSHAIR:
             return NUM_CROSSHAIRS;
+        case ST_AUDIODEVICE:
+            return ST_AudioDeviceOptionCount();
         default:
             return stCvars[i].numOptions;
     }
@@ -1872,11 +2300,12 @@ static void ST_DrawDropdown(void) {
         st.selectScroll = 0;
     }
     box = SM_R(x, y, w, view);
-    SM_Fill(x, y, w, view, strSelect, NULL);
+    SM_Fill(x, y, w, view, strDialog, NULL);
     SM_Hit(x, y, w, view, ST_HIT_MENU, st.select, NULL);
     for (k = 0; k < count; k++) {
         int row = k / perRow, inRow = MIN(perRow, count - row * perRow);
-        float ox = x + (k % perRow) * cellW + (cv->widget == ST_SELECT ? 0 : SM_Center(room, inRow * cellW));
+        float ox = x + (k % perRow) * cellW +
+                   ((cv->widget == ST_SELECT || cv->widget == ST_AUDIODEVICE) ? 0 : SM_Center(room, inRow * cellW));
         float oy = y + row * cellH - st.selectScroll;
 
         if (oy + cellH < y || oy > y + view) {
@@ -1896,12 +2325,18 @@ static void ST_DrawDropdown(void) {
                        &box);
             }
         } else if (SM_TextInside(SM_Baseline(FONT_SANS, 15, oy + 8, 24), 15, &box)) {
+            const char* label = ST_OptionLabel(st.select, k);
+
+            if (k == st.selectFocus) {
+                SM_Fill(ox, oy, SM_Len(2.0f), cellH, strYellow, &box);
+            }
             SM_Text(x + 10, SM_Baseline(FONT_SANS, 15, oy + 8, 24), FONT_SANS, 15,
-                    k == st.selectFocus ? strSelectValue : strOption, cv->options[k].label,
-                    SM_Fit(FONT_SANS, 15, cv->options[k].label, room - 20), qfalse);
+                    k == st.selectFocus ? strSelectValue : strOption, label, SM_Fit(FONT_SANS, 15, label, room - 20),
+                    qfalse);
         }
         SM_Hit(ox, oy, cellW, cellH, ST_HIT_OPTION, k, &box);
     }
+    SM_Border(x, y, w, view, SM_LenBorder(1.0f), strBorderHi, NULL);
     if (full > view) {
         float len = view * view / full;
 
@@ -1932,7 +2367,7 @@ static void ST_DrawRGBPicker(void) {
         st.rgbSlider[k] = SM_R(c.x, sy, leftW, h);
         SM_Fill(c.x, sy, leftW, h, tint, NULL);
         SM_Border(c.x, sy, leftW, h, border, strBorder, NULL);
-        SM_Fill(c.x + border + tx / smScale, sy + border + ty / smScale, thumbW, h, strYellow, NULL);
+        SM_Fill(c.x + border + tx / smScale, sy + border + ty / smScale, thumbW, h - 2 * border, strYellow, NULL);
         SM_Hit(c.x, sy, leftW, h, ST_HIT_RGBSLIDER, k, NULL);
         y += margin + h + SM_StrutBelow(15, STR_TEXT_LINE);
     }
@@ -1940,6 +2375,8 @@ static void ST_DrawRGBPicker(void) {
     color[1] = st.rgbPick[1] / 255.0f;
     color[2] = st.rgbPick[2] / 255.0f;
     color[3] = 1.0f;
+    SM_Fill(c.x + leftW + SM_Percent(c.w, 4.0f) - border, c.y + SM_Len(15.0f) - border, SM_Len(200.0f) + 2 * border,
+            SM_Len(200.0f) + 2 * border, strBorder, NULL);
     SM_Fill(c.x + leftW + SM_Percent(c.w, 4.0f), c.y + SM_Len(15.0f), SM_Len(200.0f), SM_Len(200.0f), color, NULL);
 
     {
@@ -1972,18 +2409,20 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
             float tb = SM_Baseline(FONT_SANS, 15, y + k * STR_TEXT_LINE, STR_TEXT_LINE);
 
             if (SM_TextInside(tb, 15, clip)) {
-                SM_TextRaw(x, tb, FONT_SANS, 15, smText, cv->title + starts[k], lens[k], qfalse);
+                SM_TextRaw(x, tb, FONT_SANS, 15, smTextSoft, cv->title + starts[k], lens[k], qfalse);
             }
         }
         return;
     }
     if (cv->widget == ST_HEADING) {
-        float hb = SM_Baseline(FONT_DEFAULT, 32, y + h - SM_H1_PAD - SM_H1_LINE, SM_H1_LINE);
+        float lineH = SM_LineHeight(17.0f, 1.25f);
+        float top = y + (h - lineH) * 0.5f;
+        float hb = SM_Baseline(FONT_SANS, 17, top, lineH);
 
-        if (SM_TextInside(hb, 32, clip)) {
-            SM_SetSpacing(SM_SPACING_H1);
-            SM_Text(x + SM_Len(6.4f), hb, FONT_DEFAULT, 32, smText, cv->title, -1, qfalse);
-            SM_SetSpacing(0);
+        if (SM_TextInside(hb, 17, clip)) {
+            SM_Fill(x + STR_SECTION_PAD, top + SM_Len(2.0f), SM_Len(2.0f), lineH - SM_Len(4.0f), smPrimary, clip);
+            SM_Text(x + STR_SECTION_PAD + SM_Len(10.0f), hb, FONT_SANS, 17, smTextSoft, cv->title,
+                    SM_Fit(FONT_SANS, 17, cv->title, w - STR_SECTION_PAD - SM_Len(12.0f)), qtrue);
         }
         return;
     }
@@ -2000,8 +2439,18 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
         stTipW = w;
         stTipRowH = h;
     }
-    SM_Fill(x, y, w, h, stLayout[i].odd ? strRowOdd : strRowEven, clip);
-    SM_Hit(x, y, w, h, ST_HIT_ROW, i, clip);
+    {
+        float hf = SM_Hover(ST_HIT_ROW, i);
+        vec4_t rowFill;
+
+        ST_MixColor(rowFill, stLayout[i].odd ? strRowOdd : strRowEven, strRowHover, hf);
+        SM_Fill(x, y, w, h, rowFill, clip);
+        if (hf > 0.01f) {
+            vec4_t accent = {smPrimary[0], smPrimary[1], smPrimary[2], 0.75f * hf};
+
+            SM_Fill(x, y, SM_Len(2.0f), h, accent, clip);
+        }
+    }
     if (SM_TextInside(base, 15, clip)) {
         float tw = cx - x - STR_ROW_PAD - 10;
 
@@ -2015,12 +2464,14 @@ static void ST_DrawRow(int i, float y, const smRect_t* clip) {
                    ST_HIT_RESET, i, clip);
         }
     }
+    SM_Hit(x, y, w, h, ST_HIT_ROW, i, clip);
 
     switch (cv->widget) {
         case ST_BOOL:
             ST_DrawBool(i, cx, y + STR_ROW_PAD, clip);
             break;
         case ST_SELECT:
+        case ST_AUDIODEVICE:
             ST_DrawSelect(i, cx, y + STR_ROW_PAD, clip);
             break;
         case ST_RANGE:
@@ -2059,70 +2510,171 @@ static void ST_DrawScrollbar(float x) {
     }
     thumbY = st.top + (st.view - thumbH) * st.scroll[st.tab] / (st.content - st.view);
     SM_Hit(x, st.top, STR_BAR, st.view, ST_HIT_TRACK, 0, NULL);
-    SM_Fill(x, thumbY, STR_BAR, thumbH, SM_Over(ST_HIT_THUMB, 0) || st.scrollDrag ? strThumbHover : strThumb, NULL);
+    SM_Fill(x + SM_Len(2.0f), st.top, SM_Len(3.0f), st.view, strSelect, NULL);
+    SM_Fill(x + SM_Len(2.0f), thumbY, SM_Len(3.0f), thumbH,
+            SM_Over(ST_HIT_THUMB, 0) || st.scrollDrag ? strThumbHover : strThumb, NULL);
     SM_Hit(x, thumbY, STR_BAR, thumbH, ST_HIT_THUMB, 0, NULL);
 }
 
-static void ST_DrawHeader(float y, const smRect_t* clip) {
-    float left = st.left;
-    float x = left;
-    float navY = y + STR_TITLE_H;
+static void ST_DrawSideNav(float x, float y, float w, float h) {
+    static const vec4_t activeBg = {0.080f, 0.105f, 0.140f, 0.52f};
+    static const vec4_t hoverBg = {0.055f, 0.072f, 0.098f, 0.34f};
+    float pad = SM_Len(4.0f);
+    float rowY = y + SM_Len(126.0f);
+    int activeGroup = ST_GroupForTab(st.tab);
+    int g;
+
+    SM_Text(x + SM_Len(4.0f), SM_Baseline(FONT_SANS, 10.0f, y, SM_Len(16.0f)), FONT_SANS, 10.0f, smPrimary,
+            "SYSTEM // CONFIGURATION", -1, qtrue);
+    SM_SetSpacing(SM_SPACING_H1);
+    SM_Text(x, SM_Baseline(FONT_DEFAULT, 42.0f, y + SM_Len(22.0f), SM_Len(46.0f)), FONT_DEFAULT, 42.0f, smText,
+            "Settings", -1, qtrue);
+    SM_SetSpacing(0);
+    SM_Fill(x + pad, y + SM_Len(84.0f), w - 2.0f * pad, SM_LenBorder(1.0f), strBorder, NULL);
+    SM_Text(x + SM_Len(4.0f), SM_Baseline(FONT_SANS, 11.0f, y + SM_Len(94.0f), SM_Len(18.0f)), FONT_SANS, 11.0f,
+            smMuted, st.fromIngame ? "Match menu // changes apply live" : "All changes apply immediately", -1, qfalse);
+
+    for (g = 0; g < ST_NUM_GROUPS; g++) {
+        qboolean on = (qboolean)(g == activeGroup);
+        qboolean over = SM_Over(ST_HIT_GROUP, g);
+        float hf = SM_Hover(ST_HIT_GROUP, g);
+        float ry = rowY + g * (STR_GROUP_H + STR_GROUP_GAP);
+        vec4_t labelColor;
+        float accent;
+
+        if (on || hf > 0.01f || over) {
+            if (on) {
+                SM_Fill(x, ry, w, STR_GROUP_H, activeBg, NULL);
+            } else {
+                vec4_t hoverFill = {hoverBg[0], hoverBg[1], hoverBg[2], hoverBg[3] * hf};
+
+                if (hf > 0.01f) {
+                    SM_Fill(x, ry, w, STR_GROUP_H, hoverFill, NULL);
+                }
+            }
+        }
+        stSideActive[g] = SM_Approach(stSideActive[g], on ? 1.0f : 0.0f, 14.0f);
+        accent = stSideActive[g];
+        if (accent > 0.01f) {
+            vec4_t accentColor = {smPrimary[0], smPrimary[1], smPrimary[2], smPrimary[3] * accent};
+            float barH = STR_GROUP_H * accent;
+
+            SM_Fill(x, ry + (STR_GROUP_H - barH) * 0.5f, SM_Len(2.0f), barH, accentColor, NULL);
+        }
+        ST_MixColor(labelColor, smMuted, on ? smText : smTextSoft, on ? 1.0f : hf);
+        SM_Text(x + SM_Len(18.0f), SM_Baseline(FONT_DEFAULT, 19.0f, ry, STR_GROUP_H), FONT_DEFAULT, 19.0f,
+                labelColor, stGroups[g].label, -1, on);
+        SM_Hit(x, ry, w, STR_GROUP_H, ST_HIT_GROUP, g, NULL);
+    }
+
+    SM_Fill(x + pad, y + h - SM_Len(58.0f), w - 2.0f * pad, SM_LenBorder(1.0f), strBorder, NULL);
+    SM_Text(x + SM_Len(4.0f), SM_Baseline(FONT_SANS, 10.0f, y + h - SM_Len(48.0f), SM_Len(28.0f)), FONT_SANS, 10.0f,
+            smSubtle, "ESC  BACK", -1, qtrue);
+    SM_Text(x + w - SM_Len(4.0f) - SM_Advance(FONT_SANS, 10.0f, "SETTINGS", -1),
+            SM_Baseline(FONT_SANS, 10.0f, y + h - SM_Len(48.0f), SM_Len(28.0f)), FONT_SANS, 10.0f, smSubtle,
+            "SETTINGS", -1, qtrue);
+}
+
+static void ST_DrawHeaderButtons(float right, float y, const smRect_t* clip) {
+    static const vec4_t accentHover = {0.58f, 0.82f, 1.0f, 1.0f};
+    const char* action = ST_TabAction(st.tab);
+    float doneW = SM_WebButtonWidth("Done");
+    float doneX = right - doneW;
+    float dx = doneX;
+    qboolean over = SM_Over(ST_HIT_DONE, 0);
+    float doneHf = SM_Hover(ST_HIT_DONE, 0);
+    float actionHf = SM_Hover(ST_HIT_ACTION, 0);
+    float base = SM_Baseline(FONT_SANS, 11, y, SM_WEB_BUTTON_H);
+    float tw = SM_SpacedWidth(FONT_SANS, 11, "DONE", 1.0f, qtrue);
+    vec4_t doneFill;
+
+    (void)over;
+    if (action) {
+        float aw = SM_WebButtonWidth(action);
+        float ax = doneX - SM_Len(10.0f) - aw;
+
+        if (actionHf > 0.01f) {
+            vec4_t glow = {smPrimary[0], smPrimary[1], smPrimary[2], 0.32f * actionHf};
+
+            SM_Border(ax - SM_Len(2.0f), y - SM_Len(2.0f), aw + SM_Len(4.0f), SM_WEB_BUTTON_H + SM_Len(4.0f),
+                      SM_LenBorder(1.0f), glow, clip);
+        }
+        SM_WebButton(ax, y, aw, action, qfalse, SM_Over(ST_HIT_ACTION, 0), clip);
+        SM_Hit(ax, y, aw, SM_WEB_BUTTON_H, ST_HIT_ACTION, 0, clip);
+    }
+    if (doneHf > 0.01f) {
+        vec4_t glow = {smPrimary[0], smPrimary[1], smPrimary[2], 0.32f * doneHf};
+
+        SM_Border(dx - SM_Len(2.0f), y - SM_Len(2.0f), doneW + SM_Len(4.0f), SM_WEB_BUTTON_H + SM_Len(4.0f),
+                  SM_LenBorder(1.0f), glow, clip);
+    }
+    ST_MixColor(doneFill, smPrimary, accentHover, doneHf);
+    SM_Fill(dx, y, doneW, SM_WEB_BUTTON_H, doneFill, clip);
+    if (SM_TextInside(base, 11, clip)) {
+        SM_SpacedText(dx + SM_Center(doneW, tw), base, FONT_SANS, 11, smOnPrimary, "DONE", 1.0f, qtrue);
+    }
+    SM_Hit(dx, y, doneW, SM_WEB_BUTTON_H, ST_HIT_DONE, 0, clip);
+}
+
+static void ST_DrawPaneHeader(void) {
+    static const vec4_t accentSoft = {0.49f, 0.75f, 1.0f, 0.80f};
+    int group = ST_GroupForTab(st.tab);
+    int shown = ST_GroupShownCount(group);
+    float x = stPanelX + STR_PANE_PAD_X;
+    float y = stPanelY + STR_PANE_PAD_Y;
+    float right = stPanelX + stPanelW - STR_PANE_PAD_X;
     int i;
 
-    SM_Fill(left, y, HM_CONTAINER_W - STR_BAR, STR_TITLE_H, strBlack80, clip);
-    if (SM_TextInside(SM_Baseline(FONT_DEFAULT, 32, y + SM_H1_PAD, SM_H1_LINE), 32, clip)) {
-        SM_SetSpacing(SM_SPACING_H1);
-        SM_Text(left + 6.4f, SM_Baseline(FONT_DEFAULT, 32, y + SM_H1_PAD, SM_H1_LINE), FONT_DEFAULT, 32, smText,
-                "Game Settings", -1, qfalse);
-        SM_SetSpacing(0);
-    }
+    SM_SpacedText(x, SM_Baseline(FONT_SANS, 10.0f, y, SM_Len(16.0f)), FONT_SANS, 10.0f, accentSoft, "SETTINGS", 1.4f,
+                  qtrue);
+    SM_SpacedText(x + SM_Len(86.0f), SM_Baseline(FONT_SANS, 10.0f, y, SM_Len(16.0f)), FONT_SANS, 10.0f, smSubtle,
+                  "//", 1.0f, qfalse);
+    SM_Text(x + SM_Len(112.0f), SM_Baseline(FONT_SANS, 10.0f, y, SM_Len(16.0f)), FONT_SANS, 10.0f, smMuted,
+            ST_TabLabel(st.tab), SM_Fit(FONT_SANS, 10.0f, ST_TabLabel(st.tab), right - x - SM_Len(400.0f)), qfalse);
+    SM_SetSpacing(SM_SPACING_H1);
+    SM_Text(x, SM_Baseline(FONT_DEFAULT, 32.0f, y + SM_Len(20.0f), SM_Len(38.0f)), FONT_DEFAULT, 32.0f, smText,
+            stGroups[group].label, -1, qtrue);
+    SM_SetSpacing(0);
+    ST_DrawHeaderButtons(right, y + SM_Len(14.0f), NULL);
+    SM_Fill(x, y + SM_Len(64.0f), right - x, SM_LenBorder(1.0f), strBorder, NULL);
+    SM_Fill(x, y + SM_Len(64.0f), SM_Len(42.0f), SM_LenBorder(2.0f), smPrimary, NULL);
 
-    SM_Fill(left, navY, HM_CONTAINER_W - STR_BAR, STR_NAV_H, strBlack80, clip);
-    for (i = 0; i < ST_NUM_TABS; i++) {
-        qboolean on = i == st.tab;
-        float w;
+    if (shown > 1) {
+        float tx = x;
+        float ty = stSubY;
+        float th = SM_Len(30.0f);
 
-        if (!ST_TabShown(i)) {
-            continue;
+        for (i = 0; i < (int)ARRAY_LEN(stGroups[group].tabs) && stGroups[group].tabs[i] >= 0; i++) {
+            int tab = stGroups[group].tabs[i];
+            const char* label;
+            float tw, lw;
+
+            if (!ST_TabShown(tab)) {
+                continue;
+            }
+            label = ST_TabLabel(tab);
+            lw = SM_Advance(FONT_SANS, 12.0f, label, -1);
+            tw = lw + SM_Len(24.0f);
+            {
+                float tabHf = SM_Hover(ST_HIT_TAB, tab);
+                vec4_t tabText;
+
+                if (tab == st.tab) {
+                    SM_Fill(tx, ty, tw, th, strSelectHover, NULL);
+                    SM_Fill(tx, ty + th - SM_Len(2.0f), tw, SM_Len(2.0f), smPrimary, NULL);
+                } else if (tabHf > 0.01f) {
+                    vec4_t tabFill = {strHover[0], strHover[1], strHover[2], strHover[3] * tabHf};
+
+                    SM_Fill(tx, ty, tw, th, tabFill, NULL);
+                }
+                ST_MixColor(tabText, smMuted, smTextSoft, tab == st.tab ? 1.0f : tabHf);
+                SM_Text(tx + SM_Len(12.0f), SM_Baseline(FONT_SANS, 12.0f, ty, th), FONT_SANS, 12.0f,
+                        tab == st.tab ? smText : tabText, label, -1, tab == st.tab);
+            }
+            SM_Hit(tx, ty, tw, th, ST_HIT_TAB, tab, NULL);
+            tx += tw + SM_Len(6.0f);
         }
-        w = SM_NavTabWidth(stTabNames[i]);
-        if (on) {
-            SM_Fill(x, navY, w, STR_NAV_H, strYellow, clip);
-        }
-        if (SM_TextInside(SM_Baseline(FONT_SANS, 11, navY, STR_NAV_H), 11, clip)) {
-            char upper[64];
-
-            Q_strncpyz(upper, stTabNames[i], sizeof(upper));
-            Q_strupr(upper);
-            SM_SpacedText(x + STR_NAV_PAD, SM_Baseline(FONT_SANS, 11, navY, STR_NAV_H), FONT_SANS, 11,
-                          on ? colorBlack : SM_Over(ST_HIT_TAB, i) ? smText : strOption, upper, 1.0f, qtrue);
-        }
-        SM_Hit(x, navY, w, STR_NAV_H, ST_HIT_TAB, i, clip);
-        x += w;
     }
-}
-
-static qboolean ST_ActionOnTop(int tab) {
-    return tab == ST_TAB_HUD;
-}
-
-static void ST_DrawAction(float y, float sectionTop, const smRect_t* clip) {
-    const char* action = ST_TabAction(st.tab);
-    float bw, x;
-
-    if (!action) {
-        return;
-    }
-    bw = SM_WebButtonWidth(action);
-    if (ST_ActionOnTop(st.tab)) {
-        x = st.left + HM_CONTAINER_W - STR_BAR - STR_SECTION_PAD - SM_Len(15.0f) - bw;
-        y = sectionTop + STR_SECTION_PAD;
-    } else {
-        x = st.left + STR_SECTION_PAD + SM_Len(15.0f);
-        y += SM_Len(15.0f);
-    }
-    SM_WebButton(x, y, bw, action, qfalse, SM_Over(ST_HIT_ACTION, 0), clip);
-    SM_Hit(x, y, bw, SM_WEB_BUTTON_H, ST_HIT_ACTION, 0, clip);
 }
 
 static void ST_DrawTip(void) {
@@ -2151,8 +2703,9 @@ static void ST_DrawTip(void) {
     if (y + h > smBottom - 10) {
         y = stTipY - h - edge;
     }
-    SM_Fill(x - edge, y - edge, w + 2 * edge, h + 2 * edge, strSelectHover, NULL);
+    SM_Fill(x - edge, y - edge, w + 2 * edge, h + 2 * edge, strBorder, NULL);
     SM_Fill(x, y, w, h, strDialog, NULL);
+    SM_Fill(x, y, SM_Len(2.0f), h, smPrimary, NULL);
     for (k = 0; k < lines; k++) {
         float tb = SM_Baseline(FONT_SANS, 15, y + pad + k * STR_TEXT_LINE, STR_TEXT_LINE);
 
@@ -2161,43 +2714,64 @@ static void ST_DrawTip(void) {
 }
 
 static void ST_DrawPage(void) {
-    float frameTop, bottom, y, sectionTop, sectionH;
+    float frameX, frameY, frameW, frameH, bottom;
+    float headerTop, scrollTop;
     smRect_t clip;
     int i;
+    int group, shown;
 
     stTipRow = -1;
 
-    if (!st.fromIngame) {
+    if (st.fromIngame) {
+        UI_Theme_Backdrop(qtrue);
+    } else {
         UI_Home_Backdrop();
     }
     UI_Home_PageTop(HM_NAV_SETTINGS);
-    frameTop = HM_NAV_H;
     if (!ST_TabShown(st.tab)) {
         st.tab = ST_TAB_BASIC;
     }
 
-    st.left = UI_Home_Left();
-    st.top = frameTop;
-    bottom = UI_Home_FrameBottom() - (UI_Home_InMatch() ? 38 : 0);
-    st.view = bottom - frameTop;
+    frameX = UI_Home_Left();
+    frameY = STR_FRAME_TOP;
+    frameW = HM_CONTAINER_W;
+    bottom = UI_Home_FrameBottom() - (UI_Home_InMatch() ? 38.0f : 0.0f);
+    frameH = bottom - frameY;
+
+    stPanelX = frameX + STR_SIDE_W + STR_SIDE_GAP;
+    stPanelY = frameY;
+    stPanelW = frameW - STR_SIDE_W - STR_SIDE_GAP;
+    stPanelH = frameH;
+
+    group = ST_GroupForTab(st.tab);
+    shown = ST_GroupShownCount(group);
+    headerTop = stPanelY + STR_PANE_PAD_Y;
+    stSubY = headerTop + SM_Len(72.0f);
+    scrollTop = headerTop + (shown > 1 ? SM_Len(110.0f) : SM_Len(80.0f));
+
+    stViewX = stPanelX + STR_PANE_PAD_X;
+    stViewY = scrollTop;
+    stViewW = stPanelW - 2.0f * STR_PANE_PAD_X;
+    stViewH = stPanelY + stPanelH - STR_PANE_PAD_Y - stViewY;
+    st.left = stViewX;
+    st.top = stViewY;
+    st.view = stViewH;
+
     ST_Layout();
-    st.listTop = frameTop + STR_TITLE_H + STR_NAV_H + STR_NAV_GAP + STR_SECTION_PAD;
-    sectionH = st.listBottom + 2 * STR_SECTION_PAD +
-               (ST_TabAction(st.tab) && !ST_ActionOnTop(st.tab) ? 2 * SM_Len(15.0f) + SM_WEB_BUTTON_H : 0);
-    st.content = STR_TITLE_H + STR_NAV_H + STR_NAV_GAP + sectionH;
+    st.listTop = stViewY;
+    st.content = st.listBottom + 2.0f * STR_SECTION_PAD + SM_Len(8.0f);
     st.scroll[st.tab] = ST_ClampScroll(st.scroll[st.tab]);
 
-    clip = SM_R(st.left, frameTop, HM_CONTAINER_W, st.view);
-    y = frameTop - st.scroll[st.tab];
-    ST_DrawHeader(y, &clip);
-    sectionTop = y + STR_TITLE_H + STR_NAV_H + STR_NAV_GAP;
-    SM_Fill(st.left, sectionTop, HM_CONTAINER_W - STR_BAR, sectionH, strBlack80, &clip);
+    ST_DrawSideNav(frameX, frameY, STR_SIDE_W, frameH);
+    UI_Theme_Panel(stPanelX, stPanelY, stPanelW, stPanelH, NULL);
+    ST_DrawPaneHeader();
 
+    clip = SM_R(stViewX, stViewY, stViewW, stViewH);
     if (st.crosshairPreviewRow >= 0) {
         int preview = st.crosshairPreviewRow;
         float previewY = ST_RowY(preview);
         float previewH = stLayout[preview].h;
-        float previewTop = frameTop + STR_SECTION_PAD;
+        float previewTop = stViewY + STR_SECTION_PAD;
 
         ST_DrawCrosshairPanel(stLayout[preview].x, MAX(previewY, previewTop), stLayout[preview].w, previewH, &clip);
         if (previewY <= previewTop) {
@@ -2218,7 +2792,6 @@ static void ST_DrawPage(void) {
         }
         ST_DrawRow(i, ry, &clip);
     }
-    ST_DrawAction(st.listTop + st.listBottom - st.scroll[st.tab], sectionTop, &clip);
 
     if (st.tab == ST_TAB_TEAM) {
         int k;
@@ -2234,7 +2807,7 @@ static void ST_DrawPage(void) {
     }
 
     if (st.content > st.view) {
-        ST_DrawScrollbar(st.left + HM_CONTAINER_W - STR_BAR);
+        ST_DrawScrollbar(stViewX + stViewW - STR_BAR);
     }
 }
 
@@ -2274,7 +2847,7 @@ static void ST_DrawBindDialog(void) {
 
     for (k = 0; k < 2; k++) {
         SM_Text(c.x + SM_Center(c.w, SM_Advance(FONT_SANS, 21.3333f, notes[k], -1)),
-                SM_Baseline(FONT_SANS, 21.3333f, y, noteLine), FONT_SANS, 21.3333f, smText, notes[k], -1, qfalse);
+                SM_Baseline(FONT_SANS, 21.3333f, y, noteLine), FONT_SANS, 21.3333f, smTextSoft, notes[k], -1, qfalse);
         y += noteLine;
     }
 }
@@ -2285,14 +2858,32 @@ static void ST_OpenSelect(int i) {
 
     st.select = i;
     st.selectScroll = 0;
+    if (cv->widget == ST_AUDIODEVICE) {
+        ST_RefreshAudioDevices();
+    }
+    if (ST_IsRefreshCvar(cv)) {
+        ST_RefreshDisplayRates();
+    }
     if (cv->widget == ST_PALETTE) {
         chosen = atoi(st.values[i]) - 1;
     } else if (cv->widget == ST_CROSSHAIR) {
         chosen = atoi(st.values[i]);
-    } else {
-        for (k = 0; k < cv->numOptions; k++) {
-            if (!Q_stricmp(cv->options[k].value, st.values[i])) {
+    } else if (cv->widget == ST_AUDIODEVICE) {
+        const char* value = st.values[i][0] ? st.values[i] : "default";
+        int count = ST_AudioDeviceOptionCount();
+
+        for (k = 0; k < count; k++) {
+            if (!Q_stricmp(ST_OptionValue(i, k), value)) {
                 chosen = k;
+            }
+        }
+    } else {
+        int count = ST_OptionCount(i);
+
+        for (k = 0; k < count; k++) {
+            if (!Q_stricmp(ST_OptionValue(i, k), st.values[i])) {
+                chosen = k;
+                break;
             }
         }
     }
@@ -2483,7 +3074,15 @@ static void ST_Click(void) {
                 ST_Set(st.select, va("%i", index));
             } else if (stCvars[st.select].widget == ST_PALETTE) {
                 ST_Set(st.select, va("%i", index + 1));
-            } else {
+            } else if (stCvars[st.select].widget == ST_AUDIODEVICE) {
+                if (index >= 0 && index < ST_AudioDeviceOptionCount()) {
+                    ST_Set(st.select, ST_OptionValue(st.select, index));
+                }
+            } else if (ST_IsRefreshCvar(&stCvars[st.select])) {
+                if (index >= 0 && index < ST_OptionCount(st.select)) {
+                    ST_Set(st.select, ST_OptionValue(st.select, index));
+                }
+            } else if (index >= 0 && index < stCvars[st.select].numOptions) {
                 ST_Set(st.select, stCvars[st.select].options[index].value);
             }
             st.select = -1;
@@ -2533,6 +3132,12 @@ static void ST_Click(void) {
             st.tab = index;
             ST_ClosePopups();
             break;
+        case ST_HIT_GROUP:
+            if (ST_GroupForTab(st.tab) != index) {
+                st.tab = ST_GroupFirstShown(index);
+            }
+            ST_ClosePopups();
+            break;
         case ST_HIT_ACTION:
             ST_DoTabAction(st.tab);
             break;
@@ -2568,8 +3173,13 @@ static void ST_Click(void) {
             break;
         case ST_HIT_RESET:
             if (stCvars[index].cvar) {
-                trap_Cvar_Reset(stCvars[index].cvar);
-                ST_ReadAll();
+                if (!Q_stricmp(stCvars[index].cvar, "r_videoPreset")) {
+                    ST_ApplyVideoPreset(0);
+                } else {
+                    trap_Cvar_Reset(stCvars[index].cvar);
+                    ST_ReadAll();
+                    ST_ReadVideoPresetRow();
+                }
             }
             break;
         case ST_HIT_RGB:
@@ -2850,7 +3460,7 @@ void UI_Settings_Open(void) {
     itemDef_t* item;
 
     if (!st.loaded) {
-        st.tab = ST_TAB_BASIC;
+        st.tab = ST_TAB_GAME;
         st.previewYaw[0] = 150;
         st.previewYaw[1] = 210;
         st.loaded = qtrue;
@@ -2863,6 +3473,8 @@ void UI_Settings_Open(void) {
     st.model = -1;
     st.previewDrag = -1;
     st.scrollDrag = qfalse;
+    ST_RefreshAudioDevices();
+    ST_RefreshDisplayRates();
     ST_ReadAll();
 
     if (!st.fromIngame) {

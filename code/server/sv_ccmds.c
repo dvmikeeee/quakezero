@@ -110,28 +110,69 @@ static client_t* SV_GetPlayerByNum(void) {
     return cl;
 }
 
+static qboolean SV_IsRulesetName(const char* name) {
+    return (qboolean)(!Q_stricmp(name, "ql") || !Q_stricmp(name, "qc"));
+}
+
+static void SV_MapUsage(const char* cmd) {
+    Com_Printf("%s <map> <factory> [ql|qc]\n", cmd);
+    SV_PrintValidFactories();
+}
+
 static void SV_Map_f(void) {
     char cmd[1024];
     char* map;
+    const char* factoryArg;
     const char* factoryName;
+    const char* rulesetArg = NULL;
+    char requestedRuleset[16] = "";
+    char previousRuleset[16] = "";
     factory_t* factory;
     const arenaInfo_t* arena;
-    qboolean isMap, hidden;
+    qboolean isMap, hidden, preserveRuleset = qfalse;
     char expanded[MAX_QPATH];
     char mapname[MAX_QPATH];
+    int argc;
 
+    argc = Cmd_Argc();
     map = Cmd_Argv(1);
-    factoryName = Cmd_Argv(2);
+    factoryArg = Cmd_Argv(2);
     Q_strncpyz(cmd, Cmd_Argv(0), sizeof(cmd));
+    if (!map || !map[0]) {
+        SV_MapUsage(cmd);
+        return;
+    }
     Q_strncpyz(mapname, map, sizeof(mapname));
-    if (!map) {
+
+    if (argc < 2 || argc > 4) {
+        SV_MapUsage(cmd);
+        return;
+    }
+    if (argc == 2 && !svs.factory) {
+        SV_MapUsage(cmd);
         return;
     }
 
-    if (Cmd_Argc() < 3 - (svs.factory != NULL)) {
-        Com_Printf("%s (map) (factory)\n", Cmd_Argv(0));
-        SV_PrintValidFactories();
-        return;
+    factoryName = factoryArg;
+    if (argc == 2) {
+        factoryName = svs.factory ? svs.factory->id : "";
+        preserveRuleset = qtrue;
+    } else if (argc == 3 && SV_IsRulesetName(factoryArg)) {
+        /* Convenience form: map <map> ql|qc keeps the current factory. */
+        rulesetArg = factoryArg;
+        factoryName = svs.factory ? svs.factory->id : "ffa";
+    } else if (argc == 3) {
+        factoryName = factoryArg;
+    } else if (argc == 4) {
+        if (!SV_IsRulesetName(Cmd_Argv(3))) {
+            SV_MapUsage(cmd);
+            return;
+        }
+        factoryName = factoryArg;
+        rulesetArg = Cmd_Argv(3);
+    }
+    if (!factoryName) {
+        factoryName = "";
     }
 
     Com_sprintf(expanded, sizeof(expanded), "maps/%s.bsp", map);
@@ -148,14 +189,15 @@ static void SV_Map_f(void) {
         factory = svs.factory;
     }
 
-    if (svs.factory && svs.factory->id[0] == '_' && !factoryName[0]) {
+    hidden = qfalse;
+    if (factoryArg[0] == '_') {
         hidden = qtrue;
-    } else {
-        hidden = factoryName[0] == '_';
+    } else if (svs.factory && svs.factory->id[0] == '_' &&
+               (argc == 2 || (argc == 3 && SV_IsRulesetName(factoryArg)))) {
+        hidden = qtrue;
     }
     if (hidden && sv_serverType->integer > 0) {
-        Com_Printf("%s (map) (factory)\n", Cmd_Argv(0));
-        SV_PrintValidFactories();
+        SV_MapUsage(cmd);
         return;
     }
 
@@ -165,12 +207,24 @@ static void SV_Map_f(void) {
     }
 
     arena = SV_FindArena(mapname);
-    if (arena && isMap && !arena->gametypes[factory->basegt] && factoryName[0] != '_') {
+    if (arena && isMap && !arena->gametypes[factory->basegt] && factoryArg[0] != '_' &&
+        factory->basegt != GT_WIPEOUT && factory->basegt != GT_SLIPGATE) {
         Com_Printf("Map not supported for this gametype.\n");
         return;
     }
 
-    SV_ApplyFactory(factory);
+    Q_strncpyz(previousRuleset, SV_GetRuleset(), sizeof(previousRuleset));
+    if (rulesetArg) {
+        Q_strncpyz(requestedRuleset, rulesetArg, sizeof(requestedRuleset));
+    } else if (preserveRuleset) {
+        Q_strncpyz(requestedRuleset, previousRuleset, sizeof(requestedRuleset));
+    }
+
+    SV_ClearRuleset();
+    SV_ApplyFactory(factory, (qboolean)(previousRuleset[0] || requestedRuleset[0]));
+    if (requestedRuleset[0]) {
+        SV_ApplyRuleset(requestedRuleset);
+    }
 
     Cvar_Get("g_gametype", "0", CVAR_SERVERINFO | CVAR_LATCH);
     Cvar_Get("g_ammoPack", "0", CVAR_LATCH);

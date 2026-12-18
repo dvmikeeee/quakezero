@@ -206,6 +206,8 @@ spawn_t spawns[] = {
     {"info_null", SP_info_null},
     {"info_notnull", SP_info_notnull},
     {"info_camp", SP_info_camp},
+    {"slipgate", SP_slipgate},
+    {"target_slipgate", SP_target_slipgate},
 
     {"func_plat", SP_func_plat},
     {"func_button", SP_func_button},

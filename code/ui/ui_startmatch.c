@@ -46,6 +46,8 @@ static const smGametype_t smGametypes[] = {
     {GT_DOMINATION, "Domination", "dom", "chemicalreaction", "dom"},
     {GT_AD, "Attack & Defend", "ad", "stonekeep", "ad"},
     {GT_RR, "Red Rover", "rr", "devilish", "rr"},
+    {GT_WIPEOUT, "Wipeout", "wipeout", "repent", "wipeout"},
+    {GT_SLIPGATE, "Slipgate", "slipgate", "stonekeep", "slipgate"},
 };
 
 #define SM_NUM_GAMETYPES ((int)ARRAY_LEN(smGametypes))
@@ -64,6 +66,7 @@ static const smOption_t smMapPools[] = {
     {"Mixed", "mappool.txt"}, {"Clan Arena", "mappool_ca.txt"}, {"Capture the Flag", "mappool_ctf.txt"},
     {"Duel", "mappool_duel.txt"}, {"Free For All", "mappool_ffa.txt"}, {"Race", "mappool_race.txt"},
     {"Team Deathmatch", "mappool_tdm.txt"}};
+static const smOption_t smPresets[] = {{"Classic", "0"}, {"Live Champions", "1"}};
 
 typedef enum { SM_INPUT, SM_SELECT, SM_RANGE } smWidget_t;
 
@@ -80,6 +83,7 @@ typedef struct {
 enum {
     SM_HOSTNAME,
     SM_SERVERTYPE,
+    SM_PRESET,
     SM_MAXCLIENTS,
     SM_MINPLAYERS,
     SM_SKILL,
@@ -93,6 +97,7 @@ enum {
 static const smCvar_t smCvars[SM_NUM_CVARS] = {
     {"sv_hostname", "Match Name", SM_INPUT, 0, 0, 0, 0, NULL, 0},
     {"sv_servertype", "Match Type", SM_SELECT, 0, 0, 0, 0, smServerTypes, (int)ARRAY_LEN(smServerTypes)},
+    {"qz_serverMode", "Game Rules", SM_SELECT, 0, 0, 0, 0, smPresets, (int)ARRAY_LEN(smPresets)},
     {"sv_maxclients", "Maximum Players", SM_RANGE, 1, 24, 1, 0, NULL, 0},
     {"bot_minplayers", "Minimum Players", SM_RANGE, 0, 8, 1, 0, NULL, 0},
     {"g_spskill", "Bot Skill", SM_SELECT, 0, 0, 0, 0, smSkills, (int)ARRAY_LEN(smSkills)},
@@ -221,6 +226,8 @@ static void SM_LoadFactories(void) {
     }
 }
 
+static qboolean smArenasLoaded;
+
 static void SM_LoadArenas(void) {
     char sysname[64], bits[16];
     int count = trap_Arena_Count();
@@ -247,6 +254,13 @@ static void SM_LoadArenas(void) {
         trap_Arena_Value(i, "name", a->name, sizeof(a->name));
         trap_Arena_Value(i, "gametypes", bits, sizeof(bits));
         a->gametypes = atoi(bits);
+    }
+}
+
+static void SM_EnsureArenas(void) {
+    if (!smArenasLoaded) {
+        SM_LoadArenas();
+        smArenasLoaded = qtrue;
     }
 }
 
@@ -299,10 +313,29 @@ static const smGametype_t* SM_Gametype(int gametype) {
     return &smUnknownGametype;
 }
 
-static qboolean SM_Supports(const char* map, int gametype) {
-    const smArena_t* arena = SM_Arena(map);
+static qboolean SM_ArenaSupports(const smArena_t* arena, int gametype) {
+    int fallbackBits;
 
-    return arena && gametype >= 0 && gametype < 31 && (arena->gametypes & (1 << gametype));
+    if (!arena || gametype < 0 || gametype >= 31) {
+        return qfalse;
+    }
+    if (arena->gametypes & (1 << gametype)) {
+        return qtrue;
+    }
+    /* New modes have no native arena tags in the classic arena files:
+       reuse Clan Arena / TDM maps as a playable fallback pool. */
+    if (gametype == GT_WIPEOUT || gametype == GT_SLIPGATE) {
+        fallbackBits = (1 << GT_CA) | (1 << GT_TEAM);
+        if (arena->gametypes & fallbackBits) {
+            return qtrue;
+        }
+        return qtrue;
+    }
+    return qfalse;
+}
+
+static qboolean SM_Supports(const char* map, int gametype) {
+    return SM_ArenaSupports(SM_Arena(map), gametype);
 }
 
 static qhandle_t SM_GametypeIcon(const smGametype_t* gt, qboolean large) {
@@ -313,6 +346,12 @@ static qhandle_t SM_GametypeIcon(const smGametype_t* gt, qboolean large) {
     }
     if (!smIcons[i][large]) {
         smIcons[i][large] = trap_R_RegisterShaderNoMip(va("webui/img/gametype/%s/%s.png", large ? "xl" : "sm", gt->name));
+        if (!smIcons[i][large] && gt->gametype == GT_WIPEOUT) {
+            smIcons[i][large] = trap_R_RegisterShaderNoMip(va("webui/img/gametype/%s/ca.png", large ? "xl" : "sm"));
+        }
+        if (!smIcons[i][large] && gt->gametype == GT_SLIPGATE) {
+            smIcons[i][large] = trap_R_RegisterShaderNoMip(va("webui/img/gametype/%s/ad.png", large ? "xl" : "sm"));
+        }
     }
     return smIcons[i][large];
 }
@@ -332,6 +371,50 @@ static qhandle_t SM_Preview(smArena_t* arena, const char* map) {
         arena->previewTried = qtrue;
     }
     return shot ? shot : smDefaultPreview;
+}
+
+/* map lists for other screens (e.g. the Spawn Trainer) come from the same
+   arena files the Start Match screen uses, filtered by game type */
+int UI_SM_MapCount(int gametype) {
+    int i, n = 0;
+
+    SM_EnsureArenas();
+    for (i = 0; i < smNumArenas; i++) {
+        if (SM_ArenaSupports(&smArenas[i], gametype)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+static smArena_t* SM_MapAt(int gametype, int index) {
+    int i, n = 0;
+
+    SM_EnsureArenas();
+    if (index < 0) {
+        return NULL;
+    }
+    for (i = 0; i < smNumArenas; i++) {
+        if (!SM_ArenaSupports(&smArenas[i], gametype)) {
+            continue;
+        }
+        if (n++ == index) {
+            return &smArenas[i];
+        }
+    }
+    return NULL;
+}
+
+const char* UI_SM_MapName(int gametype, int index) {
+    smArena_t* arena = SM_MapAt(gametype, index);
+
+    return arena ? arena->sysname : "";
+}
+
+qhandle_t UI_SM_MapShot(int gametype, int index) {
+    smArena_t* arena = SM_MapAt(gametype, index);
+
+    return arena ? SM_Preview(arena, arena->sysname) : 0;
 }
 
 static qhandle_t SM_Levelshot(const char* map) {
@@ -421,8 +504,17 @@ static void SM_CancelMaps(void) {
     sm.dialog = SM_DIALOG_NONE;
 }
 
+static qboolean SM_Equals(const char* value, float n);
+static const char* SM_Value(int i);
+
 static void SM_Launch(void) {
-    trap_Cmd_ExecuteText(EXEC_APPEND, va("map %s %s\n", sm.selectedMap, sm.selectedFactory));
+    qboolean champions = (qboolean)SM_Equals(SM_Value(SM_PRESET), 1);
+    const char* ruleset = champions ? "qc" : "ql";
+
+    trap_Cvar_Set("g_champions", champions ? "1" : "0");
+    trap_Cvar_Set("g_characterAbilities", champions ? "1" : "0");
+    trap_Cvar_Set("g_ranked", "0");
+    trap_Cmd_ExecuteText(EXEC_APPEND, va("map %s %s %s\n", sm.selectedMap, sm.selectedFactory, ruleset));
 }
 
 static char SM_FilterChar(int k) {
@@ -448,7 +540,8 @@ static void SM_BuildMapList(void) {
     for (i = 0; i < smNumArenas; i++) {
         const smArena_t* a = &smArenas[i];
 
-        if (sm.selectedGametype < 0 || sm.selectedGametype >= 31 || !(a->gametypes & (1 << sm.selectedGametype))) {
+        if (sm.selectedGametype < 0 || sm.selectedGametype >= 31 ||
+            !SM_ArenaSupports(a, sm.selectedGametype)) {
             continue;
         }
         if (sm.filter && SM_Upper(a->name[0]) != sm.filter) {
@@ -627,29 +720,43 @@ static void SM_FormatRange(int i, float value, char* buf, int size) {
 #define SM_ROW_PAD SM_Len(7.5f)
 #define SM_TEXT_LINE SM_LineHeight(15.0f, 1.6f)
 
-static const vec4_t smrCard = SM_RGB(44, 41, 41);
-static const vec4_t smrCardHover = SM_RGB(60, 57, 57);
-static const vec4_t smrRowOdd = SM_RGB(36, 33, 33);
-static const vec4_t smrRowEven = SM_RGB(28, 25, 25);
-static const vec4_t smrYellow = SM_RGB(247, 209, 0);
-static const vec4_t smrSelect = SM_RGB(51, 51, 51);
-static const vec4_t smrSelectHover = SM_RGB(68, 68, 68);
-static const vec4_t smrSelectValue = SM_RGB(204, 204, 204);
-static const vec4_t smrPlaceholder = SM_RGB(170, 170, 170);
-static const vec4_t smrOption = SM_RGB(187, 187, 187);
-static const vec4_t smrOptionFocus = SM_RGB(34, 34, 34);
-static const vec4_t smrInput = SM_RGB(15, 15, 15);
-static const vec4_t smrInputBorder = SM_RGB(51, 51, 51);
-static const vec4_t smrRange = SM_RGB(34, 34, 34);
-static const vec4_t smrRangeHover = SM_RGB(68, 68, 68);
-static const vec4_t smrLink = SM_RGB(30, 174, 219);
-static const vec4_t smrLinkHover = SM_RGB(15, 160, 206);
-static const vec4_t smrLaunch = SM_RGB(61, 61, 61);
-static const vec4_t smrLaunchHover = SM_RGB(93, 93, 93);
-static const vec4_t smrDialog = SM_RGB(30, 30, 30);
-static const vec4_t smrBlack80 = {0, 0, 0, 0.8f};
-static const vec4_t smrThumb = SM_RGB(51, 51, 51);
-static const vec4_t smrThumbHover = SM_RGB(153, 153, 153);
+static const vec4_t smrCard = {0.030f, 0.040f, 0.055f, 0.54f};
+static const vec4_t smrCardHover = {0.066f, 0.086f, 0.114f, 0.72f};
+static const vec4_t smrRowOdd = {0.50f, 0.62f, 0.80f, 0.015f};
+static const vec4_t smrRowEven = {0.50f, 0.62f, 0.80f, 0.040f};
+static const vec4_t smrYellow = SM_RGB(124, 190, 255);
+static const vec4_t smrSelect = {0.030f, 0.040f, 0.055f, 0.78f};
+static const vec4_t smrSelectHover = {0.055f, 0.072f, 0.098f, 0.90f};
+static const vec4_t smrSelectValue = SM_RGB(234, 239, 246);
+static const vec4_t smrPlaceholder = SM_RGB(128, 140, 158);
+static const vec4_t smrOption = SM_RGB(194, 203, 216);
+static const vec4_t smrOptionFocus = {0.42f, 0.58f, 0.78f, 0.14f};
+static const vec4_t smrInput = {0.025f, 0.034f, 0.048f, 0.84f};
+static const vec4_t smrInputBorder = {0.22f, 0.28f, 0.38f, 0.68f};
+static const vec4_t smrRange = {0.040f, 0.052f, 0.070f, 0.76f};
+static const vec4_t smrRangeHover = {0.42f, 0.58f, 0.78f, 0.14f};
+static const vec4_t smrLink = SM_RGB(124, 190, 255);
+static const vec4_t smrLinkHover = SM_RGB(188, 224, 255);
+static const vec4_t smrLaunch = SM_RGB(124, 190, 255);
+static const vec4_t smrLaunchHover = SM_RGB(158, 210, 255);
+static const vec4_t smrDialog = {0.032f, 0.042f, 0.058f, 0.97f};
+static const vec4_t smrBlack80 = {0.0f, 0.0f, 0.0f, 0.62f};
+static const vec4_t smrThumb = {0.35f, 0.45f, 0.58f, 0.62f};
+static const vec4_t smrThumbHover = {0.49f, 0.75f, 1.0f, 0.92f};
+static const vec4_t smrOnAccent = {0.030f, 0.050f, 0.080f, 1.0f};
+
+static void SM_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 static struct {
     float x;
@@ -685,8 +792,14 @@ static float SM_DrawCardBack(float x, float y, float w, const char* title, float
     float gap = SM_Len(12.0f);
     int room = SM_Px(h - 2 * SM_CARD_PAD) - SM_Px(line + gap + content);
     float top = y + SM_CARD_PAD + (room > 0 ? room / 2 : 0) / smScale;
+    float hf = SM_Hover(hit, 0);
+    vec4_t fill;
+    vec4_t borderColor;
 
-    SM_Fill(x, y, w, h, SM_Over(hit, 0) ? smrCardHover : smrCard, NULL);
+    SM_MixColor(fill, smrCard, smrCardHover, hf);
+    SM_MixColor(borderColor, smBorder, smrYellow, 0.35f * hf);
+    SM_Fill(x, y, w, h, fill, NULL);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), borderColor, NULL);
     SM_SetSpacing(SM_SPACING_H1);
     SM_Text(x + SM_CARD_PAD, SM_Baseline(FONT_SANS, 24, top, line), FONT_SANS, 24, smrYellow, title, -1, qfalse);
     SM_SetSpacing(0);
@@ -748,7 +861,7 @@ static void SM_DrawInput(int i, float x, float y) {
     qboolean editing = sm.edit == i;
 
     SM_Fill(x, y, w, h, smrInput, NULL);
-    SM_Border(x, y, w, h, 1, smrInputBorder, NULL);
+    SM_Border(x, y, w, h, 1, editing ? smrYellow : smrInputBorder, NULL);
     if (editing) {
         if (sm.editCursor > len) {
             sm.editCursor = len;
@@ -800,6 +913,7 @@ static void SM_DrawSelect(int i, float x, float y) {
         }
     }
     SM_Fill(x, y, w, h, SM_Over(SM_HIT_SELECT, i) ? smrSelectHover : smrSelect, NULL);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), SM_Over(SM_HIT_SELECT, i) ? smrYellow : smrInputBorder, NULL);
     SM_Text(x + SM_Len(10.0f), SM_Baseline(FONT_SANS, 15, y + SM_Len(8.0f), SM_TEXT_LINE), FONT_SANS, 15,
             chosen ? smrSelectValue : smrPlaceholder, label, SM_Fit(FONT_SANS, 15, label, room), qfalse);
     SM_SelectArrow(x + w, y + SM_Len(18.0f), open);
@@ -925,16 +1039,43 @@ static void SM_DrawLaunch(float y) {
     float h = 2 * pad + line;
     float x = smL.x + SM_Center(smL.width, w);
     qboolean over = SM_Over(SM_HIT_LAUNCH, 0);
+    float hf = SM_Hover(SM_HIT_LAUNCH, 0);
     float tw = SM_SpacedWidth(FONT_SANS, SM_CARD_FONT, "Launch Match", 1.0f, qtrue);
+    float arrowSize = SM_CARD_FONT;
+    float arrowW = SM_IconWidth(arrowSize, SM_FA_PLAY);
+    float gap = SM_Len(10.0f);
+    float total = tw + gap + arrowW;
+    float textX = x + pad + SM_Center(w - 2 * pad, total);
+    float base = SM_Baseline(FONT_SANS, SM_CARD_FONT, y + pad, line);
+    vec4_t fill;
 
-    SM_Fill(x, y, w, h, over ? smrLaunchHover : smrLaunch, NULL);
-    SM_SpacedText(x + pad + SM_Center(w - 2 * pad, tw), SM_Baseline(FONT_SANS, SM_CARD_FONT, y + pad, line), FONT_SANS,
-                  SM_CARD_FONT, over ? smrYellow : smText, "Launch Match", 1.0f, qtrue);
+    (void)over;
+    if (hf > 0.01f) {
+        vec4_t glow = {smrYellow[0], smrYellow[1], smrYellow[2], 0.28f * hf};
+
+        SM_Border(x - SM_Len(3.0f), y - SM_Len(3.0f), w + SM_Len(6.0f), h + SM_Len(6.0f), SM_LenBorder(1.0f), glow,
+                  NULL);
+    }
+    SM_MixColor(fill, smrLaunch, smrLaunchHover, hf);
+    SM_Fill(x, y, w, h, fill, NULL);
+    if (hf > 0.01f) {
+        smRect_t btnClip = SM_R(x, y, w, h);
+        float bandW = SM_Len(46.0f);
+        float phase = SM_AnimTime() * 0.42f;
+        vec4_t sheen = {1.0f, 1.0f, 1.0f, 0.16f * hf};
+        float sx;
+
+        phase = phase - floor(phase);
+        sx = x - bandW + (w + 2.0f * bandW) * phase;
+        SM_Fill(sx, y, bandW, h, sheen, &btnClip);
+    }
+    SM_SpacedText(textX, base, FONT_SANS, SM_CARD_FONT, smrOnAccent, "Launch Match", 1.0f, qtrue);
+    SM_Icon(textX + tw + gap + SM_Len(4.0f) * hf, SM_IconBaseline(arrowSize, y + pad, line), arrowSize,
+            smrOnAccent, SM_FA_PLAY);
     SM_Hit(x, y, w, h, SM_HIT_LAUNCH, 0, NULL);
 }
 
 static void SM_DrawPage(void) {
-    float page = UI_Home_Left();
     float top = HM_NAV_H, bottom = UI_Home_FrameBottom();
     float step = SM_Len(SM_CARD_H) + SM_Len(SM_CARD_FONT);
     float y, listY;
@@ -945,7 +1086,6 @@ static void SM_DrawPage(void) {
     UI_Home_PageTop(HM_NAV_PLAY);
     SM_Layout();
 
-    SM_Fill(page, top, HM_CONTAINER_W, bottom - top, smrBlack80, NULL);
     SM_SetSpacing(SM_SPACING_H1);
     SM_Text(smL.x + SM_Len(6.4f), SM_Baseline(FONT_DEFAULT, 32, top + SM_H1_PAD, SM_H1_LINE), FONT_DEFAULT, 32, smText,
             "Start Match", -1, qfalse);
@@ -965,6 +1105,16 @@ static void SM_DrawPage(void) {
     }
 
     y += 2 * step > listY - y ? 2 * step : listY - y;
+    if (SM_Equals(SM_Value(SM_PRESET), 1)) {
+        SM_Text(smL.x + SM_Len(2.0f), y + SM_Len(4.0f), FONT_SANS, 11.0f, smrPlaceholder,
+                "Live Champions: QC ruleset (champions, abilities, passives and movement physics enabled).", -1,
+                qfalse);
+        y += SM_Len(16.0f);
+    } else {
+        SM_Text(smL.x + SM_Len(2.0f), y + SM_Len(4.0f), FONT_SANS, 11.0f, smrPlaceholder,
+                "Classic: QL ruleset (champions, abilities and QC movement extensions disabled).", -1, qfalse);
+        y += SM_Len(16.0f);
+    }
     SM_DrawLaunch(y + SM_Len(15.0f) + SM_Len(5.3333f));
 }
 
@@ -1017,7 +1167,9 @@ static smRect_t SM_DrawDialog(float height, qhandle_t background) {
 
         SM_Pic(0, top + (height - shotH) * 0.5f, smVW, shotH, background, &band);
     }
-    SM_Fill(cx, top, cw, height, smrBlack80, NULL);
+    SM_Fill(cx - SM_LenBorder(1.0f), top - SM_LenBorder(1.0f), cw + 2 * SM_LenBorder(1.0f),
+            height + 2 * SM_LenBorder(1.0f), smBorder, NULL);
+    SM_Fill(cx, top, cw, height, smrDialog, NULL);
     return SM_R(cx + 15, top + 15, cw - 30, height - 30);
 }
 
@@ -1447,8 +1599,9 @@ static void SM_Load(void) {
     if (sm.loaded) {
         return;
     }
+    trap_Cvar_Create("qz_serverMode", "1", CVAR_ARCHIVE);
     SM_LoadFactories();
-    SM_LoadArenas();
+    SM_EnsureArenas();
     SM_Defaults();
     sm.edit = -1;
     sm.select = -1;

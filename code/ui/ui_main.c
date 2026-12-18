@@ -95,7 +95,7 @@ static const char *monthAbbrev[] = {
 
 static serverFilter_t serverFilters[] = {
     { "All",                   "" },
-    { "Quake Live",            "" },
+    { "IRON VEIL",            "" },
     { "Team Arena",            "missionpack" },
     { "Rocket Arena",          "arena" },
     { "Alliance",              "alliance20" },
@@ -1437,6 +1437,8 @@ static void UI_DrawServerSettings(rectDef_t *rect, float scale, vec4_t color, in
         "Domination",
         "Attack and Defend",
         "Red Rover",
+        "Wipeout",
+        "Slipgate",
     };
     char serverinfo[MAX_INFO_STRING];
     char pmoveinfo[MAX_INFO_STRING];
@@ -1458,7 +1460,7 @@ static void UI_DrawServerSettings(rectDef_t *rect, float scale, vec4_t color, in
     x = rect->x;
     y = rect->y;
 
-    s = ((unsigned int)gametype <= 12u) ? gametypeNames[gametype] : "Unknown Gametype";
+    s = ((unsigned int)gametype < ARRAY_LEN(gametypeNames)) ? gametypeNames[gametype] : "Unknown Gametype";
     Text_Paint(x, y, scale, color, s, 0, 0, textStyle);
     y += 12.0f;
 
@@ -1487,9 +1489,12 @@ static void UI_DrawServerSettings(rectDef_t *rect, float scale, vec4_t color, in
     if (col > 7) { col = 0; x += 110.0f; y -= 84.0f; }
 
     switch (gametype) {
-    case 4: case 9: case 11: case 12:
-        if (gametype < 10 || gametype > 11) {
-            Text_Paint(x, y, scale, color, va("Round Limit: %i", atoi(Info_ValueForKey(serverinfo, "roundlimit"))), 0, 0, textStyle);
+    case 4: case 9: case 11: case 12: case 13: case 14:
+        if (gametype != 10 && gametype != 11) {
+            Text_Paint(x, y, scale, color,
+                       va("%s: %i", gametype == 14 ? "Win Limit" : "Round Limit",
+                          atoi(Info_ValueForKey(serverinfo, gametype == 14 ? "slipgate_winLimit" : "roundlimit"))),
+                       0, 0, textStyle);
             y += 12.0f;
             col++;
         }
@@ -1973,6 +1978,8 @@ static qboolean UI_IsWebPage(int ownerDraw) {
         case UI_TRAINING:
         case UI_STATS:
         case UI_MATCHES:
+        case UI_RANKED:
+        case UI_CHAMPIONS:
         case UI_LEGAL:
             return qtrue;
         default:
@@ -2128,6 +2135,15 @@ static void UI_OwnerDraw(float x, float y, float w, float h, float text_x, float
             break;
         case UI_MATCHES:
             UI_Matches_Paint();
+            break;
+        case UI_RANKED:
+            UI_Ranked_Paint();
+            break;
+        case UI_INGAME_NOVA:
+            UI_Ingame_Paint();
+            break;
+        case UI_CHAMPIONS:
+            UI_Champion_Paint();
             break;
         case UI_LEGAL:
             UI_Legal_Paint();
@@ -2672,6 +2688,12 @@ static qboolean UI_OwnerDrawHandleKey(int ownerDraw, int flags, float* special, 
             return UI_Stats_HandleKey(key);
         case UI_MATCHES:
             return UI_Matches_HandleKey(key);
+        case UI_RANKED:
+            return UI_Ranked_HandleKey(key);
+        case UI_INGAME_NOVA:
+            return UI_Ingame_HandleKey(key);
+        case UI_CHAMPIONS:
+            return UI_Champion_HandleKey(key);
         case UI_LEGAL:
             return UI_Legal_HandleKey(key);
         case UI_HUDEDITOR:
@@ -2851,7 +2873,8 @@ static qboolean UI_SetNextMap(int actual, int index) {
 
 static const char* UI_DefaultFactory(int gametype) {
     static const char* factories[GT_MAX_GAME_TYPE] = {
-        "ffa", "duel", "race", "tdm", "ca", "ctf", "oneflag", "", "har", "ft", "dom", "ad", "rr"};
+        "ffa", "duel", "race", "tdm", "ca", "ctf", "oneflag", "", "har", "ft", "dom", "ad", "rr",
+        "wipeout", "slipgate"};
 
     if (gametype < 0 || gametype >= GT_MAX_GAME_TYPE) {
         return "";
@@ -3004,6 +3027,8 @@ static const char* UI_GetGameTypeString(int gametype) {
         case 10: return "dom";
         case 11: return "ad";
         case 12: return "rr";
+        case 13: return "wipeout";
+        case 14: return "slipgate";
         default: return "";
     }
 }
@@ -3021,7 +3046,7 @@ static void UI_RunMenuScript(char** args) {
             trap_Cvar_Set("cg_cameraOrbit", "0");
             trap_Cvar_Set("ui_singlePlayerActive", "0");
             trap_Cvar_SetValue("dedicated", Com_Clamp(0, 2, ui_dedicated.integer));
-            g = (int)Com_Clamp(0, GT_MAX_GAME_TYPE, uiInfo.gameTypes[ui_netGameType.integer].gtEnum);
+            g = (int)Com_Clamp(0, GT_MAX_GAME_TYPE - 1, uiInfo.gameTypes[ui_netGameType.integer].gtEnum);
             trap_Cvar_Set("g_redTeam", UI_Cvar_VariableString("ui_teamName"));
             trap_Cvar_Set("g_blueTeam", UI_Cvar_VariableString("ui_opponentName"));
             trap_Cmd_ExecuteText(EXEC_APPEND, va("wait ; wait ; map %s %s\n", uiInfo.mapList[ui_currentNetMap.integer].mapLoadName, UI_DefaultFactory(g)));
@@ -3067,7 +3092,6 @@ static void UI_RunMenuScript(char** args) {
             trap_Cmd_ExecuteText(EXEC_APPEND, "exec default.cfg\n");
             trap_Cmd_ExecuteText(EXEC_APPEND, "cvar_restart\n");
             Controls_SetDefaults();
-            trap_Cvar_Set("com_introPlayed", "1");
             trap_Cmd_ExecuteText(EXEC_APPEND, "vid_restart\n");
         } else if (Q_stricmp(name, "startMatchOpen") == 0) {
             UI_StartMatch_Open();
@@ -3081,6 +3105,12 @@ static void UI_RunMenuScript(char** args) {
             UI_Stats_Open();
         } else if (Q_stricmp(name, "matchesOpen") == 0) {
             UI_Matches_Open();
+        } else if (Q_stricmp(name, "rankedOpen") == 0) {
+            UI_Ranked_Open();
+        } else if (Q_stricmp(name, "ingameNovaOpen") == 0) {
+            UI_Ingame_Open();
+        } else if (Q_stricmp(name, "championsOpen") == 0) {
+            UI_Champion_Open();
         } else if (Q_stricmp(name, "legalOpen") == 0) {
             UI_Legal_Open();
         } else if (Q_stricmp(name, "hudEditorOpen") == 0) {
@@ -5159,8 +5189,7 @@ void _UI_SetActiveMenu(uiMenuCommand_t menu) {
                 trap_Key_SetCatcher(KEYCATCH_UI);
                 UI_BuildPlayerList();
                 Menus_CloseAll();
-                Menus_ActivateByName("ingame");
-                Menus_ActivateByName("ingame_about");
+                Menus_ActivateByName("ingame_nova");
                 return;
         }
     }
@@ -5283,35 +5312,6 @@ void Text_PaintCenter_AutoWrapped(float x, float y, float xmax, float ystep, flo
     }
 }
 
-static float uiDownloadShown;
-static int uiDownloadTime;
-
-static void UI_DrawDownloadBar(float centerPoint, float y, float frac) {
-    vec4_t shadow = {0.0f, 0.0f, 0.0f, 1.0f};
-    vec4_t back = {0.0f, 0.0f, 0.0f, 0.6f};
-    float w = 360.0f, h = 24.0f, b = 2.0f, in = 4.0f, x = centerPoint - w * 0.5f;
-    int now = uiInfo.uiDC.realTime;
-    int dt = now - uiDownloadTime;
-
-    if (frac < 0.0f) {
-        frac = 0.0f;
-    } else if (frac > 1.0f) {
-        frac = 1.0f;
-    }
-    if (frac < uiDownloadShown || dt < 0 || dt > 500) {
-        uiDownloadShown = frac;
-    } else {
-        uiDownloadShown += (frac - uiDownloadShown) * (dt >= 150 ? 1.0f : dt / 150.0f);
-    }
-    uiDownloadTime = now;
-    UI_FillRect(x + b, y + b, w, h, shadow);
-    UI_FillRect(x, y, w, h, back);
-    if (uiDownloadShown > 0.0f) {
-        UI_FillRect(x + in, y + in, (w - in * 2.0f) * uiDownloadShown, h - in * 2.0f, colorWhite);
-    }
-    _UI_DrawRect(x, y, w, h, b, colorWhite);
-}
-
 static void UI_DisplayDownloadInfo(const char* downloadName, float centerPoint, float yStart, float scale) {
     static char dlText[] = "Downloading:";
     static char etaText[] = "Estimated time left:";
@@ -5335,8 +5335,8 @@ static void UI_DisplayDownloadInfo(const char* downloadName, float centerPoint, 
 
     UI_SetColor(colorWhite);
     Text_PaintCenter(centerPoint, yStart + 112, scale, colorWhite, dlText, 0);
-    Text_PaintCenter(centerPoint, yStart + 228, scale, colorWhite, etaText, 0);
-    Text_PaintCenter(centerPoint, yStart + 284, scale, colorWhite, xferText, 0);
+    Text_PaintCenter(centerPoint, yStart + 192, scale, colorWhite, etaText, 0);
+    Text_PaintCenter(centerPoint, yStart + 248, scale, colorWhite, xferText, 0);
 
     if (downloadSize > 0) {
         s = va("%s (%d%%)", downloadName,
@@ -5346,14 +5346,13 @@ static void UI_DisplayDownloadInfo(const char* downloadName, float centerPoint, 
     }
 
     Text_PaintCenter(centerPoint, yStart + 136, scale, colorWhite, s, 0);
-    UI_DrawDownloadBar(centerPoint, yStart + 146, downloadSize > 0 ? (float)downloadCount / downloadSize : 0.0f);
 
     UI_ReadableSize(dlSizeBuf, sizeof dlSizeBuf, downloadCount);
     UI_ReadableSize(totalSizeBuf, sizeof totalSizeBuf, downloadSize);
 
     if (downloadCount < 4096 || !downloadTime) {
-        Text_PaintCenter(leftWidth, yStart + 252, scale, colorWhite, "estimating", 0);
-        Text_PaintCenter(leftWidth, yStart + 196, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
+        Text_PaintCenter(leftWidth, yStart + 216, scale, colorWhite, "estimating", 0);
+        Text_PaintCenter(leftWidth, yStart + 160, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
     } else {
         if ((uiInfo.uiDC.realTime - downloadTime) / 1000) {
             xferRate = downloadCount / ((uiInfo.uiDC.realTime - downloadTime) / 1000);
@@ -5368,19 +5367,19 @@ static void UI_DisplayDownloadInfo(const char* downloadName, float centerPoint, 
             UI_PrintTime(dlTimeBuf, sizeof dlTimeBuf,
                          (n - (((downloadCount / 1024) * n) / (downloadSize / 1024))) * 1000);
 
-            Text_PaintCenter(leftWidth, yStart + 252, scale, colorWhite, dlTimeBuf, 0);
-            Text_PaintCenter(leftWidth, yStart + 196, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
+            Text_PaintCenter(leftWidth, yStart + 216, scale, colorWhite, dlTimeBuf, 0);
+            Text_PaintCenter(leftWidth, yStart + 160, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
         } else {
-            Text_PaintCenter(leftWidth, yStart + 252, scale, colorWhite, "estimating", 0);
+            Text_PaintCenter(leftWidth, yStart + 216, scale, colorWhite, "estimating", 0);
             if (downloadSize) {
-                Text_PaintCenter(leftWidth, yStart + 196, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
+                Text_PaintCenter(leftWidth, yStart + 160, scale, colorWhite, va("(%s of %s copied)", dlSizeBuf, totalSizeBuf), 0);
             } else {
-                Text_PaintCenter(leftWidth, yStart + 196, scale, colorWhite, va("(%s copied)", dlSizeBuf), 0);
+                Text_PaintCenter(leftWidth, yStart + 160, scale, colorWhite, va("(%s copied)", dlSizeBuf), 0);
             }
         }
 
         if (xferRate) {
-            Text_PaintCenter(leftWidth, yStart + 308, scale, colorWhite, va("%s/Sec", xferRateBuf), 0);
+            Text_PaintCenter(leftWidth, yStart + 272, scale, colorWhite, va("%s/Sec", xferRateBuf), 0);
         }
     }
 }
@@ -5619,6 +5618,7 @@ vmCvar_t ui_smallFont;
 vmCvar_t ui_bigFont;
 vmCvar_t ui_findPlayer;
 vmCvar_t ui_hudFiles;
+vmCvar_t ui_hudStyle;
 vmCvar_t ui_recordSPDemo;
 vmCvar_t ui_realCaptureLimit;
 vmCvar_t ui_realWarmUp;
@@ -5730,6 +5730,7 @@ static cvarTable_t cvarTable[] = {
     {&ui_bigFont, "ui_bigFont", "0.4", CVAR_REPLICATE | CVAR_ARCHIVE},
     {&ui_findPlayer, "ui_findPlayer", "Sarge", CVAR_ARCHIVE},
     {&ui_hudFiles, "cg_hudFiles", "ui/hud.txt", CVAR_ARCHIVE},
+    {&ui_hudStyle, "cg_hudStyle", "0", CVAR_ARCHIVE},
     {&ui_recordSPDemo, "ui_recordSPDemo", "0", CVAR_ARCHIVE},
     {&ui_realWarmUp, "g_warmup", "10", CVAR_ARCHIVE},
     {&ui_realCaptureLimit, "capturelimit", "8", CVAR_NORESTART | CVAR_SERVERINFO | CVAR_ARCHIVE},

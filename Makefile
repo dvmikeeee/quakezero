@@ -382,7 +382,6 @@ ifeq ($(PLATFORM),darwin)
   endif
 
   LDFLAGS += -mmacosx-version-min=$(MACOSX_VERSION_MIN)
-  LDFLAGS += -Wl,-headerpad_max_install_names
   BASE_CFLAGS += -mmacosx-version-min=$(MACOSX_VERSION_MIN) \
                  -DMAC_OS_X_VERSION_MIN_REQUIRED=$(MAC_OS_X_VERSION_MIN_REQUIRED)
 
@@ -560,7 +559,7 @@ ifdef MINGW
       $(call bin_path, $(TOOLS_MINGW_PREFIX)-gcc))))
   endif
 
-  LIBS= -lws2_32 -lwinmm -lpsapi
+  LIBS= -lws2_32 -lwinhttp -lwinmm -lpsapi
 
   ifneq ("$(CC)", $(findstring "$(CC)", "clang" "clang++"))
     CLIENT_LDFLAGS += -mwindows
@@ -1320,6 +1319,7 @@ Q3OBJ = \
   $(B)/client/cl_keys.o \
   $(B)/client/cl_main.o \
   $(B)/client/cl_matches.o \
+  $(B)/client/cl_central.o \
   $(B)/client/cl_update.o \
   $(B)/client/tweetnacl.o \
   $(B)/client/cl_net_chan.o \
@@ -1379,6 +1379,7 @@ Q3OBJ = \
   $(B)/client/sv_init.o \
   $(B)/client/sv_main.o \
   $(B)/client/sv_net_chan.o \
+  $(B)/client/sv_rulesets.o \
   $(B)/client/sv_snapshot.o \
   $(B)/client/sv_steamstats.o \
   $(B)/client/sv_world.o \
@@ -1430,7 +1431,7 @@ Q3OBJ = \
 ifdef MINGW
   Q3OBJ += \
     $(B)/client/con_passive.o \
-    $(B)/client/win_snd.o
+    $(B)/client/sdl_snd.o
 else
 ifeq ($(PLATFORM),emscripten)
   Q3OBJ += \
@@ -2066,10 +2067,13 @@ Q3CGOBJ_ = \
   $(B)/$(BASEGAME)/cgame/bg_pmove.o \
   $(B)/$(BASEGAME)/cgame/bg_slidemove.o \
   $(B)/$(BASEGAME)/cgame/cg_consolecmds.o \
+  $(B)/$(BASEGAME)/cgame/cg_championmenu.o \
   $(B)/$(BASEGAME)/cgame/cg_newdraw.o \
   $(B)/$(BASEGAME)/ui/ui_huddoc.o \
   $(B)/$(BASEGAME)/cgame/cg_hudedit.o \
   $(B)/$(BASEGAME)/cgame/cg_draw.o \
+  $(B)/$(BASEGAME)/cgame/cg_spawnpeek.o \
+  $(B)/$(BASEGAME)/cgame/cg_ironhud.o \
   $(B)/$(BASEGAME)/cgame/cg_drawtools.o \
   $(B)/$(BASEGAME)/cgame/cg_effects.o \
   $(B)/$(BASEGAME)/cgame/cg_ents.o \
@@ -2117,8 +2121,10 @@ Q3GOBJ_ = \
   $(B)/$(BASEGAME)/game/g_arenas.o \
   $(B)/$(BASEGAME)/game/g_bot.o \
   $(B)/$(BASEGAME)/game/g_training.o \
+  $(B)/$(BASEGAME)/game/g_champions.o \
   $(B)/$(BASEGAME)/game/g_client.o \
   $(B)/$(BASEGAME)/game/g_cmds.o \
+  $(B)/$(BASEGAME)/game/g_spawnpeek.o \
   $(B)/$(BASEGAME)/game/g_combat.o \
   $(B)/$(BASEGAME)/game/g_items.o \
   $(B)/$(BASEGAME)/game/g_mem.o \
@@ -2136,6 +2142,8 @@ Q3GOBJ_ = \
   $(B)/$(BASEGAME)/game/g_gametype_1fctf.o \
   $(B)/$(BASEGAME)/game/g_gametype_ad.o \
   $(B)/$(BASEGAME)/game/g_gametype_ca.o \
+  $(B)/$(BASEGAME)/game/g_gametype_wipeout.o \
+  $(B)/$(BASEGAME)/game/g_gametype_slipgate.o \
   $(B)/$(BASEGAME)/game/g_gametype_common.o \
   $(B)/$(BASEGAME)/game/g_gametype_ctf.o \
   $(B)/$(BASEGAME)/game/g_gametype_dom.o \
@@ -2169,6 +2177,9 @@ Q3UIOBJ_ = \
   $(B)/$(BASEGAME)/ui/ui_training.o \
   $(B)/$(BASEGAME)/ui/ui_stats.o \
   $(B)/$(BASEGAME)/ui/ui_matches.o \
+  $(B)/$(BASEGAME)/ui/ui_ranked.o \
+  $(B)/$(BASEGAME)/ui/ui_ingame.o \
+  $(B)/$(BASEGAME)/ui/ui_champions.o \
   $(B)/$(BASEGAME)/ui/ui_legal.o \
   $(B)/$(BASEGAME)/ui/ui_huddoc.o \
   $(B)/$(BASEGAME)/ui/ui_hudview.o \

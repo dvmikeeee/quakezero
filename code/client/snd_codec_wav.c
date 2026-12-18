@@ -177,6 +177,70 @@ void* S_WAV_CodecLoad(const char* filename, snd_info_t* info) {
     return buffer;
 }
 
+static unsigned int S_WAVMemLong(const byte* p) {
+    return (unsigned int)p[0] | ((unsigned int)p[1] << 8) | ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
+}
+
+static unsigned short S_WAVMemShort(const byte* p) {
+    return (unsigned short)(p[0] | (p[1] << 8));
+}
+
+static qboolean S_WAVFindChunkMem(const byte* data, int length, int start, const char* id, int* chunkPos, int* chunkLen) {
+    int pos = start;
+
+    while (pos >= 0 && pos + 8 <= length) {
+        int len = (int)S_WAVMemLong(data + pos + 4);
+
+        if (len < 0 || len > length - pos - 8) {
+            return qfalse;
+        }
+        if (!memcmp(data + pos, id, 4)) {
+            *chunkPos = pos + 8;
+            *chunkLen = len;
+            return qtrue;
+        }
+        pos += 8 + PAD(len, 2);
+    }
+    return qfalse;
+}
+
+byte* S_WAV_DecodeMemory(const byte* data, int length, snd_info_t* info) {
+    int fmtPos, fmtLen, dataPos, dataLen, bits;
+    byte* pcm;
+
+    if (!data || length < 12 || !info) {
+        return NULL;
+    }
+    if (!S_WAVFindChunkMem(data, length, 12, "fmt ", &fmtPos, &fmtLen) || fmtLen < 16) {
+        return NULL;
+    }
+    if (!S_WAVFindChunkMem(data, length, fmtPos + PAD(fmtLen, 2), "data", &dataPos, &dataLen) || dataLen <= 0) {
+        return NULL;
+    }
+
+    info->channels = S_WAVMemShort(data + fmtPos + 2);
+    info->rate = (int)S_WAVMemLong(data + fmtPos + 4);
+    bits = S_WAVMemShort(data + fmtPos + 14);
+    if (info->channels < 1 || info->rate < 1 || bits < 8) {
+        return NULL;
+    }
+    info->width = bits / 8;
+    if (info->width < 1 || dataLen % (info->width * info->channels)) {
+        return NULL;
+    }
+    info->size = dataLen;
+    info->dataofs = 0;
+    info->samples = (dataLen / info->width) / info->channels;
+
+    pcm = (byte*)malloc(dataLen);
+    if (!pcm) {
+        return NULL;
+    }
+    memcpy(pcm, data + dataPos, dataLen);
+    S_ByteSwapRawSamples(info->samples, info->width, info->channels, pcm);
+    return pcm;
+}
+
 snd_stream_t* S_WAV_CodecOpenStream(const char* filename) {
     snd_stream_t* rv;
 

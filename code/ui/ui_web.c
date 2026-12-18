@@ -21,23 +21,23 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 #include "ui_web.h"
 
-const vec4_t smPage = SM_RGB(0, 0, 0);
-const vec4_t smPanel = {0.0f, 0.0f, 0.0f, 0.8f};
-const vec4_t smRaised = SM_RGB(15, 15, 15);
-const vec4_t smRaisedHover = SM_RGB(30, 30, 30);
-const vec4_t smBorder = SM_RGB(51, 51, 51);
-const vec4_t smField = SM_RGB(34, 34, 34);
-const vec4_t smText = SM_RGB(221, 221, 221);
-const vec4_t smTextSoft = SM_RGB(204, 204, 204);
-const vec4_t smMuted = SM_RGB(153, 153, 153);
-const vec4_t smSubtle = SM_RGB(102, 102, 102);
-const vec4_t smPrimary = SM_RGB(247, 209, 0);
-const vec4_t smOnPrimary = SM_RGB(0, 0, 0);
-const vec4_t smGold = SM_RGB(247, 209, 0);
-const vec4_t smRing = SM_RGB(247, 209, 0);
-const vec4_t smDanger = SM_RGB(204, 51, 51);
-const vec4_t smSuccess = SM_RGB(32, 181, 51);
-const vec4_t smShadow = {0.0f, 0.0f, 0.0f, 0.48f};
+const vec4_t smPage = SM_RGB(7, 10, 15);
+const vec4_t smPanel = {0.035f, 0.044f, 0.060f, 0.72f};
+const vec4_t smRaised = {0.070f, 0.088f, 0.114f, 0.78f};
+const vec4_t smRaisedHover = {0.115f, 0.145f, 0.185f, 0.90f};
+const vec4_t smBorder = SM_RGB(52, 64, 82);
+const vec4_t smField = {0.028f, 0.036f, 0.050f, 0.82f};
+const vec4_t smText = SM_RGB(242, 245, 250);
+const vec4_t smTextSoft = SM_RGB(202, 212, 225);
+const vec4_t smMuted = SM_RGB(136, 149, 168);
+const vec4_t smSubtle = SM_RGB(82, 96, 116);
+const vec4_t smPrimary = SM_RGB(124, 190, 255);
+const vec4_t smOnPrimary = SM_RGB(8, 16, 26);
+const vec4_t smGold = SM_RGB(124, 190, 255);
+const vec4_t smRing = SM_RGB(124, 190, 255);
+const vec4_t smDanger = SM_RGB(226, 102, 112);
+const vec4_t smSuccess = SM_RGB(104, 196, 150);
+const vec4_t smShadow = {0.0f, 0.0f, 0.0f, 0.42f};
 
 smLook_t smLook;
 float smScale;
@@ -47,10 +47,102 @@ float smBottom;
 float smMX, smMY;
 static float smSpacing;
 
+#define SM_MAX_HOVERS 128
+
+static struct {
+    int type;
+    int index;
+    unsigned int lastFrame;
+    float value;
+} smHovers[SM_MAX_HOVERS];
+static unsigned int smAnimFrame;
+static int smAnimLastRealTime;
+static qboolean smAnimHasLast;
+static float smAnimDt;
+static float smAnimTime;
+
+static void SM_AnimTick(void) {
+    int now = uiInfo.uiDC.realTime;
+    float dt;
+    unsigned int i;
+
+    dt = 0.0f;
+    if (smAnimHasLast) {
+        if (now < smAnimLastRealTime) {
+            dt = 0.0f;
+        } else {
+            dt = (float)(now - smAnimLastRealTime) * 0.001f;
+        }
+    } else {
+        smAnimHasLast = qtrue;
+    }
+    smAnimLastRealTime = now;
+    if (dt < 0.0f) {
+        dt = 0.0f;
+    } else if (dt > 0.05f) {
+        dt = 0.05f;
+    }
+    smAnimDt = dt;
+    smAnimTime += dt;
+    if (smAnimTime >= 3600.0f || smAnimTime < 0.0f) {
+        smAnimTime = fmodf(smAnimTime, 3600.0f);
+        if (smAnimTime < 0.0f) {
+            smAnimTime += 3600.0f;
+        }
+    }
+    smAnimFrame++;
+    if (smAnimFrame == 0) {
+        /* Frame counter wrapped: avoid stale age comparisons. */
+        for (i = 0; i < SM_MAX_HOVERS; i++) {
+            smHovers[i].lastFrame = 0;
+            smHovers[i].type = -1;
+            smHovers[i].index = 0;
+            smHovers[i].value = 0.0f;
+        }
+        smAnimFrame = 1;
+    }
+}
+
+float SM_AnimTime(void) {
+    return smAnimTime;
+}
+
+float SM_AnimDt(void) {
+    return smAnimDt;
+}
+
+float SM_Ease(float t) {
+    if (t <= 0.0f) {
+        return 0.0f;
+    }
+    if (t >= 1.0f) {
+        return 1.0f;
+    }
+    return t * t * (3.0f - 2.0f * t);
+}
+
+float SM_Approach(float cur, float target, float rate) {
+    float diff = target - cur;
+    float dt = smAnimDt;
+
+    if (fabsf(diff) < 0.0005f) {
+        return target;
+    }
+    if (dt <= 0.0f || rate <= 0.0f) {
+        return cur;
+    }
+    cur += diff * (1.0f - expf(-rate * dt));
+    if (fabsf(target - cur) < 0.0005f) {
+        cur = target;
+    }
+    return cur;
+}
+
 static void SM_FrameView(float viewH) {
     float w = (float)uiInfo.uiDC.glconfig.vidWidth;
     float h = (float)uiInfo.uiDC.glconfig.vidHeight;
 
+    SM_AnimTick();
     smSpacing = 0;
     smScale = h / viewH;
     smVW = w / smScale;
@@ -167,6 +259,67 @@ void SM_FillScreen(const float* color) {
     trap_R_DrawStretchPic(0, 0, (float)uiInfo.uiDC.glconfig.vidWidth, (float)uiInfo.uiDC.glconfig.vidHeight, 0, 0, 0, 0,
                           uiInfo.uiDC.whiteShader);
     trap_R_SetColor(NULL);
+}
+
+void UI_Theme_Vignette(void) {
+    static const vec4_t wash = {0.008f, 0.011f, 0.017f, 0.52f};
+    float top = -smTop / smScale;
+    float w = smVW;
+    float h = smBottom - top;
+    vec4_t col;
+    int i;
+
+    SM_Fill(-1, top, w + 2, h + 1, wash, NULL);
+    for (i = 0; i < 12; i++) {
+        float t = (float)i / 12.0f;
+        float a = 0.30f * (1.0f - t) * (1.0f - t);
+
+        col[0] = 0.0f;
+        col[1] = 0.0f;
+        col[2] = 0.0f;
+        col[3] = a;
+        SM_Fill(-1, top + i * SM_Len(14.0f), w + 2, SM_Len(14.0f) + 0.5f, col, NULL);
+        SM_Fill(-1, smBottom - (i + 1) * SM_Len(14.0f), w + 2, SM_Len(14.0f) + 0.5f, col, NULL);
+        SM_Fill(i * SM_Len(18.0f), top, SM_Len(18.0f) + 0.5f, h + 1, col, NULL);
+        SM_Fill(w - (i + 1) * SM_Len(18.0f), top, SM_Len(18.0f) + 0.5f, h + 1, col, NULL);
+    }
+}
+
+void UI_Theme_Backdrop(qboolean inMatch) {
+    float top = -smTop / smScale;
+    float w = smVW;
+    float h = smBottom - top;
+    vec4_t col;
+    int i;
+
+    if (inMatch) {
+        static const vec4_t dim = {0.006f, 0.008f, 0.012f, 0.78f};
+
+        SM_Fill(-1, top, w + 2, h + 1, dim, NULL);
+        UI_Theme_Vignette();
+        return;
+    }
+    SM_FillScreen(smPage);
+    for (i = 0; i < 18; i++) {
+        float t = (float)i / 18.0f;
+        float a = 0.030f * (1.0f - t) * (1.0f - t);
+        float bw = w * (0.92f - 0.24f * t);
+
+        col[0] = 0.34f;
+        col[1] = 0.52f;
+        col[2] = 0.78f;
+        col[3] = a;
+        SM_Fill((w - bw) * 0.5f, top + h * 0.07f + t * h * 0.48f, bw, h * 0.48f / 18.0f + 0.5f, col, NULL);
+    }
+    UI_Theme_Vignette();
+}
+
+void UI_Theme_Panel(float x, float y, float w, float h, const smRect_t* clip) {
+    static const vec4_t edge = {0.55f, 0.68f, 0.86f, 0.10f};
+
+    SM_Fill(x, y, w, h, smPanel, clip);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), smBorder, clip);
+    SM_Fill(x + SM_LenBorder(1.0f), y + SM_LenBorder(1.0f), w - 2 * SM_LenBorder(1.0f), 1.0f / smScale, edge, clip);
 }
 
 void SM_Pic(float x, float y, float w, float h, qhandle_t shader, const smRect_t* clip) {
@@ -463,6 +616,9 @@ float SM_CenterLine(float room, float width) {
 }
 
 qboolean SM_TextInside(float baseline, float size, const smRect_t* clip) {
+    if (!clip) {
+        return qtrue;
+    }
     return baseline - size * 1.07f >= clip->y - 1.0f && baseline + size * 0.3f <= clip->y + clip->h + 1.0f;
 }
 
@@ -473,7 +629,47 @@ void SM_SetSpacing(float spacing) {
 static int SM_CharBytes(const char* s) {
     unsigned char c = (unsigned char)*s;
 
-    return c < 0xc0 ? 1 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : 4;
+    if (c < 0x80) {
+        return 1;
+    }
+    if ((c & 0xe0) == 0xc0) {
+        return 2;
+    }
+    if ((c & 0xf0) == 0xe0) {
+        return 3;
+    }
+    if ((c & 0xf8) == 0xf0) {
+        return 4;
+    }
+    return 1;
+}
+
+static int SM_ClampLen(const char* text, int len) {
+    int pos = 0;
+
+    if (len < 0) {
+        return (int)strlen(text);
+    }
+    while (pos < len && text[pos]) {
+        int n;
+
+        if (Q_IsColorString(text + pos)) {
+            if (pos + 2 > len) {
+                break;
+            }
+            pos += 2;
+            continue;
+        }
+        n = SM_CharBytes(text + pos);
+        if (n < 1) {
+            n = 1;
+        }
+        if (pos + n > len) {
+            break;
+        }
+        pos += n;
+    }
+    return pos;
 }
 
 static int SM_CountChars(const char* text, int len) {
@@ -481,7 +677,23 @@ static int SM_CountChars(const char* text, int len) {
     int i = 0;
 
     while (i < len && text[i]) {
-        i += SM_CharBytes(text + i);
+        int b;
+
+        if (Q_IsColorString(text + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            i += 2;
+            continue;
+        }
+        b = SM_CharBytes(text + i);
+        if (b < 1) {
+            b = 1;
+        }
+        if (i + b > len) {
+            break;
+        }
+        i += b;
         n++;
     }
     return n;
@@ -499,7 +711,11 @@ static float SM_AdvanceFace(int face, float size, const char* text, int len) {
         return 0;
     }
     if (len > (int)sizeof(buf) - 2) {
-        len = sizeof(buf) - 2;
+        len = (int)sizeof(buf) - 2;
+    }
+    len = SM_ClampLen(text, len);
+    if (len <= 0) {
+        return 0;
     }
     memcpy(buf, text, len);
     buf[len] = '|';
@@ -516,35 +732,67 @@ static void SM_DrawFace(float x, float baseline, int face, float size, const flo
     int shift = (int)(smScale + 0.5f);
     int len = (int)strlen(text);
     int i = 0;
+    char colorPrefix[3];
+
+    if (limit >= 0) {
+        if (limit > len) {
+            limit = len;
+        }
+        len = SM_ClampLen(text, limit);
+    }
+    if (len <= 0) {
+        return;
+    }
+    colorPrefix[0] = '\0';
+    colorPrefix[1] = '\0';
+    colorPrefix[2] = '\0';
 
     trap_R_SetColor(color);
     if (!smSpacing) {
         int sx = (int)(x * smScale + 0.5f);
 
-        trap_R_Font_DrawString(sx, sy, text, face, px, limit, NULL, flags);
+        trap_R_Font_DrawString(sx, sy, text, face, px, len, NULL, flags);
         if (bold && !SM_HasBold(face)) {
             trap_R_SetColor(color);
-            trap_R_Font_DrawString(sx + (shift < 1 ? 1 : shift), sy, text, face, px, limit, NULL, flags);
+            trap_R_Font_DrawString(sx + (shift < 1 ? 1 : shift), sy, text, face, px, len, NULL, flags);
         }
         trap_R_SetColor(NULL);
         return;
     }
-    if (limit >= 0 && limit < len) {
-        len = limit;
-    }
     while (i < len) {
-        int n = SM_CharBytes(text + i);
+        char draw[8];
+        int n, drawLen = 0;
         int sx = (int)(x * smScale + 0.5f);
         float spacing = smSpacing;
 
-        if (i + n > len) {
-            n = len - i;
+        if (!(flags & TEXT_LITERAL) && Q_IsColorString(text + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            colorPrefix[0] = text[i];
+            colorPrefix[1] = text[i + 1];
+            i += 2;
+            continue;
         }
+        n = SM_CharBytes(text + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (i + n > len) {
+            break;
+        }
+        if (colorPrefix[0]) {
+            draw[drawLen++] = colorPrefix[0];
+            draw[drawLen++] = colorPrefix[1];
+        }
+        memcpy(draw + drawLen, text + i, n);
+        drawLen += n;
+        draw[drawLen] = '\0';
         trap_R_SetColor(color);
-        trap_R_Font_DrawString(sx, sy, text + i, face, px, n, NULL, flags);
+        trap_R_Font_DrawString(sx, sy, draw, face, px, drawLen, NULL, flags);
         if (bold && !SM_HasBold(face)) {
             trap_R_SetColor(color);
-            trap_R_Font_DrawString(sx + (shift < 1 ? 1 : shift), sy, text + i, face, px, n, NULL, flags);
+            trap_R_Font_DrawString(sx + (shift < 1 ? 1 : shift), sy, draw, face, px, drawLen, NULL, flags);
         }
         smSpacing = 0;
         x += SM_AdvanceFace(face, size, text + i, n) + spacing;
@@ -563,18 +811,42 @@ float SM_AdvanceBold(int font, float size, const char* text, int len, qboolean b
 }
 
 int SM_Fit(int font, float size, const char* text, float width) {
-    int len = (int)strlen(text);
-    int n;
+    int len, pos = 0, fit = 0;
 
+    if (!text || !text[0]) {
+        return 0;
+    }
+    len = (int)strlen(text);
     if (SM_Advance(font, size, text, len) <= width) {
-        return len;
+        return SM_ClampLen(text, len);
     }
-    for (n = 1; n < len; n++) {
-        if (SM_Advance(font, size, text, n) > width) {
-            return n - 1;
+    if (width <= 0) {
+        return 0;
+    }
+    while (pos < len) {
+        int step;
+
+        if (Q_IsColorString(text + pos)) {
+            if (pos + 2 > len) {
+                break;
+            }
+            step = 2;
+        } else {
+            step = SM_CharBytes(text + pos);
+            if (step < 1) {
+                step = 1;
+            }
+            if (pos + step > len) {
+                break;
+            }
         }
+        if (SM_Advance(font, size, text, pos + step) > width) {
+            break;
+        }
+        pos += step;
+        fit = pos;
     }
-    return len;
+    return fit;
 }
 
 void SM_Text(float x, float baseline, int font, float size, const float* color, const char* text, int limit,
@@ -585,14 +857,14 @@ void SM_Text(float x, float baseline, int font, float size, const float* color, 
     SM_DrawFace(x, baseline, SM_Face(font, bold), size, color, text, limit, bold, 0);
 }
 
-const vec4_t smWebButton = SM_RGB(61, 61, 61);
-static const vec4_t smWebButtonBorder = SM_RGB(77, 77, 77);
-const vec4_t smWebButtonHover = SM_RGB(93, 93, 93);
-static const vec4_t smWebButtonHoverBorder = SM_RGB(153, 153, 153);
-static const vec4_t smWebButtonOff = SM_RGB(34, 34, 34);
-static const vec4_t smWebButtonOffBorder = SM_RGB(17, 17, 17);
-static const vec4_t smWebButtonOffText = SM_RGB(51, 51, 51);
-const vec4_t smWebYellow = SM_RGB(247, 209, 0);
+const vec4_t smWebButton = SM_RGB(28, 35, 46);
+static const vec4_t smWebButtonBorder = SM_RGB(52, 64, 82);
+const vec4_t smWebButtonHover = SM_RGB(44, 56, 74);
+static const vec4_t smWebButtonHoverBorder = SM_RGB(124, 190, 255);
+static const vec4_t smWebButtonOff = SM_RGB(18, 23, 31);
+static const vec4_t smWebButtonOffBorder = SM_RGB(34, 42, 54);
+static const vec4_t smWebButtonOffText = SM_RGB(78, 90, 106);
+const vec4_t smWebYellow = SM_RGB(124, 190, 255);
 
 void SM_Border(float x, float y, float w, float h, float t, const float* color, const smRect_t* clip) {
     t = SM_LenBorder(t);
@@ -605,9 +877,28 @@ void SM_Border(float x, float y, float w, float h, float t, const float* color, 
 static float SM_WebButtonText(const char* upper) {
     float spacing = SM_LetterSpacing(1.0f);
     float w = 0;
+    int len = (int)strlen(upper);
+    int i = 0;
 
-    for (; *upper; upper++) {
-        w += SM_AdvanceBold(FONT_SANS, 11, upper, 1, qtrue) + spacing;
+    while (i < len) {
+        int n;
+
+        if (Q_IsColorString(upper + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            i += 2;
+            continue;
+        }
+        n = SM_CharBytes(upper + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (i + n > len) {
+            break;
+        }
+        w += SM_AdvanceBold(FONT_SANS, 11, upper + i, n, qtrue) + spacing;
+        i += n;
     }
     return w;
 }
@@ -646,13 +937,12 @@ void SM_WebButtonPadded(float x, float y, float w, float padLeft, float padRight
     if (disabled) {
         over = qfalse;
     }
-    SM_Fill(x, y, w, SM_WEB_BUTTON_H, disabled ? smWebButtonOff : over ? smWebButtonHover : smWebButton, clip);
-    SM_Border(x, y, w, SM_WEB_BUTTON_H, 1,
-              disabled ? smWebButtonOffBorder : over ? smWebButtonHoverBorder : smWebButtonBorder, clip);
+    SM_Fill(x, y, w, SM_WEB_BUTTON_H, disabled ? smWebButtonOff : over ? smRaisedHover : smRaised, clip);
+    SM_Border(x, y, w, SM_WEB_BUTTON_H, 1, disabled ? smWebButtonOffBorder : over ? smPrimary : smBorder, clip);
     tw = SM_WebButtonText(upper);
     if (!clip || SM_TextInside(baseline, 11, clip)) {
         SM_SpacedText(x + border + SM_Len(padLeft) + SM_Center(room, tw), baseline, FONT_SANS, 11,
-                      disabled ? smWebButtonOffText : over ? smWebYellow : smText, upper, 1.0f, qtrue);
+                      disabled ? smWebButtonOffText : over ? smPrimary : smText, upper, 1.0f, qtrue);
     }
 }
 
@@ -744,49 +1034,154 @@ void SM_Centered(float middle, float baseline, float size, const float* color, c
 
 float SM_SpacedWidth(int font, float size, const char* text, float spacing, qboolean bold) {
     float w = 0;
+    int len = (int)strlen(text);
+    int i = 0;
 
-    for (; *text; text++) {
-        w += SM_AdvanceBold(font, size, text, 1, bold) + SM_LetterSpacing(spacing);
+    while (i < len) {
+        int n;
+
+        if (Q_IsColorString(text + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            i += 2;
+            continue;
+        }
+        n = SM_CharBytes(text + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (i + n > len) {
+            break;
+        }
+        w += SM_AdvanceBold(font, size, text + i, n, bold) + SM_LetterSpacing(spacing);
+        i += n;
     }
     return w;
 }
 
 void SM_SpacedText(float x, float baseline, int font, float size, const float* color, const char* text, float spacing,
                    qboolean bold) {
-    char c[2];
+    char prefix[3];
+    int len = (int)strlen(text);
+    int i = 0;
 
-    c[1] = '\0';
-    for (; *text; text++) {
-        c[0] = *text;
-        SM_Text(x, baseline, font, size, color, c, -1, bold);
-        x += SM_AdvanceBold(font, size, c, 1, bold) + SM_LetterSpacing(spacing);
+    prefix[0] = '\0';
+    prefix[1] = '\0';
+    prefix[2] = '\0';
+    while (i < len) {
+        char tmp[8];
+        int n, tmpLen = 0;
+
+        if (Q_IsColorString(text + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            prefix[0] = text[i];
+            prefix[1] = text[i + 1];
+            i += 2;
+            continue;
+        }
+        n = SM_CharBytes(text + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (i + n > len) {
+            break;
+        }
+        if (prefix[0]) {
+            tmp[tmpLen++] = prefix[0];
+            tmp[tmpLen++] = prefix[1];
+        }
+        memcpy(tmp + tmpLen, text + i, n);
+        tmpLen += n;
+        tmp[tmpLen] = '\0';
+        SM_Text(x, baseline, font, size, color, tmp, -1, bold);
+        x += SM_AdvanceBold(font, size, text + i, n, bold) + SM_LetterSpacing(spacing);
+        i += n;
     }
 }
 
 static void SM_Upper(const char* text, char* out, int size) {
-    int i;
+    int i = 0;
+    int o = 0;
 
-    for (i = 0; text[i] && i < size - 1; i++) {
-        char c = text[i];
-
-        out[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    if (size <= 0) {
+        return;
     }
-    out[i] = '\0';
+    while (text[i] && o < size - 1) {
+        int n;
+
+        if (Q_IsColorString(text + i)) {
+            if (o + 2 >= size) {
+                break;
+            }
+            out[o++] = text[i++];
+            out[o++] = text[i++];
+            continue;
+        }
+        n = SM_CharBytes(text + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (n > 1) {
+            int k;
+            qboolean ok = qtrue;
+
+            for (k = 1; k < n; k++) {
+                unsigned char c = (unsigned char)text[i + k];
+
+                if (c == 0 || (c & 0xc0) != 0x80) {
+                    ok = qfalse;
+                    break;
+                }
+            }
+            if (!ok) {
+                break;
+            }
+        }
+        if (o + n >= size) {
+            break;
+        }
+        if (n == 1 && text[i] >= 'a' && text[i] <= 'z') {
+            out[o++] = (char)(text[i] - 'a' + 'A');
+        } else {
+            memcpy(out + o, text + i, n);
+            o += n;
+        }
+        i += n;
+    }
+    out[o] = '\0';
 }
 
 float SM_LabelWidth(float size, const char* text, float spacing) {
     char upper[256];
-    char c[2];
-    const char* p;
     float w = 0;
+    int len, i = 0;
 
     SM_Upper(text, upper, sizeof(upper));
-    c[1] = '\0';
-    for (p = upper; *p; p++) {
-        c[0] = *p;
-        w += SM_AdvanceBold(SM_FONT_TITLE, size, c, 1, qfalse) + spacing;
+    len = (int)strlen(upper);
+    while (i < len) {
+        int n;
+
+        if (Q_IsColorString(upper + i)) {
+            if (i + 2 > len) {
+                break;
+            }
+            i += 2;
+            continue;
+        }
+        n = SM_CharBytes(upper + i);
+        if (n < 1) {
+            n = 1;
+        }
+        if (i + n > len) {
+            break;
+        }
+        w += SM_AdvanceBold(SM_FONT_TITLE, size, upper + i, n, qfalse) + spacing;
+        i += n;
     }
-    return w - spacing;
+    return w > 0 ? w - spacing : 0;
 }
 
 void SM_Label(float x, float baseline, float size, const float* color, const char* text, float spacing) {
@@ -872,15 +1267,19 @@ void SM_Button(float x, float y, float w, float h, const char* text, int style, 
             hover[1] = smPrimary[1] * 0.88f;
             hover[2] = smPrimary[2] * 0.88f;
             hover[3] = 1.0f;
-            SM_Fill(x, y, w, h, over ? hover : smPrimary, NULL);
+            SM_Round(x, y, w, h, SM_RADIUS_SM, over ? hover : smPrimary, NULL);
             fg = smOnPrimary;
             break;
         case SM_BUTTON_DANGER:
+            SM_Round(x, y, w, h, SM_RADIUS_SM, over ? smRaisedHover : smRaised, NULL);
+            SM_Border(x, y, w, h, SM_LenBorder(1.0f), over ? smDanger : smBorder, NULL);
             fg = over ? smDanger : smText;
             break;
         case SM_BUTTON_SECONDARY:
         default:
-            fg = over ? smGold : smText;
+            SM_Round(x, y, w, h, SM_RADIUS_SM, over ? smRaisedHover : smRaised, NULL);
+            SM_Border(x, y, w, h, SM_LenBorder(1.0f), over ? smPrimary : smBorder, NULL);
+            fg = over ? smPrimary : smText;
             break;
     }
     SM_SpacedText(x + w * 0.5f - SM_SpacedWidth(SM_FONT_TITLE, size, upper, SM_BUTTON_SPACING, qfalse) * 0.5f,
@@ -893,11 +1292,12 @@ void SM_Switch(float x, float y, qboolean on, qboolean over) {
     vec4_t track;
 
     if (on) {
-        Vector4Copy(smText, track);
+        Vector4Copy(smPrimary, track);
     } else {
-        Vector4Copy(over ? smBorder : smField, track);
+        Vector4Copy(over ? smRaisedHover : smField, track);
     }
     SM_Pill(x, y, SM_SWITCH_W, SM_SWITCH_H, track, NULL);
+    SM_Border(x, y, SM_SWITCH_W, SM_SWITCH_H, SM_LenBorder(1.0f), on ? smPrimary : smBorder, NULL);
     SM_Pill(on ? x + SM_SWITCH_W - pad - thumb : x + pad, y + pad, thumb, thumb, on ? smOnPrimary : smText, NULL);
 }
 
@@ -913,16 +1313,16 @@ void SM_SliderTrack(float x, float y, float w, float frac, qboolean over) {
     }
     tx = x + frac * (w - SM_SLIDER_H);
     SM_Pill(x, ty, w, track, smField, NULL);
+    SM_Border(x, ty, w, track, SM_LenBorder(1.0f), smBorder, NULL);
     if (frac > 0) {
-        SM_Pill(x, ty, tx - x + SM_SLIDER_H * 0.5f, track, smTextSoft, NULL);
+        SM_Pill(x, ty, tx - x + SM_SLIDER_H * 0.5f, track, smPrimary, NULL);
     }
     if (over) {
-        vec4_t ring = {smRing[0], smRing[1], smRing[2], 0.25f};
+        vec4_t ring = {smRing[0], smRing[1], smRing[2], 0.20f};
 
         SM_Pill(tx - 4, y - 4, SM_SLIDER_H + 8, SM_SLIDER_H + 8, ring, NULL);
     }
-    SM_Pill(tx, y, SM_SLIDER_H, SM_SLIDER_H, over ? smGold : smText, NULL);
-    SM_Pill(tx + 1.5f, y + 1.5f, SM_SLIDER_H - 3, SM_SLIDER_H - 3, smText, NULL);
+    SM_Pill(tx, y, SM_SLIDER_H, SM_SLIDER_H, over ? smPrimary : smText, NULL);
 }
 
 void SM_FieldBox(float x, float y, float w, float h, qboolean focused, qboolean over, const smRect_t* clip) {
@@ -979,6 +1379,54 @@ const smHit_t* SM_HitAt(float x, float y) {
 
 qboolean SM_Over(int type, int index) {
     return smHasUnder && smUnder.type == type && smUnder.index == index;
+}
+
+float SM_Hover(int type, int index) {
+    float target = SM_Over(type, index) ? 1.0f : 0.0f;
+    int i, slot = -1;
+
+    for (i = 0; i < SM_MAX_HOVERS; i++) {
+        if (smHovers[i].lastFrame != 0 && smHovers[i].type == type && smHovers[i].index == index) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        for (i = 0; i < SM_MAX_HOVERS; i++) {
+            if (smHovers[i].lastFrame == 0) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot < 0) {
+            unsigned int oldestAge = smAnimFrame - smHovers[0].lastFrame;
+
+            slot = 0;
+            for (i = 1; i < SM_MAX_HOVERS; i++) {
+                unsigned int age = smAnimFrame - smHovers[i].lastFrame;
+
+                if (age > oldestAge) {
+                    oldestAge = age;
+                    slot = i;
+                }
+            }
+        }
+        smHovers[slot].type = type;
+        smHovers[slot].index = index;
+        smHovers[slot].value = 0.0f;
+        smHovers[slot].lastFrame = smAnimFrame;
+    } else {
+        if ((smAnimFrame - smHovers[slot].lastFrame) > 2u) {
+            smHovers[slot].value = target;
+        }
+        smHovers[slot].lastFrame = smAnimFrame;
+    }
+    smHovers[slot].value = SM_Approach(smHovers[slot].value, target, 16.0f);
+    return SM_Ease(smHovers[slot].value);
+}
+
+void SM_AnimPageChanged(void) {
+    memset(smHovers, 0, sizeof(smHovers));
 }
 
 void SM_BeginFrameView(float viewH) {

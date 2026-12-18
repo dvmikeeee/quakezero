@@ -39,7 +39,7 @@ IDI_ICON1               ICON    DISCARDABLE     "misc/quakelive.ico"
 
 STRINGTABLE DISCARDABLE 
 BEGIN
-    IDS_STRING1             "QuakeLive"
+    IDS_STRING1             "IRON VEIL"
 END
 
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "win_manifest.xml"

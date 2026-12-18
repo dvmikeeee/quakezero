@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #ifndef __UI_PUBLIC_H__
 #define __UI_PUBLIC_H__
 
-#define UI_API_VERSION 8
+#define UI_API_VERSION 9
 
 typedef struct {
     connstate_t connState;
@@ -186,7 +186,9 @@ typedef enum {
     UI_SET_CLIPBOARD,
     UI_R_SHADERIMAGESIZE,
     UI_VOICE_VOLUME,
-    UI_VOICE_MUTED
+    UI_VOICE_MUTED,
+    UI_AUDIO_DEVICE_COUNT,
+    UI_AUDIO_DEVICE_NAME
 } uiImport_t;
 
 #define UI_STEAM_NUM_STATS 88

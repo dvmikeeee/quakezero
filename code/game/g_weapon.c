@@ -55,8 +55,15 @@ void Weapon_Gauntlet(gentity_t* ent) {
         tent->s.weapon = ent->s.weapon;
     }
 
-    G_Damage(traceEnt, ent, ent, forward, dir,
-             (int)(s_quadFactor * g_damage_g.value), 0, MOD_GAUNTLET);
+    {
+        float gauntletDamage = g_damage_g.value;
+
+        if (ent->client && ent->client->berserkUntil > level.time) {
+            gauntletDamage = 75.0f;
+        }
+        G_Damage(traceEnt, ent, ent, forward, dir,
+                 (int)(s_quadFactor * gauntletDamage), 0, MOD_GAUNTLET);
+    }
 }
 
 qboolean CheckGauntletAttack(gentity_t* ent) {
@@ -516,8 +523,10 @@ void Weapon_HookFree(gentity_t* ent) {
     }
     ent->parent->client->hook = NULL;
     VectorClear(ent->parent->client->ps.grapplePoint);
-    ent->parent->client->ps.pm_flags &= ~PMF_GRAPPLE_PULL;
-    ent->parent->client->ps.pm_flags |= PMF_TIME_GRAPPLE;
+    ent->parent->client->ps.pm_flags &= ~(PMF_GRAPPLE_PULL | PMF_CHAMPION_GRAPPLE);
+    if (ent->spawnflags != CHAMPION_ATHENA) {
+        ent->parent->client->ps.pm_flags |= PMF_TIME_GRAPPLE;
+    }
     ent->parent->client->ps.eFlags &= ~EF_FIRING;
     if (ent->enemy && ent->enemy->client) {
         ent->enemy->client->ps.pm_flags &= ~PMF_HOOKED;

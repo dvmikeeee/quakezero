@@ -358,6 +358,9 @@ int Pickup_Ammo(gentity_t* ent, gentity_t* other) {
     Add_Ammo(other, ent->item->giTag, quantity);
 
     other->client->expandedStats.numAmmoPickups++;
+    if (g_champions.integer && other->client->champion == CHAMPION_KEEL) {
+        G_ChampionReduceCooldown(other, 3000);
+    }
 
     return g_ammoRespawn.integer;
 }
@@ -451,6 +454,9 @@ int Pickup_Health(gentity_t* ent, gentity_t* other) {
     if (ent->item->giTag == 1) {
         G_ItemPickupAnnounce(ent, other, qfalse);
     }
+    if (g_champions.integer && client->champion == CHAMPION_GALENA) {
+        G_ChampionReduceCooldown(other, 3000);
+    }
 
     return RESPAWN_HEALTH;
 }
@@ -539,6 +545,9 @@ int Pickup_Armor(gentity_t* ent, gentity_t* other) {
         G_ItemPickupAnnounce(ent, other, qfalse);
     }
     other->s.armor = other->client->ps.stats[STAT_ARMOR];
+    if (g_champions.integer && client->champion == CHAMPION_EISEN) {
+        G_ChampionReduceCooldown(other, 3000);
+    }
 
     return RESPAWN_ARMOR;
 }
@@ -720,8 +729,9 @@ void G_SpawnRunes(void) {
     int team = TEAM_FREE;
     int rune;
 
-    if (!g_runes.integer || g_gametype.integer == GT_RACE || level.intermissionQueued ||
-        level.intermissionTime) {
+    if (!g_runes.integer || g_gametype.integer == GT_RACE ||
+        g_gametype.integer == GT_WIPEOUT || g_gametype.integer == GT_SLIPGATE ||
+        level.intermissionQueued || level.intermissionTime) {
         return;
     }
 
@@ -1347,6 +1357,9 @@ static qboolean G_ItemFiltered(gentity_t* ent, gitem_t* item) {
     int gt = g_gametype.integer;
     qboolean flag = item->giType == IT_TEAM && item->giTag >= PW_REDFLAG && item->giTag <= PW_NEUTRALFLAG;
 
+    if (gt == GT_WIPEOUT || gt == GT_SLIPGATE) {
+        return qtrue;
+    }
     if (g_instaGib.integer && !flag) {
         return qtrue;
     }

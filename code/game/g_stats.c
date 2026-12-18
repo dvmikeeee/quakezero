@@ -436,6 +436,8 @@ void STAT_PlayerKill(gentity_t* victim, gentity_t* attacker, int mod, int victim
         case GT_FREEZE:
         case GT_AD:
         case GT_RR:
+        case GT_WIPEOUT:
+        case GT_SLIPGATE:
             J_SetInt(data, "ROUND",
                      g_gametype.integer == GT_AD ? level.roundState.turn + level.roundState.round * 2
                                                  : level.roundState.round);
@@ -498,8 +500,19 @@ static const char* STAT_GameTypeName(int gametype) {
         case GT_DOMINATION: return "DOM";
         case GT_AD: return "AD";
         case GT_RR: return "RR";
+        case GT_WIPEOUT: return "WIPEOUT";
+        case GT_SLIPGATE: return "SLIPGATE";
         default: return "OTHER_GAME";
     }
+}
+
+static void STAT_RulesetFields(jnode_t* data) {
+    char ruleset[32];
+
+    trap_Cvar_VariableStringBuffer("g_ruleset", ruleset, sizeof(ruleset));
+    J_SetString(data, "RULESET", ruleset);
+    J_SetInt(data, "CHAMPIONS", g_champions.integer ? 1 : 0);
+    J_SetInt(data, "CHARACTER_ABILITIES", g_characterAbilities.integer ? 1 : 0);
 }
 
 void STAT_MatchStarted(void) {
@@ -517,6 +530,7 @@ void STAT_MatchStarted(void) {
     J_SetString(data, "GAME_TYPE", STAT_GameTypeName(g_gametype.integer));
     J_SetString(data, "FACTORY", g_factory.string);
     J_SetString(data, "FACTORY_TITLE", g_factoryTitle.string);
+    STAT_RulesetFields(data);
 
     trap_GetServerinfo(serverinfo, sizeof(serverinfo));
     Q_strncpyz(mapname, Info_ValueForKey(serverinfo, "mapname"), sizeof(mapname));
@@ -666,6 +680,7 @@ void STAT_PlayerStats(gclient_t* cl, qboolean aborted, qboolean quit) {
     J_SetString(data, "MATCH_GUID", guid);
     J_SetBool(data, "WARMUP", (qboolean)(level.warmupTime != 0));
     J_SetBool(data, "ABORTED", aborted);
+    STAT_RulesetFields(data);
 
     trap_GetUserinfo(cl->ps.clientNum, userinfo, sizeof(userinfo));
     J_SetString(data, "MODEL", Info_ValueForKey(userinfo, "model"));
@@ -769,6 +784,7 @@ void STAT_MatchReport(qboolean aborted, int restarted, const char* exitMsg) {
     J_SetString(data, "GAME_TYPE", STAT_GameTypeName(g_gametype.integer));
     J_SetString(data, "FACTORY", g_factory.string);
     J_SetString(data, "FACTORY_TITLE", g_factoryTitle.string);
+    STAT_RulesetFields(data);
 
     J_SetInt(data, "TSCORE0", level.teamScores[TEAM_RED]);
     J_SetInt(data, "TSCORE1", level.teamScores[TEAM_BLUE]);
@@ -793,6 +809,7 @@ void STAT_MatchReport(qboolean aborted, int restarted, const char* exitMsg) {
     J_SetInt(data, "INSTAGIB", g_instaGib.integer);
     J_SetInt(data, "QUADHOG", g_quadHog.integer);
     J_SetInt(data, "INFECTED", g_rrInfected.integer);
+    J_SetInt(data, "RANKED", g_ranked.integer);
 
     J_SetString(data, "FIRST_SCORER", level.firstScorer[0] ? level.firstScorer : "none");
     J_SetString(data, "LAST_SCORER", level.lastScorer[0] ? level.lastScorer : "none");

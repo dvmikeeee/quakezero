@@ -362,7 +362,8 @@ typedef struct {
 } heMode_t;
 
 static const heMode_t heModes[] = {
-    {GT_FFA, "FFA"}, {GT_DUEL, "Duel"}, {GT_TEAM, "TDM"}, {GT_CA, "CA"}, {GT_CTF, "CTF"}, {GT_FREEZE, "FT"}, {GT_AD, "AD"},
+    {GT_FFA, "FFA"}, {GT_DUEL, "Duel"}, {GT_TEAM, "TDM"}, {GT_CA, "CA"}, {GT_CTF, "CTF"}, {GT_FREEZE, "FT"},
+    {GT_AD, "AD"}, {GT_WIPEOUT, "Wipeout"}, {GT_SLIPGATE, "Slipgate"},
 };
 
 static const struct {
@@ -3780,7 +3781,7 @@ static void HE_PaintHudMenu(void) {
         float rh = i < retail ? row : row + 14.0f;
 
         if (i == 0 || i == retail) {
-            HE_Caps(x + 16.0f, ry, head, 12.0f, heLo, i < retail ? "Quake Live" : "Your HUDs");
+            HE_Caps(x + 16.0f, ry, head, 12.0f, heLo, i < retail ? "IRON Base" : "Your HUDs");
             ry += head;
         }
         if (ry + rh > y + h - pad - 13.0f - row * 3.0f) {
@@ -3867,7 +3868,7 @@ static void HE_PaintSaveAs(void) {
     HE_Text(x + 28.0f, y + 62.0f, 22.0f, 15.0f, heMd,
             he.saveNew    ? "Name your new HUD. It starts empty and goes to your ui folder."
             : HE_IsMine() ? "Name your copy. It goes to your ui folder."
-                          : "Quake Live HUDs stay as they are. Name your own copy.",
+                          : "Base HUDs stay as they are. Name your own copy.",
             qfalse);
     fx = x + 28.0f;
     fy = y + 98.0f;

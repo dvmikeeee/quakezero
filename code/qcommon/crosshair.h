@@ -1,21 +1,21 @@
 /*
 ===========================================================================
-Copyright (C) 2026 Quake Zero contributors
+Copyright (C) 2026 IRON VEIL contributors
 
-This file is part of Quake Zero source code.
+This file is part of IRON VEIL source code.
 
-Quake Zero source code is free software; you can redistribute it
+IRON VEIL source code is free software; you can redistribute it
 and/or modify it under the terms of the GNU General Public License as
 published by the Free Software Foundation; either version 2 of the License,
 or (at your option) any later version.
 
-Quake Zero source code is distributed in the hope that it will be
+IRON VEIL source code is distributed in the hope that it will be
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
 MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License
-along with Quake Zero source code; if not, write to the Free Software
+along with IRON VEIL source code; if not, write to the Free Software
 Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */

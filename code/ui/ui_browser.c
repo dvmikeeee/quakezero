@@ -38,6 +38,49 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define BR_TAG_LEN 32
 #define BR_ELLIPSIS "\xe2\x80\xa6"
 
+static int BR_Utf8Len(const char* s, const char* end) {
+    unsigned char c;
+    int n, i;
+
+    if (!s || s >= end) {
+        return 0;
+    }
+    c = (unsigned char)*s;
+    if (c < 0x80) {
+        return 1;
+    }
+    if ((c & 0xe0) == 0xc0) {
+        n = 2;
+    } else if ((c & 0xf0) == 0xe0) {
+        n = 3;
+    } else if ((c & 0xf8) == 0xf0) {
+        n = 4;
+    } else {
+        return 0;
+    }
+    if (s + n > end) {
+        return 0;
+    }
+    for (i = 1; i < n; i++) {
+        unsigned char cc = (unsigned char)s[i];
+
+        if (cc == 0 || (cc & 0xc0) != 0x80) {
+            return 0;
+        }
+    }
+    return n;
+}
+
+static int BR_UnitLen(const char* s, const char* end) {
+    if (!s || s >= end) {
+        return 0;
+    }
+    if (s + 2 <= end && Q_IsColorString(s)) {
+        return 2;
+    }
+    return BR_Utf8Len(s, end);
+}
+
 typedef enum {
     BR_HIT_NONE,
     BR_HIT_TOGGLE,
@@ -88,7 +131,7 @@ static const struct {
     {qfalse, "fraglimit"},    {qfalse, "fraglimit"},    {qfalse, NULL},        {qtrue, "fraglimit"},
     {qtrue, "roundlimit"},    {qtrue, "capturelimit"},  {qtrue, "capturelimit"}, {qfalse, NULL},
     {qtrue, "capturelimit"},  {qtrue, "roundlimit"},    {qtrue, "scorelimit"}, {qtrue, NULL},
-    {qfalse, "roundlimit"},
+    {qfalse, "roundlimit"},   {qtrue, "roundlimit"},    {qtrue, "roundlimit"},
 };
 
 typedef struct {
@@ -169,43 +212,58 @@ static struct {
     char password[64];
 } br;
 
-static const vec4_t brBlack80 = {0, 0, 0, 0.8f};
-static const vec4_t brBlack75 = {0, 0, 0, 0.75f};
-static const vec4_t brBlack60 = {0, 0, 0, 0.6f};
-static const vec4_t brOverlay20 = {0, 0, 0, 0.2f};
-static const vec4_t brSection = SM_RGB(25, 25, 25);
-static const vec4_t brHead = SM_RGB(17, 17, 17);
-static const vec4_t brHeadText = SM_RGB(238, 238, 238);
-static const vec4_t brRowText = SM_RGB(204, 204, 204);
-static const vec4_t brRowHover = SM_RGB(30, 30, 30);
-static const vec4_t brRowSelected = SM_RGB(50, 50, 50);
-static const vec4_t brDesc = SM_RGB(85, 85, 85);
-static const vec4_t brPingText = SM_RGB(221, 221, 221);
-static const vec4_t brLink = SM_RGB(30, 174, 219);
-static const vec4_t brLinkHover = SM_RGB(15, 160, 206);
-static const vec4_t brDisabled = SM_RGB(34, 34, 34);
-static const vec4_t brDisabledText = SM_RGB(51, 51, 51);
-static const vec4_t brYellow = SM_RGB(247, 209, 0);
-static const vec4_t brPlayHover = {75 / 255.0f, 75 / 255.0f, 75 / 255.0f, 0.8f};
-static const vec4_t brSelect = SM_RGB(51, 51, 51);
-static const vec4_t brSelectHover = SM_RGB(68, 68, 68);
-static const vec4_t brSelectText = SM_RGB(170, 170, 170);
-static const vec4_t brOption = SM_RGB(187, 187, 187);
-static const vec4_t brOptionFocus = SM_RGB(34, 34, 34);
-static const vec4_t brField = SM_RGB(15, 15, 15);
-static const vec4_t brFieldBorder = SM_RGB(51, 51, 51);
-static const vec4_t brPlaceholder = SM_RGB(119, 119, 119);
-static const vec4_t brTagRemove = SM_RGB(134, 32, 32);
-static const vec4_t brCheckOn = SM_RGB(0, 117, 255);
-static const vec4_t brCheckOff = SM_RGB(118, 118, 118);
+static const vec4_t brBlack80 = {0, 0, 0, 0.64f};
+static const vec4_t brBlack75 = {0.035f, 0.046f, 0.062f, 0.50f};
+static const vec4_t brBlack60 = {0, 0, 0, 0.36f};
+static const vec4_t brOverlay20 = {0, 0, 0, 0.18f};
+static const vec4_t brRowBg = {0.028f, 0.038f, 0.052f, 0.42f};
+static const vec4_t brSection = {0.032f, 0.042f, 0.058f, 0.48f};
+static const vec4_t brHead = {0.045f, 0.058f, 0.078f, 0.56f};
+static const vec4_t brHeadText = {0.74f, 0.80f, 0.88f, 1.0f};
+static const vec4_t brRowText = {0.90f, 0.93f, 0.97f, 1.0f};
+static const vec4_t brRowHover = {0.070f, 0.090f, 0.120f, 0.62f};
+static const vec4_t brRowSelected = {0.100f, 0.135f, 0.180f, 0.76f};
+static const vec4_t brDesc = {0.55f, 0.61f, 0.69f, 1.0f};
+static const vec4_t brPingText = {0.85f, 0.90f, 0.95f, 1.0f};
+static const vec4_t brLink = SM_RGB(124, 190, 255);
+static const vec4_t brLinkHover = SM_RGB(188, 224, 255);
+static const vec4_t brDisabled = {0.045f, 0.058f, 0.076f, 0.45f};
+static const vec4_t brDisabledText = {0.30f, 0.36f, 0.44f, 1.0f};
+static const vec4_t brYellow = SM_RGB(124, 190, 255);
+static const vec4_t brPlayHover = {0.02f, 0.035f, 0.055f, 0.50f};
+static const vec4_t brSelect = {0.030f, 0.040f, 0.055f, 0.82f};
+static const vec4_t brSelectHover = {0.055f, 0.072f, 0.098f, 0.92f};
+static const vec4_t brSelectText = {0.78f, 0.84f, 0.92f, 1.0f};
+static const vec4_t brOption = {0.76f, 0.81f, 0.88f, 1.0f};
+static const vec4_t brOptionFocus = {0.42f, 0.58f, 0.78f, 0.14f};
+static const vec4_t brField = {0.025f, 0.034f, 0.048f, 0.84f};
+static const vec4_t brFieldBorder = {0.22f, 0.28f, 0.38f, 0.68f};
+static const vec4_t brPlaceholder = {0.50f, 0.56f, 0.65f, 1.0f};
+static const vec4_t brTagRemove = SM_RGB(226, 102, 112);
+static const vec4_t brCheckOn = SM_RGB(124, 190, 255);
+static const vec4_t brCheckOff = {0.42f, 0.48f, 0.57f, 1.0f};
 static const vec4_t brWhite = {1, 1, 1, 1};
 static const vec4_t brBlack = {0, 0, 0, 1};
-static const vec4_t brThumb = SM_RGB(51, 51, 51);
-static const vec4_t brThumbHover = SM_RGB(153, 153, 153);
-static const vec4_t brInfo = SM_RGB(238, 238, 238);
-static const vec4_t brRed = SM_RGB(204, 51, 51);
-static const vec4_t brBlue = SM_RGB(0, 102, 153);
-static const vec4_t brDialog = SM_RGB(30, 30, 30);
+static const vec4_t brThumb = {0.35f, 0.45f, 0.58f, 0.62f};
+static const vec4_t brThumbHover = {0.49f, 0.75f, 1.0f, 0.92f};
+static const vec4_t brInfo = {0.90f, 0.93f, 0.97f, 1.0f};
+static const vec4_t brRed = SM_RGB(204, 86, 96);
+static const vec4_t brBlue = SM_RGB(86, 156, 204);
+static const vec4_t brDialog = {0.032f, 0.042f, 0.058f, 0.97f};
+static const vec4_t brOnAccent = {0.030f, 0.050f, 0.080f, 1.0f};
+
+static void BR_MixColor(vec4_t out, const vec4_t a, const vec4_t b, float t) {
+    int k;
+
+    if (t < 0.0f) {
+        t = 0.0f;
+    } else if (t > 1.0f) {
+        t = 1.0f;
+    }
+    for (k = 0; k < 4; k++) {
+        out[k] = a[k] + (b[k] - a[k]) * t;
+    }
+}
 
 #define SM_FA_FILTER_ICON 0xf0b0
 #define SM_FA_SORT_ASC 0xf0de
@@ -691,18 +749,42 @@ static void BR_TextIn(float x, float lineTop, float lineHeight, float size, cons
 static void BR_TextFit(float x, float baseline, float size, const float* color, const char* text, float width,
                        qboolean bold, int font) {
     char buf[256];
-    int n;
+    const char* end;
+    int len, pos = 0, maxCopy, ellLen;
 
-    if (SM_AdvanceRaw(font, size, text, -1, bold) <= width) {
-        SM_TextRaw(x, baseline, font, size, color, text, -1, bold);
+    if (!text || !text[0]) {
         return;
     }
-    width -= SM_AdvanceRaw(font, size, "...", -1, bold);
-    for (n = (int)strlen(text); n > 0 && SM_AdvanceRaw(font, size, text, n, bold) > width; n--) {
+    len = (int)strlen(text);
+    if (SM_AdvanceBold(font, size, text, len, bold) <= width) {
+        SM_Text(x, baseline, font, size, color, text, len, bold);
+        return;
     }
-    Q_strncpyz(buf, text, n + 1 < (int)sizeof(buf) ? n + 1 : (int)sizeof(buf));
-    Q_strcat(buf, sizeof(buf), "...");
-    SM_TextRaw(x, baseline, font, size, color, buf, -1, bold);
+    ellLen = (int)strlen(BR_ELLIPSIS);
+    width -= SM_AdvanceBold(font, size, BR_ELLIPSIS, ellLen, bold);
+    if (width < 0) {
+        width = 0;
+    }
+    maxCopy = (int)sizeof(buf) - ellLen - 1;
+    end = text + len;
+    while (pos < len) {
+        int step = BR_UnitLen(text + pos, end);
+
+        if (step <= 0) {
+            break;
+        }
+        if (pos + step > maxCopy) {
+            break;
+        }
+        if (SM_AdvanceBold(font, size, text, pos + step, bold) > width) {
+            break;
+        }
+        pos += step;
+    }
+    memcpy(buf, text, pos);
+    memcpy(buf + pos, BR_ELLIPSIS, ellLen);
+    buf[pos + ellLen] = '\0';
+    SM_Text(x, baseline, font, size, color, buf, -1, bold);
 }
 
 static void BR_Border(float x, float y, float w, float h, float t, const float* color, const smRect_t* clip) {
@@ -719,7 +801,14 @@ static float BR_ButtonWidth(const char* label) {
 static void BR_Button(float x, float y, const char* label, qboolean disabled, int hit, int index,
                       const smRect_t* clip) {
     float w = SM_WebButtonWidth(label);
+    float hf = SM_Hover(hit, index);
 
+    if (!disabled && hf > 0.01f) {
+        vec4_t glow = {brYellow[0], brYellow[1], brYellow[2], 0.30f * hf};
+
+        SM_Border(x - SM_Len(2.0f), y - SM_Len(2.0f), w + SM_Len(4.0f), SM_WEB_BUTTON_H + SM_Len(4.0f),
+                  SM_LenBorder(1.0f), glow, clip);
+    }
     SM_WebButton(x, y, w, label, disabled, SM_Over(hit, index), clip);
     if (!disabled) {
         SM_Hit(x, y, w, SM_WEB_BUTTON_H, hit, index, clip);
@@ -755,7 +844,6 @@ static float BR_Middle(float room, float height) {
 }
 
 static int BR_WordsMin(float size, const char* text, qboolean bold) {
-    char word[256];
     int best = 0;
 
     while (*text) {
@@ -768,10 +856,8 @@ static int BR_WordsMin(float size, const char* text, qboolean bold) {
             n++;
         }
         if (n) {
-            int w;
+            int w = BR_Px(SM_AdvanceBold(FONT_SANS, size, text, n, bold));
 
-            Q_strncpyz(word, text, n + 1 < (int)sizeof(word) ? n + 1 : (int)sizeof(word));
-            w = BR_Px(BR_Width(size, word, bold));
             best = w > best ? w : best;
         }
         text += n;
@@ -1022,6 +1108,7 @@ static void BR_DrawFilters(float left, float y, float width, const smRect_t* cli
     int i;
 
     SM_Fill(left, y, width, BR_FILTERS_H, brSection, clip);
+    SM_Fill(left, y + BR_FILTERS_H - SM_LenBorder(1.0f), width, SM_LenBorder(1.0f), brFieldBorder, clip);
 
     BR_TextIn(left + 10, y + 30, 20, 15, smText, "Type", qfalse, clip);
     BR_SelectBox(left + 10 + BR_Width(15, "Type ", qfalse), y + 10, 150, brTypes[brf.type], BR_Refreshing(),
@@ -1089,7 +1176,8 @@ static void BR_DrawDropdown(float x, float y, float w) {
         br.dropScroll = 0;
     }
     y -= 1;
-    SM_Fill(x, y, w, h, brSelect, NULL);
+    SM_Fill(x, y, w, h, brDialog, NULL);
+    SM_Border(x, y, w, h, SM_LenBorder(1.0f), brYellow, NULL);
     clip = SM_R(x, y, w, h);
     for (i = 0; i < count; i++) {
         float ry = y + i * rowH - br.dropScroll;
@@ -1141,8 +1229,25 @@ static void BR_DrawRow(const brServer_t* s, int row, float x, float y, const brC
     char text[64];
     int starts[SM_MAX_LINES], lens[SM_MAX_LINES];
     int i, lines;
+    float hfRow = SM_Hover(BR_HIT_ROW, row);
+    float hfPlay = SM_Hover(BR_HIT_PLAY, row);
+    float hf = hfPlay > hfRow ? hfPlay : hfRow;
+    vec4_t rowFill;
 
-    SM_Fill(x, y, w, rowH, selected ? brRowSelected : over ? brRowHover : brBlack80, clip);
+    if (selected) {
+        BR_MixColor(rowFill, brRowSelected, brRowHover, 0.35f * hf);
+    } else {
+        BR_MixColor(rowFill, brRowBg, brRowHover, hf);
+    }
+    SM_Fill(x, y, w, rowH, rowFill, clip);
+    if (hf > 0.01f && !selected) {
+        vec4_t glow = {brYellow[0], brYellow[1], brYellow[2], 0.45f * hf};
+
+        SM_Fill(x, y, SM_Len(2.0f), rowH, glow, clip);
+    }
+    if (selected) {
+        SM_Fill(x, y, SM_Len(2.0f), rowH, brYellow, clip);
+    }
     SM_Hit(x, y, w, rowH, BR_HIT_ROW, row, clip);
 
     {
@@ -1286,7 +1391,6 @@ static void BR_DrawList(float left, float top, float width, float height) {
     smRect_t clip = SM_R(left, top, inner, height);
     int i;
 
-    SM_Fill(left, y, inner, BR_TITLE_H, brBlack80, &clip);
     {
         float baseline = SM_Baseline(FONT_DEFAULT, 32.0f, y + SM_H1_PAD, SM_H1_LINE);
 
@@ -1299,6 +1403,7 @@ static void BR_DrawList(float left, float top, float width, float height) {
 
     sectionY = y + BR_TITLE_H + SM_Len(2.0f);
     SM_Fill(left, sectionY, inner, BR_SECTION_H, brSection, &clip);
+    SM_Fill(left, sectionY + BR_SECTION_H - SM_LenBorder(1.0f), inner, SM_LenBorder(1.0f), brFieldBorder, &clip);
     {
         qboolean over = SM_Over(BR_HIT_TOGGLE, 0);
         float pad = SM_Len(10.0f);
@@ -1450,9 +1555,11 @@ static int BR_NiceDetails(const char* rules, char out[4][64]) {
 
 static const char* BR_NextPlayer(const char* p, char* name, int nameSize, char* line, int size) {
     const char* tab;
+    const char* end;
+    const char* s;
     int seconds;
     char time[32];
-    int i, n;
+    int n = 0;
 
     if (!p || !*p) {
         return NULL;
@@ -1461,13 +1568,38 @@ static const char* BR_NextPlayer(const char* p, char* name, int nameSize, char* 
     if (!tab) {
         return NULL;
     }
-    Q_strncpyz(name, p, (int)(tab - p) + 1 < nameSize ? (int)(tab - p) + 1 : nameSize);
-    for (i = n = 0; name[i]; i++) {
-        if ((unsigned char)name[i] >= ' ') {
-            name[n++] = name[i];
+    if (name && nameSize > 0) {
+        end = tab;
+        for (s = p; s < end;) {
+            unsigned char c = (unsigned char)*s;
+            int step;
+
+            if (s + 2 <= end && Q_IsColorString(s)) {
+                if (n + 2 >= nameSize) {
+                    break;
+                }
+                name[n++] = s[0];
+                name[n++] = s[1];
+                s += 2;
+                continue;
+            }
+            if (c < 0x20 || c == 0x7f) {
+                s++;
+                continue;
+            }
+            step = BR_Utf8Len(s, end);
+            if (step <= 0) {
+                break;
+            }
+            if (n + step >= nameSize) {
+                break;
+            }
+            memcpy(name + n, s, step);
+            n += step;
+            s += step;
         }
+        name[n] = '\0';
     }
-    name[n] = '\0';
     tab = strchr(tab + 1, '\t');
     seconds = tab ? atoi(tab + 1) : 0;
     BR_Duration(seconds, time, sizeof(time));
@@ -1529,14 +1661,23 @@ static qhandle_t BR_PlayerAvatar(const char* name) {
 }
 
 static void BR_PlayerIn(float x, float lineTop, float lineHeight, float size, const float* color, const char* name,
-                        const char* time, const smRect_t* clip) {
+                        const char* time, float width, const smRect_t* clip) {
     float baseline = SM_Baseline(FONT_SANS, size, lineTop, lineHeight);
+    float timeW;
+    float nameW;
+    int fit;
 
     if (clip && !SM_TextInside(baseline, size, clip)) {
         return;
     }
-    SM_Text(x, baseline, FONT_SANS, size, color, name, -1, qfalse);
-    SM_TextRaw(x + SM_Advance(FONT_SANS, size, name, -1), baseline, FONT_SANS, size, color, time, -1, qfalse);
+    timeW = SM_Advance(FONT_SANS, size, time, -1);
+    fit = SM_Fit(FONT_SANS, size, name, width - timeW - SM_Len(6.0f));
+    if (fit < 0) {
+        fit = 0;
+    }
+    nameW = SM_Advance(FONT_SANS, size, name, fit);
+    SM_Text(x, baseline, FONT_SANS, size, color, name, fit, qfalse);
+    SM_Text(x + nameW, baseline, FONT_SANS, size, color, time, -1, qfalse);
 }
 
 static float BR_Scorebox(float x, float y, float w, const char* rules) {
@@ -1564,29 +1705,63 @@ static float BR_Scorebox(float x, float y, float w, const char* rules) {
 
 static void BR_ShadowLine(float x, float baseline, int font, float size, const char* text, int len, float width) {
     char buf[256];
+    char shadow[256];
+    const char* end;
     float off = SM_Len(2.0f);
+    int textLen, pos = 0, maxCopy, ellLen;
 
-    if (len < 0 || len > (int)sizeof(buf) - 4) {
-        len = len < 0 ? (int)strlen(text) : (int)sizeof(buf) - 4;
-        if (len > (int)sizeof(buf) - 4) {
-            len = sizeof(buf) - 4;
-        }
+    if (!text) {
+        return;
     }
-    memcpy(buf, text, len);
-    buf[len] = '\0';
-    if (SM_AdvanceRaw(font, size, buf, -1, qfalse) > width) {
-        float room = width - SM_AdvanceRaw(font, size, BR_ELLIPSIS, -1, qfalse);
+    textLen = (int)strlen(text);
+    if (len < 0 || len > textLen) {
+        len = textLen;
+    }
+    end = text + len;
+    ellLen = (int)strlen(BR_ELLIPSIS);
+    maxCopy = (int)sizeof(buf) - ellLen - 1;
+    if (maxCopy > len) {
+        maxCopy = len;
+    }
+    while (pos < maxCopy) {
+        int step = BR_UnitLen(text + pos, end);
 
-        while (len > 0 && SM_AdvanceRaw(font, size, buf, len, qfalse) > room) {
-            len--;
-            while (len > 0 && ((unsigned char)buf[len] & 0xc0) == 0x80) {
-                len--;
+        if (step <= 0) {
+            break;
+        }
+        if (pos + step > maxCopy) {
+            break;
+        }
+        pos += step;
+    }
+    memcpy(buf, text, pos);
+    buf[pos] = '\0';
+    if (SM_Advance(font, size, buf, -1) > width) {
+        float room = width - SM_Advance(font, size, BR_ELLIPSIS, ellLen);
+        int bufEnd = (int)strlen(buf);
+        int cut = 0;
+
+        if (room < 0) {
+            room = 0;
+        }
+        while (cut < bufEnd) {
+            int step = BR_UnitLen(buf + cut, buf + bufEnd);
+
+            if (step <= 0) {
+                break;
             }
+            if (SM_Advance(font, size, buf, cut + step) > room) {
+                break;
+            }
+            cut += step;
         }
-        Q_strncpyz(buf + len, BR_ELLIPSIS, (int)sizeof(buf) - len);
+        memcpy(buf + cut, BR_ELLIPSIS, ellLen);
+        buf[cut + ellLen] = '\0';
     }
-    SM_TextRaw(x + off, baseline + off, font, size, brBlack, buf, -1, qfalse);
-    SM_TextRaw(x, baseline, font, size, brWhite, buf, -1, qfalse);
+    Q_strncpyz(shadow, buf, sizeof(shadow));
+    Q_CleanStr(shadow);
+    SM_Text(x + off, baseline + off, font, size, brBlack, shadow, -1, qfalse);
+    SM_Text(x, baseline, font, size, brWhite, buf, -1, qfalse);
 }
 
 static float BR_SpacedBold(float size, const char* text, float spacing) {
@@ -1683,7 +1858,7 @@ static void BR_DrawDetails(float x, float top, float w, float height) {
         float baseline = SM_Baseline(FONT_DEFAULT, size, y + border + pad, line);
         qboolean over = SM_Over(BR_HIT_JOIN, 0);
 
-        SM_Fill(x, y, w, h, over ? brPlayHover : brBlack80, NULL);
+        SM_Fill(x, y, w, h, over ? brRowHover : brSection, NULL);
         BR_Border(x, y, w, h, border, brYellow, NULL);
         SM_Icon(bx, baseline, size, brYellow, SM_FA_ANGLE_DOUBLE_RIGHT);
         SM_SpacedText(bx + iw, baseline, FONT_DEFAULT, size, brYellow, " JOIN MATCH ", 1.0f, qtrue);
@@ -1758,7 +1933,12 @@ static void BR_DrawDetails(float x, float top, float w, float height) {
             } else {
                 SM_Circle(cx, cy, radius, brInfo, &clip);
             }
-            BR_PlayerIn(x + padH + ascent / smScale, lt, lineB, 15, brInfo, name, line, &clip);
+            {
+                float playerX = x + padH + ascent / smScale;
+                float right = x + w - padH - BR_SCROLLBAR;
+
+                BR_PlayerIn(playerX, lt, lineB, 15, brInfo, name, line, right - playerX, &clip);
+            }
             n++;
             p = next;
         }
@@ -1786,14 +1966,17 @@ static void BR_DrawMenu(void) {
             w = iw;
         }
     }
-    SM_Fill(br.menuX, br.menuY, w, h, brWhite, NULL);
+    SM_Fill(br.menuX, br.menuY, w, h, brDialog, NULL);
+    SM_Border(br.menuX, br.menuY, w, h, SM_LenBorder(1.0f), smBorder, NULL);
     for (i = 0; i < 2; i++) {
         float iy = br.menuY + i * (15 * 1.6f + 7.5f);
+        qboolean over = SM_Over(BR_HIT_MENU_ITEM, i);
 
-        if (SM_Over(BR_HIT_MENU_ITEM, i)) {
-            SM_Fill(br.menuX, iy, w, 15 * 1.6f + 7.5f, brYellow, NULL);
+        if (over) {
+            SM_Fill(br.menuX, iy, w, 15 * 1.6f + 7.5f, brRowHover, NULL);
+            SM_Fill(br.menuX, iy, SM_Len(2.0f), 15 * 1.6f + 7.5f, brYellow, NULL);
         }
-        BR_TextIn(br.menuX + 15, iy + 3.75f, 24, 15, brBlack, BR_MenuItem(i), qfalse, NULL);
+        BR_TextIn(br.menuX + 15, iy + 3.75f, 24, 15, over ? brYellow : brHeadText, BR_MenuItem(i), qfalse, NULL);
         SM_Hit(br.menuX, iy, w, 15 * 1.6f + 7.5f, BR_HIT_MENU_ITEM, i, NULL);
     }
 }
@@ -1808,14 +1991,15 @@ static void BR_DrawGameInfo(void) {
 
     SM_Fill(0, 0, smVW, smBottom, brBlack80, NULL);
     SM_Hit(0, 0, smVW, smBottom, BR_HIT_DIALOG, 0, NULL);
-    SM_Fill(0, top, smVW, 600, brDialog, NULL);
+    SM_Fill(left, top, width, 600, brDialog, NULL);
+    BR_Border(left, top, width, 600, 1, brFieldBorder, NULL);
     if (BR_ModalReady()) {
-        smRect_t box = SM_R(0, top, smVW, 600);
+        smRect_t box = SM_R(left, top, width, 600);
         float shotH = smVW * 1080.0f / 1920.0f;
 
         SM_Pic(0, top + 300 - shotH * 0.5f, smVW, shotH, BR_Shot("lg", s->map), &box);
     }
-    SM_Fill(left, top, width, 600, brBlack80, NULL);
+    SM_Fill(left, top, width, 600, brBlack75, NULL);
 
     if (!BR_ModalReady()) {
         BR_Loader(left + width * 0.5f, top + 300);
@@ -1906,12 +2090,15 @@ static void BR_DrawGameInfo(void) {
         p = br.modalPlayers;
         for (i = 0; p && *p; i++) {
             const char* next = BR_NextPlayer(p, name, sizeof(name), line, sizeof(line));
+            float right = clip.x + clip.w - BR_SCROLLBAR - SM_Len(4.0f);
 
             if (BR_PlayerAvatar(name)) {
                 SM_Pic(clip.x, y + i * 34 - br.modalPlayersScroll + 4, 16, 16, BR_PlayerAvatar(name), &clip);
-                BR_PlayerIn(clip.x + 22, y + i * 34 - br.modalPlayersScroll, 24, 15, smText, name, line, &clip);
+                BR_PlayerIn(clip.x + 22, y + i * 34 - br.modalPlayersScroll, 24, 15, smText, name, line,
+                            right - (clip.x + 22), &clip);
             } else {
-                BR_PlayerIn(clip.x, y + i * 34 - br.modalPlayersScroll, 24, 15, smText, name, line, &clip);
+                BR_PlayerIn(clip.x, y + i * 34 - br.modalPlayersScroll, 24, 15, smText, name, line, right - clip.x,
+                            &clip);
             }
             p = next;
         }
@@ -1930,8 +2117,8 @@ static void BR_DrawPassword(void) {
 
     SM_Fill(0, 0, smVW, smBottom, brBlack80, NULL);
     SM_Hit(0, 0, smVW, smBottom, BR_HIT_DIALOG, 0, NULL);
-    SM_Fill(0, top, smVW, 320, brDialog, NULL);
-    SM_Fill(10, top + 10, smVW - 20, 300, brBlack80, NULL);
+    SM_Fill(10, top + 10, smVW - 20, 300, brDialog, NULL);
+    BR_Border(10, top + 10, smVW - 20, 300, 1, brFieldBorder, NULL);
     SM_SetSpacing(SM_SPACING_H1);
     SM_TextRaw(x + 6.4f, SM_Baseline(FONT_DEFAULT, 32, y + 8, 38.4f), FONT_DEFAULT, 32, smText, "Match Requires Password",
             -1, qfalse);

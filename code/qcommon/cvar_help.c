@@ -180,7 +180,7 @@ static const cvarHelp_t cvarHelp[] = {
                             HV("3") "Movement and firing"},
     {"cg_crosshairDynamicSize", "how far the crosshair opens up, see " HC("cg_crosshairDynamic")},
     {"cg_crosshairPreset", "loads a ready made custom crosshair, from the Crosshair settings tab"},
-    {"cg_enemyCrosshairNames", "shows an enemy's name under the crosshair; 2 hides it while you fire and for half a second after"},
+    {"cg_enemyCrosshairNames", "shows an enemy's name under the crosshair"},
     {"cg_enemyCrosshairNamesOpacity", "opacity of an enemy's name under the crosshair"},
     {"cg_teammateCrosshairNames", "shows a teammate's name under the crosshair, when " HC("cg_teammateNames") " is 0"},
     {"cg_teammateCrosshairNamesOpacity", "opacity of a teammate's name under the crosshair"},
@@ -199,8 +199,14 @@ static const cvarHelp_t cvarHelp[] = {
                     HV("ui/hud.txt") "Normal\n"
                     HV("ui/hud2.txt") "Small\n"
                     HV("ui/hud3.txt") "Large"},
-    {"cg_drawFPS", "shows the frame rate: 1 the frame rate, 2 also the 1% and 0.1% lows of play (menus and loading do not count)"},
-    {"com_lowsReport", "read-only: the 1% and 0.1% low frame rates that cg_drawFPS 2 shows"},
+    {"cg_hudStyle", "in-game HUD layout style\n"
+                    HV("0") "IRON Minimal\n"
+                    HV("1") "Classic Compact\n"
+                    HV("2") "Corner Cards\n"
+                    HV("3") "Centered Esports\n"
+                    HV("4") "Tournament Top Bar\n"
+                    HV("5") "Legacy Menu HUD"},
+    {"cg_drawFPS", "shows the frame rate"},
     {"cg_drawSnapshot", "shows the number of the current snapshot"},
     {"cg_lagometer", "network graph in the lower right\n"
                      HV("0") "Off\n"
@@ -277,7 +283,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_drawPregameMessages", "shows what the warmup is waiting for"},
     {"cg_drawSpecMessages", "shows the spectator messages"},
     {"cg_drawDemoHUD", "draws the HUD while playing demos"},
-    {"cg_drawVersion", "draws the Quake Zero version, faint, in the lower right corner"},
+    {"cg_drawVersion", "draws the IRON VEIL version, faint, in the lower right corner"},
     {"cg_drawProfileImages", "shows players' Steam profile pictures where the HUD has them"},
     {"cg_drawCheckpointRemaining", "race: shows how many checkpoints are left once three or fewer are"},
     {"cg_drawTieredArmorAvailability", "shows the tiered armor state in the HUD"},
@@ -360,7 +366,10 @@ static const cvarHelp_t cvarHelp[] = {
                                HV("2") "With the health and armor as numbers\n"
                                HV("3") "Segmented (four equal sections per bar)"},
     {"cg_specDuelHealthColor", "tints the duel spectator bars by health"},
-    {"cg_followKiller", "a spectator following a player switches to whoever killed them"},
+    {"cg_followKiller", "any frag switches the spectator camera to the player who got it, unless already watching them"},
+    {"cg_spectatorHud", "spectator HUD layout: Broadcast, Minimal or Classic QL"},
+    {"cg_followKillerDelay", "delay in milliseconds before switching the spectator camera to the killer, default 10000 (10 seconds)"},
+    {"cg_directRocketMinDist", "minimum rocket flight distance for the direct rocket camera offer, default 512"},
     {"cg_followPowerup", "a spectator follows whoever picks up\n"
                          HV("0") "Nothing\n"
                          HV("1") "Any powerup\n"
@@ -370,7 +379,7 @@ static const cvarHelp_t cvarHelp[] = {
                      HV("1") "Default\n"
                      HV("2") "Vadrigar\n"
                      HV("3") "Daemia\n"
-                     HV("4") "Classic, the old Quake Live voice; lines it never had stay silent"},
+                     HV("4") "Classic, the old classic voice; lines it never had stay silent"},
     {"cg_announcerLastStandingVO", "the announcer calls out the last player standing"},
     {"cg_announcerLeadsVO", "the announcer calls out changes of the lead"},
     {"cg_announcerRewardsVO", "the announcer calls out medals"},
@@ -378,7 +387,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cg_hitBeep", "sound when you hit someone\n"
                    HV("0") "Off\n"
                    HV("1") "One pitch\n"
-                   HV("2") "Ascending: one of the three Quake Live hit beeps (hit1, hit2, hit3), up with the hit\n"
+                   HV("2") "Ascending: one of the three classic hit beeps (hit1, hit2, hit3), up with the hit\n"
                    HV("3") "Descending: the same three beeps, down with the hit\n"
                    HV("4") "OSP: hit25, hit50, hit75 or hit100 by damage, lower pitch with more damage\n"
                    HV("5") "OSP: the same sounds, higher pitch with more damage\n"
@@ -469,7 +478,7 @@ static const cvarHelp_t cvarHelp[] = {
                        HV("1") "No trail\n"
                        HV("2") "Particle trails"},
     {"cg_lightningStyle", "lightning gun beam\n"
-                          HV("1") "Quake Live\n"
+                          HV("1") "classic\n"
                           HV("2") "QuakeWorld\n"
                           HV("3") "Team Arena\n"
                           HV("4") "Thin\n"
@@ -562,7 +571,9 @@ static const cvarHelp_t cvarHelp[] = {
                    HV("9") "Freeze tag\n"
                    HV("10") "Domination\n"
                    HV("11") "Attack and defend\n"
-                   HV("12") "Red rover"},
+                   HV("12") "Red rover\n"
+                   HV("13") "Wipeout\n"
+                   HV("14") "Slipgate"},
     {"g_factory", "the factory the map was started with"},
     {"g_factoryTitle", "name of the factory the map was started with"},
     {"fraglimit", "frags that win the match; 0 for no limit"},
@@ -854,6 +865,8 @@ static const cvarHelp_t cvarHelp[] = {
     {"cl_timeout", "seconds without server packets before disconnecting"},
     {"cl_maxPing", "the server browser leaves out servers with a higher ping"},
     {"cl_streamerMode", "streamer mode: live match data for OBS at http://127.0.0.1:" HC("cl_streamerPort") "/events, and the last seconds kept for " S_COLOR_CVAR "replay" S_COLOR_HELP},
+    {"cl_twitchChannel", "Twitch channel chat shown only to you in the local chat overlay; enter a channel login or twitch.tv URL, empty turns it off"},
+    {"cl_twitchStatus", "Twitch channel chat connection status"},
     {"cl_streamerPort", "local port used by " HC("cl_streamerMode") " to serve live data"},
     {"cl_streamerRate", "number of times per second " HC("cl_streamerMode") " sends live data"},
     {"cl_streamerClients", "programs currently reading " HC("cl_streamerMode") " live data"},
@@ -891,6 +904,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"cl_discordPresence", "1 shows in Discord what you are playing (mode, map, server and players) with a link to quakeclub.com, through the Discord app running on this computer; 0 shows nothing"},
     {"cl_redirectButtons", "the buttons the connect screen shows while a full server offers another one (wait|go); set by the game"},
     {"cl_checkUpdates", "1 asks at startup whether a newer stable version is out and says so in the main menu; 0 never asks"},
+    {"cl_skipIntro", "1 skips the intro when the game starts; 0 (default) shows it; applies on restart"},
     {"cl_crosshairCode", "current crosshair code (set by the game)"},
     {"cl_crosshairShare", "1 = share your crosshair code with spectators, 0 = do not share"},
     {"cl_updateStatus", "set by the game: latest if this is the newest stable version, available if there is a newer one"},
@@ -991,6 +1005,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"r_bloomBlurRadius", "not used"},
     {"r_bloomBlurScale", "not used"},
     {"r_displayRefresh", "refresh rate in fullscreen, in hertz; 0 for the default"},
+    {"r_videoPreset", "video quality preset: Low, Medium, High, Very High or Ultra"},
     {"r_swapInterval", "waits for vertical sync"},
     {"r_centerWindow", "centres the window on the screen"},
     {"r_gamma", "brightness"},
@@ -1086,7 +1101,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"fs_game", "mod folder"},
     {"fs_basegame", "base game folder"},
     {"fs_debug", "prints file system activity"},
-    {"fs_steampath", "Quake Live's folder in Steam"},
+    {"fs_steampath", "classic's folder in Steam"},
 
     {"net_enabled", "network protocols; add the values\n"
                     HV("1") "IPv4\n"
@@ -1114,8 +1129,7 @@ static const cvarHelp_t cvarHelp[] = {
                          HV("2") "12 hours, with am and pm"},
     {"ch_recordMessage", "while a demo is being recorded, its name on the screen"},
     {"cg_lightningOpacity", "opacity of your own LG, from 0 (hidden) to 1 (fully visible)"},
-    {"cg_lightningColor", "color of your own LG beam as 0xRRGGBBAA, like cg_enemyUpperColor; 0 keeps the beam's own colors"},
-    {"cg_drawAccuracy", "shows the accuracy of the current fight next to the frame rate, with the LG, railgun, machinegun, HMG and chaingun; a fight ends 3 seconds after the last shot"},
+    {"cg_enemyLightningOpacity", "opacity of your enemies' LG, from 0.1 (faint) to 1 (fully visible)"},
     {"cg_demoSkipPauses", "in a demo, jumps over the timeouts and pauses of the match"},
     {"ch_drawSpectators", "how many players are watching you, next to the fps counter; the server has to send it"},
     {"ch_autoStats", "when a match ends, writes the console, with the scores in it, to a file "
@@ -1202,6 +1216,7 @@ static const cvarHelp_t cvarHelp[] = {
     {"s_pvs", "only plays the sounds of what you could see from where you stand"},
     {"s_voiceStep", "extra time incoming voice waits before it plays, in seconds"},
     {"r_availableModes", "set by the game: the screen modes the card and the screen take"},
+    {"r_availableRefresh", "set by the game: the refresh rates the card and the screen take"},
     {"r_customPixelAspect", "shape of the pixel for " HC("r_mode") " -1; 1 is square"},
     {"r_dlightSaturation", "colour of the dynamic lights; 1 is the full colour and 0 is grey"},
     {"r_mapOverBrightCap", "brightest the map's lighting is allowed to get"},
@@ -1589,7 +1604,7 @@ static const cvarHelp_t cvarHelp[] = {
                     "angle and yellow indicates speed gain at wider angles. follows the server's movement rules"},
     {"cg_cgazY", "vertical position of the CGaz bar in virtual 480p coordinates"},
     {"cg_fovAspect", "adjusts the horizontal field of view on screens wider than 16:9\n"
-                     HV("0") "original Quake Live behavior (stretched image)\n"
+                     HV("0") "original classic behavior (stretched image)\n"
                      HV("1") "horizontal FOV based on the actual screen aspect ratio"},
     {"cg_cgazHeight", "height of the CGaz bar in virtual 480p coordinates"},
     {"cg_drawBrightWeapons", "draws weapons as flat, bright shapes; add the values\n"
@@ -1678,18 +1693,18 @@ static const cvarHelp_t cvarHelp[] = {
     {"cl_updateAuto", "set by the game: 1 when the new version can be downloaded and installed from the main menu"},
     {"cl_updateProgress", "set by the game: percent of the update downloaded"},
     {"cl_videoRecording", "set by the game: 1 while " HC("video") " is recording"},
-    {"com_build", "build mode, kept from Quake Live: skips the Steam Workshop items at startup"},
+    {"com_build", "build mode, kept from classic: skips the Steam Workshop items at startup"},
     {"com_pid", "set by the game: its process id"},
     {"fs_skipWorkshop", "skips the Steam Workshop items at startup; set it on the command line"},
     {"g_advancedTraining", "set by the game: 1 while the advanced tutorial runs"},
     {"g_trainingSpawn", "set by the game: where the player spawns in the tutorial"},
     {"g_trainingTarget", "set by the game: where the bot spawns in the tutorial"},
-    {"qz", "set by the game: the Quake Zero version, sent to the server you join"},
+    {"qz", "set by the game: the IRON VEIL version, sent to the server you join"},
     {"qz_build", "set by the game in test builds: when it was compiled"},
     {"ioql", "set by the game: the same as qz, for servers that still read the old name"},
     {"xh", "crosshair code sent to the server (set by the game; empty when cl_crosshairShare is 0)"},
-    {"sv_cylinderScale", "factor on the radius of the cylinder shots are checked against on players; 1.1 is Quake Live's"},
-    {"sv_idleRestart", "kept from Quake Live (no effect in this build)"},
+    {"sv_cylinderScale", "factor on the radius of the cylinder shots are checked against on players; 1.1 is classic's"},
+    {"sv_idleRestart", "kept from classic (no effect in this build)"},
     {"sv_tags", "tags the server shows in the Steam server browser, separated by commas"},
     {"web_browserActive", "set by the game: 1 while the in-game web page is open"},
 };

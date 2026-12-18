@@ -473,6 +473,7 @@ void SV_Init(void) {
 
     SV_LoadArenas();
     SV_LoadFactories();
+    SV_LoadRulesets();
     sv_mapPoolFile = Cvar_Get("sv_mapPoolFile", "mappool.txt", CVAR_ARCHIVE);
     sv_includeCurrentMapInVote = Cvar_Get("sv_includeCurrentMapInVote", "0", CVAR_TEMP);
     SV_LoadMapPool(sv_mapPoolFile->string);

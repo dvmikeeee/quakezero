@@ -1153,6 +1153,9 @@ static qboolean Steam_Load(void) {
     }
     st.lib = (void*)sd.lib;
     SD_Bind();
+#ifdef _WIN32
+    Steam_LoadOverlay();
+#endif
     return qtrue;
 #else
 #ifdef _WIN32
@@ -1255,7 +1258,7 @@ static qboolean Steam_OfferToStart(void) {
     if (Sys_SteamRunning()) {
         return qfalse;
     }
-    if (Sys_Dialog(DT_YES_NO, "Steam is not running. Open Steam to play online?", "Quake Zero") != DR_YES) {
+    if (Sys_Dialog(DT_YES_NO, "Steam is not running. Open Steam to play online?", "IRON VEIL") != DR_YES) {
         return qfalse;
     }
     if (!Sys_StartSteam()) {
@@ -1330,14 +1333,6 @@ static void Steam_Start(qboolean started) {
     Cmd_AddCommand("steamservers", Steam_ServerList_f);
     Cmd_AddCommand("steamstatus", Steam_Status_f);
     Com_Printf("Steam API initialized.\n");
-}
-
-void Steam_Overlay(void) {
-#if defined(STEAM_DIRECT) && defined(_WIN32)
-    if (st.lib) {
-        Steam_LoadOverlay();
-    }
-#endif
 }
 
 void Steam_Init(void) {
@@ -1544,7 +1539,7 @@ static void Steam_CheckLicense(int now) {
         }
         if (steamLicenseMiss >= 2 && now - steamLicenseFirst >= STEAM_LICENSE_SURE) {
             if (steamLicense != STEAM_LICENSE_NO) {
-                Com_Printf("Steam: this account doesn't own Quake Live\n");
+                Com_Printf("Steam: this account doesn't own the required base game\n");
             }
             steamLicense = STEAM_LICENSE_NO;
         }
@@ -1687,12 +1682,12 @@ void Steam_Shutdown(void) {
 static const char* steamGametypeNames[] = {
     "Free For All", "Duel", "Race", "Team Deathmatch", "Clan Arena", "Capture the Flag",
     "One Flag CTF", "Overload", "Harvester", "Freeze Tag", "Domination", "Attack and Defend",
-    "Red Rover"
+    "Red Rover", "Wipeout", "Slipgate"
 };
 
 static const char* steamGametypeTags[] = {
     "ffa", "duel", "race", "tdm", "clanarena", "ctf", "oneflag", "overload", "harvester",
-    "freezetag", "domination", "a&d", "redrover"
+    "freezetag", "domination", "a&d", "redrover", "wipeout", "slipgate"
 };
 
 #define STEAM_NUM_GAMETYPES ((int)ARRAY_LEN(steamGametypeNames))
@@ -3419,7 +3414,7 @@ void Steam_P2PAccept(uint64_t who, qboolean asServer) {
 
 void Steam_P2PHello(uint64_t to, qboolean asServer) {
     void* self = Steam_P2P(asServer);
-    static const char hello[] = "quakezero voice keepalive";
+    static const char hello[] = "ironveil voice keepalive";
 
     if (self && st.SendP2PPacket && to) {
         st.SendP2PPacket(self, to, hello, (unsigned int)sizeof(hello), STEAM_P2P_RELIABLE,

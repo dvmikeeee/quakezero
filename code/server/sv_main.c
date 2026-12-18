@@ -449,6 +449,13 @@ void SVC_Info(netadr_t from) {
     Info_SetValueForKey(infostring, "sv_maxclients",
                         va("%i", sv_maxclients->integer - sv_privateClients->integer));
     Info_SetValueForKey(infostring, "gametype", va("%i", sv_gametype->integer));
+    {
+        const char* ruleset = SV_GetRuleset();
+
+        if (ruleset[0]) {
+            Info_SetValueForKey(infostring, "g_ruleset", ruleset);
+        }
+    }
     Info_SetValueForKey(infostring, "pure", va("%i", sv_pure->integer));
     Info_SetValueForKey(infostring, "g_needpass", va("%d", Cvar_VariableIntegerValue("g_needpass")));
 
@@ -917,12 +924,20 @@ void SV_Frame(int msec) {
 
     if (svs.time > 0x70000000) {
         SV_Shutdown("Restarting server due to time wrapping");
-        Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+        if (SV_GetRuleset()[0]) {
+            Cbuf_AddText(va("map %s %s\n", Cvar_VariableString("mapname"), SV_GetRuleset()));
+        } else {
+            Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+        }
         return;
     }
     if (svs.nextSnapshotEntities >= 0x7FFFFFFE - svs.numSnapshotEntities) {
         SV_Shutdown("Restarting server due to numSnapshotEntities wrapping");
-        Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+        if (SV_GetRuleset()[0]) {
+            Cbuf_AddText(va("map %s %s\n", Cvar_VariableString("mapname"), SV_GetRuleset()));
+        } else {
+            Cbuf_AddText(va("map %s\n", Cvar_VariableString("mapname")));
+        }
         return;
     }
 
@@ -986,7 +1001,7 @@ int SV_RateMsec(client_t* client) {
 
     if (sv_maxRate->integer) {
         if (sv_maxRate->integer < 1000)
-            Cvar_Set("sv_MaxRate", "1000");
+            Cvar_Set("sv_maxRate", "1000");
         if (sv_maxRate->integer < rate)
             rate = sv_maxRate->integer;
     }
