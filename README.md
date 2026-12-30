@@ -2,6 +2,8 @@
 
 # Quake Zero
 
+**by mijkeeee**
+
 Quake Zero es una implementación independiente y de código abierto de Quake Live (build 1069), basada en [ioquake3](https://ioquake3.org/) y mantenida por [Quake Club](https://quakeclub.com). Buscamos mejorar el rendimiento, el input y los gráficos en hardware moderno sin perder la compatibilidad con los servidores de Quake Live retail.
 
 [Descargar](https://github.com/foressssst/quakezero/releases/latest) · [Todas las versiones](https://github.com/foressssst/quakezero/releases) · [Sitio web](https://quakeclub.com/quakezero) · [Discord](https://discord.gg/JKDWykm2Jy) · [English](#english)
