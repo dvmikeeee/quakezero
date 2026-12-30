@@ -46,7 +46,7 @@ static const stOption_t stOpts_cg_lightningstyle[] = {{"Default", "1"},   {"Quak
                                                            {"OSP 1", "7"},      {"OSP 2", "8"},      {"OSP 3", "9"},      {"OSP 4", "10"},     {"OSP 5", "11"},    {"OSP 6", "12"},
                                                            {"OSP 7", "13"},     {"OSP 8", "14"}};
 static const stOption_t stOpts_cg_railstyle[] = {{"Beam", "1"}, {"Spiral", "2"}};
-static const stOption_t stOpts_r_displayrefresh[] = {{"Automatic", "0"}, {"60hz", "60"}, {"120hz", "120"}, {"144hz", "144"}};
+static const stOption_t stOpts_r_displayrefresh[] = {{"Automatic", "0"}, {"60hz", "60"}, {"75hz", "75"}, {"120hz", "120"}, {"144hz", "144"}, {"165hz", "165"}, {"240hz", "240"}, {"360hz", "360"}};
 static const stOption_t stOpts_r_mapoverbrightbits[] = {{"Low", "1"}, {"Medium", "2"}, {"High", "3"}};
 static const stOption_t stOpts_r_overbrightbits[] = {{"Low", "1"}, {"Medium", "2"}, {"High", "3"}};
 static const stOption_t stOpts_r_texturemode[] = {{"Nearest", "GL_NEAREST_MIPMAP_NEAREST"}, {"Bilinear", "GL_LINEAR_MIPMAP_NEAREST"}, {"Trilinear", "GL_LINEAR_MIPMAP_LINEAR"}};
@@ -75,6 +75,7 @@ static const stOption_t stOpts_cg_brightweaponsoutline[] = {{"Off", "0"}, {"Thin
 static const stOption_t stOpts_ch_animaterewardicons[] = {{"Still", "0"}, {"Once", "1"}, {"Loop", "2"}};
 static const stOption_t stOpts_ch_drawlocaltime[] = {{"Off", "0"}, {"24 Hours", "1"}, {"12 Hours", "2"}};
 static const stOption_t stOpts_r_maxqueuedframes[] = {{"Driver", "0"}, {"1 Frame", "1"}, {"2 Frames", "2"}};
+static const stOption_t stOpts_r_videopreset[] = {{"Custom", "-1"}, {"Low", "0"}, {"Medium", "1"}, {"High", "2"}, {"Very High", "3"}, {"Ultra", "4"}};
 
 static const stOption_t stOpts_cg_crosshairstyle[] = {{"Quake Live", "0"}, {"Custom", "1"}};
 static const stOption_t stOpts_cg_crosshairshape[] = {{"None", "0"},   {"Cross", "1"},  {"Dot", "2"},      {"X", "3"},
@@ -402,6 +403,7 @@ static const stCvar_t stCvars[] = {
     {ST_TAB_WEAPONS, "Chaingun", "cg_weaponconfig_cg", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "The cg weapon config will be applied when the chaingun is selected.", 1},
     {ST_TAB_WEAPONS, "Prox Launcher", "cg_weaponconfig_pl", ST_INPUT, 0.0f, 0.0f, 0.0f, NULL, 0, "The pl weapon config will be applied when the proximity launcher is selected.", 1},
     {ST_TAB_VIDEO, "Video", NULL, ST_HEADING, 0.0f, 0.0f, 0.0f, NULL, 0, NULL, -1},
+    {ST_TAB_VIDEO, "Video Preset", "r_videoPreset", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_videopreset, 6, "Video quality preset. Sets texture detail/filtering, antialiasing, anisotropy, lighting, shadows, sky, water warp, post-process, bloom and vignette. Resolution, display mode, brightness and FOV stay unchanged. Press Apply video settings to restart the renderer.", 0},
     {ST_TAB_VIDEO, "Full Mode (Resolution)", "r_mode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_mode, 18, "Choose the video resolution.", 0},
     {ST_TAB_VIDEO, "Windowed Mode (Resolution)", "r_windowedmode", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_windowedmode, 18, "Window size when Play Fullscreen is off. Desktop matches your screen; Custom uses r_windowedWidth and r_windowedHeight.", 0},
     {ST_TAB_VIDEO, "Display Refresh", "r_displayrefresh", ST_SELECT, 0.0f, 0.0f, 0.0f, stOpts_r_displayrefresh, 4, "Optional display refresh settings.", 0},

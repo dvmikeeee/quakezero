@@ -3897,7 +3897,7 @@ void CL_InitRef(void) {
     Com_Printf("----- Initializing Renderer ----\n");
 
 #ifdef USE_RENDERER_DLOPEN
-    cl_renderer = Cvar_Get("cl_renderer", "opengl1", CVAR_ARCHIVE | CVAR_LATCH);
+    cl_renderer = Cvar_Get("cl_renderer", "opengl2", CVAR_ARCHIVE | CVAR_LATCH);
 
     {
         cvar_t* seen = Cvar_Get("cl_rendererDefault", "opengl2", CVAR_ARCHIVE);
@@ -4358,7 +4358,8 @@ void CL_Init(void) {
     CL_InitInput();
 
     cl_noprint = Cvar_Get("cl_noprint", "0", 0);
-    Cvar_GetRange("cl_skipIntro", "0", "0", "1", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_Get("r_videoPreset", "0", CVAR_ARCHIVE | CVAR_USERSAVE);
+    Cvar_GetRange("cl_skipIntro", "1", "0", "1", CVAR_ARCHIVE | CVAR_USERSAVE);
 #ifdef UPDATE_SERVER_NAME
     cl_motd = Cvar_Get("cl_motd", "1", 0);
 #endif

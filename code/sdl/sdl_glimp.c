@@ -267,6 +267,50 @@ static void GLimp_DetectAvailableModes(void) {
         return;
     }
 
+    {
+        int rates[64];
+        int numRates = 0;
+        char refreshBuf[MAX_STRING_CHARS] = {0};
+
+#define ADD_REFRESH_RATE(rate) \
+        do { \
+            float refresh__ = (rate); \
+            int hz__ = (int)(refresh__ + 0.5f); \
+            int r__; \
+            if (refresh__ > 0.0f && hz__ > 0 && hz__ <= 500) { \
+                for (r__ = 0; r__ < numRates; r__++) { \
+                    if (rates[r__] == hz__) break; \
+                } \
+                if (r__ == numRates && numRates < (int)ARRAY_LEN(rates)) { \
+                    int j__ = numRates; \
+                    while (j__ > 0 && rates[j__ - 1] > hz__) { \
+                        rates[j__] = rates[j__ - 1]; \
+                        j__--; \
+                    } \
+                    rates[j__] = hz__; \
+                    numRates++; \
+                } \
+            } \
+        } while (0)
+
+        ADD_REFRESH_RATE(desktopMode->refresh_rate);
+        for (i = 0; i < numSDLModes; i++) {
+            ADD_REFRESH_RATE(sdlModes[i]->refresh_rate);
+        }
+#undef ADD_REFRESH_RATE
+
+        for (i = 0; i < numRates; i++) {
+            const char* rateString = va("%d ", rates[i]);
+            if (strlen(rateString) < (int)sizeof(refreshBuf) - strlen(refreshBuf)) {
+                Q_strcat(refreshBuf, sizeof(refreshBuf), rateString);
+            }
+        }
+        if (*refreshBuf) {
+            refreshBuf[strlen(refreshBuf) - 1] = 0;
+            ri.Printf(PRINT_ALL, "Available refresh rates: '%s'\n", refreshBuf);
+        }
+        ri.Cvar_Set("r_availableRefresh", refreshBuf);
+    }
     modes = SDL_calloc((size_t)numSDLModes, sizeof(SDL_Rect));
     if (!modes) {
         ri.Error(ERR_FATAL, "Out of memory");
@@ -1543,6 +1587,7 @@ success:
 #endif
 
     ri.Cvar_Get("r_availableModes", "", CVAR_ROM);
+    ri.Cvar_Get("r_availableRefresh", "", CVAR_ROM);
 
     ri.IN_Init(SDL_window);
 }
@@ -1877,6 +1922,7 @@ void VKimp_Init(glconfig_t* config) {
     glConfig.deviceSupportsGamma = qfalse;
 
     ri.Cvar_Get("r_availableModes", "", CVAR_ROM);
+    ri.Cvar_Get("r_availableRefresh", "", CVAR_ROM);
 
     ri.IN_Init(SDL_window);
 }
